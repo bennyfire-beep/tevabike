@@ -17,11 +17,11 @@ export const maxDuration = 30
 
 const SLUG = 'morzine-2027-youth'
 
-// מחיר השקה: 8 הנרשמים הפעילים הראשונים (לא מבוטלים) משלמים 13,200 ₪.
+// מחיר השקה: 8 הנרשמים הפעילים הראשונים (לא מבוטלים) משלמים 10,900 ₪.
 // ביטול משחרר מקום — הנרשם הבא בתור מקבל את מחיר ההשקה.
 const EARLY_BIRD_SLOTS = 8
-const EARLY_BIRD_PRICE = 13200
-const REGULAR_PRICE = 13800
+const EARLY_BIRD_PRICE = 10900
+const REGULAR_PRICE = 11200
 const ADMIN_EMAILS = ['bennyfire@gmail.com', 'talmatoki@gmail.com']
 const FROM = 'טבע בייק <info@mail.tevabike.com>'
 
