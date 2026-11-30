@@ -206,6 +206,22 @@ export default function MorzineYouthPage() {
           <p style={{ margin: '0 0 12px', color: MUTED, fontSize: 13 }}>
             שעות הטיסה הסופיות ייקבעו לפי לוח הקיץ של אל על ויימסרו לנרשמים.
           </p>
+          <a
+            href="https://wa.me/972509947666?text=%D7%94%D7%99%D7%99%20%D7%A2%D7%9C%D7%99%D7%AA%2C%20%D7%90%D7%A0%D7%99%20%D7%A8%D7%95%D7%A6%D7%94%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%9B%D7%A8%D7%98%D7%99%D7%A1%20%D7%98%D7%99%D7%A1%D7%94%20%D7%9C%D7%A7%D7%91%D7%95%D7%A6%D7%AA%20%D7%9E%D7%95%D7%A8%D7%96%D7%99%D7%9F%20%D7%A0%D7%95%D7%A2%D7%A8%20%D7%A9%D7%9C%20%D7%98%D7%91%D7%A2%20%D7%91%D7%99%D7%99%D7%A7"
+            target="_blank" rel="noopener noreferrer"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none', color: TEXT,
+              background: BG, border: `1px solid ${PINK}`, borderRadius: 12, padding: '12px 16px', margin: '0 0 12px',
+            }}
+          >
+            <img src="/ilit-barak.jpg" alt="עלית ברק — סוכנת נסיעות"
+              style={{ width: 60, height: 60, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+            <div style={{ lineHeight: 1.5 }}>
+              <div style={{ fontWeight: 800 }}>עלית ברק — סוכנת הנסיעות שלנו</div>
+              <div style={{ color: MUTED, fontSize: 13 }}>להזמנת כרטיס טיסה והצטרפות לטיסת הקבוצה</div>
+              <div style={{ color: PINK, fontWeight: 700, fontSize: 14 }}>💬 <span dir="ltr">050-994-7666</span> · וואטסאפ</div>
+            </div>
+          </a>
           <p style={{ margin: '0 0 8px' }}>
             <b>ביטוח נסיעות:</b> מחיר החופשה אינו כולל ביטוח נסיעות. <b>יש להסדיר את הביטוח עד 90 יום לפני מועד היציאה.</b>
           </p>
