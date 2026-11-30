@@ -17,11 +17,11 @@ export const maxDuration = 30
 
 const SLUG = 'morzine-2027-youth'
 
-// מחיר השקה: 8 הנרשמים הפעילים הראשונים (לא מבוטלים) משלמים 13,200 ₪.
+// מחיר השקה: 8 הנרשמים הפעילים הראשונים (לא מבוטלים) משלמים 10,900 ₪.
 // ביטול משחרר מקום — הנרשם הבא בתור מקבל את מחיר ההשקה.
 const EARLY_BIRD_SLOTS = 8
-const EARLY_BIRD_PRICE = 13200
-const REGULAR_PRICE = 13800
+const EARLY_BIRD_PRICE = 10900
+const REGULAR_PRICE = 11200
 const ADMIN_EMAILS = ['bennyfire@gmail.com', 'talmatoki@gmail.com']
 const FROM = 'טבע בייק <info@mail.tevabike.com>'
 
@@ -37,14 +37,14 @@ function db() {
 
 type Attachment = { filename: string; content: string; content_type?: string }
 
-async function sendEmail(to: string[], subject: string, text: string, attachments?: Attachment[]) {
+async function sendEmail(to: string[], subject: string, text: string, attachments?: Attachment[], replyTo?: string[]) {
   const key = process.env.RESEND_API_KEY
   if (!key) { console.error('[morzine-youth] RESEND_API_KEY not set'); return }
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to, subject, text, attachments }),
+      body: JSON.stringify({ from: FROM, to, subject, text, attachments, reply_to: replyTo }),
     })
     if (!res.ok) console.error('[morzine-youth] resend failed:', res.status, await res.text())
   } catch (err) {
@@ -235,6 +235,15 @@ export async function POST(req: NextRequest) {
       trip.payment_note || '',
       ``,
       `המקום נשמר סופית רק לאחר קבלת המקדמה.`,
+      `אחרי ההעברה — השיבו למייל הזה עם אסמכתת ההעברה מהבנק (צילום מסך או PDF). הקבלה תישלח אליכם רק לאחר קבלת האסמכתה.`,
+      ``,
+      `--------------------------------------------`,
+      `כרטיס טיסה — לא כלול במחיר החבילה`,
+      `--------------------------------------------`,
+      `את כרטיס הטיסה מזמינים דרך סוכנת הנסיעות שלנו, עלית ברק, ומצטרפים לטיסת הקבוצה (אל על, תל אביב ⇄ ז'נבה).`,
+      `עלית ברק: 050-994-7666`,
+      `וואטסאפ: https://wa.me/972509947666`,
+      `ההסעות משדה התעופה בז'נבה למורזין ובחזרה כלולות בחבילה.`,
       ``,
       meetingLine,
       ``,
@@ -245,6 +254,7 @@ export async function POST(req: NextRequest) {
       `052-5708084`,
     ].filter(l => l !== '').join('\n'),
     meetingIcs,
+    ADMIN_EMAILS,
   )
 
   // התראה לבני וטל
@@ -264,7 +274,7 @@ export async function POST(req: NextRequest) {
       `הצהרות: תנאים כלליים ${termsAccepted ? '✔' : '✘'} · בריאות ${healthDeclared ? '✔' : '✘'} · התחייבות ביטוח ${insuranceCommitted ? '✔' : '✘'}`,
       priceLine,
       ``,
-      `לשלוח פרטי העברה למקדמה של ₪${deposit}`,
+      `ממתינים לאישור העברה של מקדמה ₪${deposit} — ההורה התבקש להשיב למייל עם צילום. אחרי קבלה: להוציא קבלה בריווחית ולשלוח.`,
     ].join('\n'),
   )
 

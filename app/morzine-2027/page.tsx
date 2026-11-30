@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 
 // ============================================================
 // נתיב: app/morzine-2027/page.tsx
-// חופשת רכיבה לנוער במורזין 2027 (25.06–09.07.2027) — עמוד מידע + הרשמה
+// חופשת רכיבה לנוער במורזין 2027 (05.07–19.07.2027) — עמוד מידע + הרשמה
 // (חלק המבוגרים יתווסף בהמשך לאותו עמוד)
 // ============================================================
 
@@ -32,9 +32,9 @@ export default function MorzineYouthPage() {
   const [done, setDone] = useState(false)
 
   // מחיר עדכני (כולל מחיר השקה ל-8 הנרשמים הראשונים) — נטען מה-API
-  const [price, setPrice] = useState(13800)
-  const [regularPrice, setRegularPrice] = useState(13800)
-  const [earlyBirdPrice, setEarlyBirdPrice] = useState(13200)
+  const [price, setPrice] = useState(10900)
+  const [regularPrice, setRegularPrice] = useState(11200)
+  const [earlyBirdPrice, setEarlyBirdPrice] = useState(10900)
   const [earlyBirdSlotsLeft, setEarlyBirdSlotsLeft] = useState(0)
 
   useEffect(() => {
@@ -168,7 +168,7 @@ export default function MorzineYouthPage() {
         <h2 style={h2}>📅 פרטי החופשה</h2>
         <div style={card}>
           <p style={{ margin: '0 0 8px' }}><b>יעד:</b> מורזין (Morzine), צרפת</p>
-          <p style={{ margin: '0 0 8px' }}><b>תאריכים:</b> 25.06–09.07.2027</p>
+          <p style={{ margin: '0 0 8px' }}><b>תאריכים:</b> 05.07–19.07.2027 (שבועיים)</p>
           <p style={{ margin: 0 }}>
             <b>תכנית רכיבה:</b> החופשה כוללת 13 ימי רכיבה מלאים.{' '}
             <span style={{ color: MUTED, fontSize: 13 }}>
@@ -182,7 +182,7 @@ export default function MorzineYouthPage() {
         <div style={card}>
           <p style={{ margin: '0 0 8px' }}><b>הובלה והדרכה:</b> ליווי צמוד של צוות המועדון במסלולים.</p>
           <p style={{ margin: '0 0 8px' }}><b>לינה:</b> מתחם מגורים מפנק ומותאם לרוכבים.</p>
-          <p style={{ margin: '0 0 8px' }}><b>לוגיסטיקה:</b> הסעות הלוך ושוב משדה התעופה למגורים במורזין.</p>
+          <p style={{ margin: '0 0 8px' }}><b>לוגיסטיקה:</b> הסעות הלוך ושוב משדה התעופה בז&apos;נבה למגורים במורזין.</p>
           <p style={{ margin: '0 0 8px' }}><b>כרטיסים:</b> &quot;בייק-פס&quot; (Bike Pass) חופשי לרכבלים לאורך כל ימי הרכיבה.</p>
           <p style={{ margin: 0 }}><b>כלכלה מלאה:</b> ארוחות מסודרות לאורך כל השהות.</p>
         </div>
@@ -190,15 +190,38 @@ export default function MorzineYouthPage() {
         {/* טיסות ביטוח וציוד */}
         <h2 style={h2}>✈️ טיסות, ביטוח וציוד (דגשים חשובים)</h2>
         <div style={card}>
-          <p style={{ margin: '0 0 8px' }}>
-            <b>טיסות:</b> <b>המחיר כולל טיסות</b> — אנחנו מזמינים את הטיסות לכל הקבוצה (אל על):
+          <p style={{ margin: '0 0 8px', fontSize: 16 }}>
+            <b style={{ color: PINK }}>⚠️ המחיר אינו כולל כרטיס טיסה.</b>
           </p>
-          <div style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 16px', margin: '0 0 12px', fontSize: 14, lineHeight: 1.7 }}>
-            <div><b style={{ color: PINK }}>✈️ הלוך — שישי 25.06.2027</b></div>
-            <div>LY381 · תל אביב (נתב&quot;ג) <span dir="ltr">06:55</span> ← נחיתה במילאנו מלפנזה <span dir="ltr">10:05</span></div>
-            <div style={{ marginTop: 8 }}><b style={{ color: PINK }}>✈️ חזור — שישי 09.07.2027</b></div>
-            <div>LY346 · ז&apos;נבה <span dir="ltr">11:00</span> ← נחיתה בתל אביב (נתב&quot;ג) <span dir="ltr">15:55</span></div>
+          <p style={{ margin: '0 0 8px' }}>
+            את כרטיס הטיסה ניתן להזמין דרך סוכנת הנסיעות שלנו ולהצטרף לטיסת הקבוצה (אל על, תל אביב ⇄ ז&apos;נבה).
+            ההסעות משדה התעופה בז&apos;נבה למורזין ובחזרה כלולות בחבילה.
+          </p>
+          <div style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 16px', margin: '0 0 8px', fontSize: 14, lineHeight: 1.7 }}>
+            <div><b style={{ color: PINK }}>✈️ הלוך — שני 05.07.2027</b></div>
+            <div>אל על LY345 · תל אביב (נתב&quot;ג) ← ז&apos;נבה (טיסת בוקר)</div>
+            <div style={{ marginTop: 8 }}><b style={{ color: PINK }}>✈️ חזור — שני 19.07.2027</b></div>
+            <div>אל על LY346 · ז&apos;נבה ← תל אביב (נתב&quot;ג)</div>
           </div>
+          <p style={{ margin: '0 0 12px', color: MUTED, fontSize: 13 }}>
+            שעות הטיסה הסופיות ייקבעו לפי לוח הקיץ של אל על ויימסרו לנרשמים.
+          </p>
+          <a
+            href="https://wa.me/972509947666?text=%D7%94%D7%99%D7%99%20%D7%A2%D7%9C%D7%99%D7%AA%2C%20%D7%90%D7%A0%D7%99%20%D7%A8%D7%95%D7%A6%D7%94%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%9B%D7%A8%D7%98%D7%99%D7%A1%20%D7%98%D7%99%D7%A1%D7%94%20%D7%9C%D7%A7%D7%91%D7%95%D7%A6%D7%AA%20%D7%9E%D7%95%D7%A8%D7%96%D7%99%D7%9F%20%D7%A0%D7%95%D7%A2%D7%A8%20%D7%A9%D7%9C%20%D7%98%D7%91%D7%A2%20%D7%91%D7%99%D7%99%D7%A7"
+            target="_blank" rel="noopener noreferrer"
+            style={{
+              display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none', color: TEXT,
+              background: BG, border: `1px solid ${PINK}`, borderRadius: 12, padding: '12px 16px', margin: '0 0 12px',
+            }}
+          >
+            <img src="/ilit-barak.jpg" alt="עלית ברק — סוכנת נסיעות"
+              style={{ width: 60, height: 60, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+            <div style={{ lineHeight: 1.5 }}>
+              <div style={{ fontWeight: 800 }}>עלית ברק — סוכנת הנסיעות שלנו</div>
+              <div style={{ color: MUTED, fontSize: 13 }}>להזמנת כרטיס טיסה והצטרפות לטיסת הקבוצה</div>
+              <div style={{ color: PINK, fontWeight: 700, fontSize: 14 }}>💬 <span dir="ltr">050-994-7666</span> · וואטסאפ</div>
+            </div>
+          </a>
           <p style={{ margin: '0 0 8px' }}>
             <b>ביטוח נסיעות:</b> מחיר החופשה אינו כולל ביטוח נסיעות. <b>יש להסדיר את הביטוח עד 90 יום לפני מועד היציאה.</b>
           </p>
@@ -224,7 +247,7 @@ export default function MorzineYouthPage() {
               </div>
             </div>
           )}
-          <p style={{ margin: '0 0 8px' }}><b>מחיר החופשה:</b> {price.toLocaleString()} ש&quot;ח — <b>כולל טיסות</b></p>
+          <p style={{ margin: '0 0 8px' }}><b>מחיר החופשה:</b> {price.toLocaleString()} ש&quot;ח — <b>לא כולל כרטיס טיסה</b></p>
           <p style={{ margin: '0 0 8px' }}>
             <b>דמי רישום והבטחת מקום:</b> {DEPOSIT.toLocaleString()} ש&quot;ח — מקדמה זו אינה ניתנת להחזר.
           </p>
@@ -373,7 +396,7 @@ export default function MorzineYouthPage() {
         display: 'flex', alignItems: 'center', gap: 16, justifyContent: 'center', flexWrap: 'wrap',
       }}>
         <div style={{ minWidth: 150 }}>
-          <div style={{ color: MUTED, fontSize: 12 }}>מורזין 2027 · כולל טיסות</div>
+          <div style={{ color: MUTED, fontSize: 12 }}>מורזין 2027 · לא כולל כרטיס טיסה</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: PINK }}>{price.toLocaleString()} ₪</div>
         </div>
         <button

@@ -663,7 +663,7 @@ function MorzineYouthPromo() {
             מורזין נוער 2027
           </h2>
           <p style={{ margin: '0 0 16px', color: 'rgba(255,255,255,0.7)', fontSize: 15 }}>
-            חופשת רכיבה לנוער בהרי האלפים · <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>25.06–09.07.2027</span> · כולל טיסה
+            חופשת רכיבה לנוער בהרי האלפים · <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>05.07–19.07.2027</span> · לא כולל טיסה
           </p>
           {slotsLeft !== null && slotsLeft > 0 && (
             <p style={{ margin: '0 0 18px', fontSize: 16, fontWeight: 800 }}>
