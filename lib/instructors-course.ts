@@ -5,11 +5,9 @@
 // Update the course details below and both the page and the confirmation
 // email will pick them up automatically.
 
-export const COURSE_DATES_LABEL =
-  "יום שישי, 13.11.2026 · יום שישי, 20.11.2026 — ייתכנו שינויים במערכת בהתאם לכמות הנרשמים"
 export const COURSE_HOURS_LABEL = "בשני המפגשים, בין 08:00 ל־15:30 — חצי יום עיוני וחצי יום מעשי"
-export const COURSE_LOCATION = "מועדון טבע בייק, רקפת"
-export const COURSE_WAZE_HINT = "ב־Waze: טבע בייק"
+export const COURSE_LOCATION = "אילת"
+export const COURSE_PRICE_LABEL = "3,400 ₪ כולל מע״מ למשתתף"
 export const COURSE_EQUIPMENT = "אופניים, קסדה וכלי תיקון"
 export const FIRST_AID_LABEL =
   "15 שעות דרך מכללת משגב — יום מעשי אחד, יתר הלימודים בזום, ובסיום מבחן תיאורטי ומעשי"
