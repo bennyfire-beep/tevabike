@@ -15,9 +15,9 @@ comments are Hebrew — fine either way).
 
 ## Stack
 - Next.js 16 (App Router, React 19, React Compiler on), Tailwind 4, TypeScript.
-  `next.config.ts` sets `ignoreBuildErrors` / `ignoreDuringBuilds`, so a green
-  Vercel build does **not** mean types or lint are clean — run `npx tsc --noEmit`
-  yourself on touched files.
+  Type errors fail `next build` (and therefore the Vercel deploy) — keep
+  `npx tsc --noEmit` at zero errors. Lint is not part of the build; the repo has
+  ~190 pre-existing ESLint errors, so lint only the files you touch.
 - `proxy.ts` (not `middleware.ts` — renamed in Next 16) guards `/admin` and `/student`.
 - Supabase (Postgres + auth). `lib/supabase.ts` = anon client for the browser;
   `lib/admin-api.ts` → `adminDb()` = service-role client for API routes,
@@ -89,5 +89,8 @@ Typical files:
   (e.g. `Rental: 4-hour price 270`). Benny merges via GitHub.
 - No test suite exists. Verify with `npx tsc --noEmit`, `npx eslint <files>`, and
   for UI changes run `npm run dev` and look at the page (RTL, mobile width).
+- Guards: a Claude Code Stop hook (`.claude/hooks/typecheck.sh`) type-checks
+  before a turn ends when TS files changed; GitHub Actions (`.github/workflows/check.yml`)
+  runs `tsc` (blocking) and ESLint on changed files (non-blocking) on every PR.
 - When a fact here goes stale (new feature pattern, changed rule), update this
   file in the same PR.
