@@ -14,12 +14,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Type errors fail the build (Next's default). Lint is not part of
+  // `next build` in Next 16 — it runs in CI on changed files instead.
   async headers() {
     return [
       {

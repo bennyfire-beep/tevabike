@@ -8,7 +8,7 @@
 // לפאן רייד קורית ידנית מ-/admin/coordinator/shop-orders (route.ts תחת
 // notify-supplier/) אחרי שבני מוודא שהתשלום אכן עבר.
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { BENNY_EMAIL, orderHtml, sendEmail } from '@/lib/shop-order-email'
 
 export const dynamic = 'force-dynamic'
@@ -43,7 +43,7 @@ function clean(v: unknown, max: number): string | null {
 // שהוא רוצה לקבל מבצעים במייל. best-effort בלבד — לעולם לא נכשיל את
 // ההזמנה בגללו, ולא דורסים unsubscribed/interests קיימים.
 async function upsertCommunityContact(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   p: { full_name: string; email: string; phone: string }
 ) {
   try {

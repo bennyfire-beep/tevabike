@@ -1,0 +1,32 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      # Blocking: the whole project must type-check (same check `next build` runs).
+      - name: TypeScript
+        run: npx tsc --noEmit -p .
+
+      # Informational for now: the codebase has ~190 pre-existing lint errors,
+      # so only files changed in this PR are linted, and failures don't block.
+      - name: ESLint (changed files)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          files=$(git diff --name-only --diff-filter=ACMR origin/${{ github.base_ref }}...HEAD | grep -E '\.(ts|tsx|js|mjs)$' || true)
+          if [ -n "$files" ]; then npx eslint $files; else echo "No JS/TS changes"; fi
