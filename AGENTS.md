@@ -50,6 +50,8 @@ comments are Hebrew — fine either way).
 - `public/` — images/flyers (flyers are versioned: `-v2`, `-v3`). `publi/` is a
   stray typo folder — don't put new files there.
 - `.claude/skills/` — HyperFrames video skills (for promo videos in `videos/`).
+  `/tevabike-reel` edits real footage into branded Hebrew reels (uses ffmpeg-skill);
+  `/new-event` builds an event registration.
 
 ## Recipe: new event / camp registration
 Run the `/new-event` skill (`.claude/skills/new-event/SKILL.md`) — it has the full checklist.
