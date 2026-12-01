@@ -52,6 +52,7 @@ comments are Hebrew — fine either way).
 - `.claude/skills/` — HyperFrames video skills (for promo videos in `videos/`).
 
 ## Recipe: new event / camp registration
+Run the `/new-event` skill (`.claude/skills/new-event/SKILL.md`) — it has the full checklist.
 Copy the most recent similar feature (e.g. Hanukkah Misgav camp, club opening).
 Typical files:
 1. `lib/<event>.ts` — config constants + helpers.
