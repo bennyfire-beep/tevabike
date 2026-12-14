@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { CAPACITY, PRICE, PAY_URL, DATES, DATE_LABEL, HOURS, GROUP_LABEL, AREA_LABEL } from '@/lib/hakpatzot'
+import { CAPACITY, PRICE, PAY_URL, DATES, DATE_LABEL, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETING_POINT, RAIN_NOTE, WHATSAPP_GROUP_URL } from '@/lib/hakpatzot'
 
 // ============================================================
 // הרשמה לימי הקפצות לתחרות — ימי שישי, תאריכים ב-lib/hakpatzot.ts
@@ -127,17 +127,17 @@ export default function HakpatzotPage() {
           style={{ background: 'linear-gradient(160deg,#1B1220 0%, #241A28 55%, #2E1224 100%)' }}
         >
           <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
-            יום אימונים · לקראת אליפות ישראל
+            הקפצות · יער שווייץ
           </p>
           <h1 className="text-3xl font-extrabold mb-3">הרשמה להקפצות</h1>
           <p className="text-stone-300 text-[15px] leading-relaxed mb-5">
-            קבוצת טבע בייק מסיעה אתכם למסלולים ביום האימונים לקראת אליפות ישראל. השאירו פרטים ותפסו מקום.
+            קבוצת טבע בייק מסיעה אתכם להקפצות ב{LOCATION}. השאירו פרטים ותפסו מקום.
           </p>
           <ul className="flex flex-wrap gap-2 text-sm">
             {DATES.map((d) => (
               <li key={d.value} className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">📅 {d.label}</li>
             ))}
-            <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">🕗 {HOURS} · אוהל הקבוצה</li>
+            <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">🕗 {HOURS} · {MEETING_POINT}</li>
             <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">💳 {PRICE} ₪ לרוכב ליום</li>
             <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">🎟️ {CAPACITY} מקומות בכל יום</li>
           </ul>
@@ -175,7 +175,8 @@ export default function HakpatzotPage() {
           {/* info */}
           <ul className="bg-stone-900 rounded-xl p-4 space-y-2 text-[14.5px] text-stone-300">
             <li>📅 {DATES.map((d) => d.long).join(' ו־')} · {HOURS}.</li>
-            <li>🚐 מפגש באוהל הקבוצה בשעה 8:00, יציאה להקפצות כ־10 דקות אחרי. סיום בשעה 13:00.</li>
+            <li>🚐 נקודת מפגש וסיום: {MEETING_POINT}. מפגש בשעה 8:00, סיום בשעה 12:00.</li>
+            <li>🌧️ {RAIN_NOTE}</li>
             <li>
               🎟️ {DATES.length > 1
                 ? `כל יום מוגבל ל־${CAPACITY} רוכבים בלבד — לפי סדר ההרשמה. אפשר להירשם ליום אחד או לשניהם.`
@@ -219,6 +220,17 @@ export default function HakpatzotPage() {
                 </p>
               )}
               <p className="text-xs text-stone-500">שימו לב: המקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</p>
+              {WHATSAPP_GROUP_URL && (
+                <a
+                  href={WHATSAPP_GROUP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full font-bold py-3.5 rounded-xl border"
+                  style={{ borderColor: PINK, color: PINK }}
+                >
+                  הצטרפות לקבוצת הוואטסאפ של הגרביטי
+                </a>
+              )}
             </section>
           ) : !loading && allClosed ? (
             <section className="text-center bg-stone-900 rounded-xl p-6 space-y-1.5">
