@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { CAPACITY, PRICE, PAY_URL, DATES, DATE_LABEL, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETING_POINT, RAIN_NOTE, WHATSAPP_GROUP_URL } from '@/lib/hakpatzot'
+import { CAPACITY, PRICE, PAY_URL, DATES, DATE_LABEL, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETING_POINT, RAIN_NOTE, WHATSAPP_GROUP_URL, WHATSAPP_UPDATES_LABEL } from '@/lib/hakpatzot'
 
 // ============================================================
 // הרשמה לימי הקפצות לתחרות — ימי שישי, תאריכים ב-lib/hakpatzot.ts
@@ -304,7 +303,7 @@ export default function HakpatzotPage() {
                   className="mt-0.5 w-[18px] h-[18px] cursor-pointer shrink-0"
                   style={{ accentColor: PINK }}
                 />
-                <span>{WHATSAPP_OPTIN_LABEL}</span>
+                <span>{WHATSAPP_UPDATES_LABEL}</span>
               </label>
 
               {error && (

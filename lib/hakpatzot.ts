@@ -39,6 +39,13 @@ export const MEETING_POINT = 'פארק ברקו'
 // Rain policy — shown on the public page and in the confirmation.
 export const RAIN_NOTE = 'בגשם ההקפצות נדחות למועד חדש שיימסר בהמשך.'
 
+// Wording of the WhatsApp checkbox on this form. It asks only for updates
+// about the shuttle day itself (so messages read as service updates, not
+// promotions). Stored in the same whatsapp_optin columns as every other form
+// (source 'hakpatzot'), unchecked by default.
+export const WHATSAPP_UPDATES_LABEL =
+  'אני מאשר/ת לקבל בוואטסאפ עדכונים על יום ההקפצות — שינוי במועד או בשעה, גשם, נקודת מפגש ופרטים אחרונים'
+
 // Invite link to the Teva Bike gravity-groups WhatsApp group, shown after a
 // rider registers. null → the link is not shown.
 export const WHATSAPP_GROUP_URL: string | null = null
