@@ -1,7 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import {
+  HAIFA_AGES, HAIFA_BRANCH, HAIFA_COORDINATOR, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_GEAR,
+  HAIFA_MEETING_POINT, HAIFA_OPENING, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
+} from '@/lib/haifa'
 
 const MATNAS_URL = 'https://hugim.eprmuni.co.il/class-search-results?municipalityCode=41&classes=2181'
 
@@ -16,6 +20,7 @@ const BRANCHES = [
   { value: 'מטה אשר', label: 'מטה אשר', day: 'שלישי', external: true },
   { value: 'פרוד-אמירים', label: 'פרוד-אמירים', day: 'רביעי 15:45–17:00' },
   { value: 'צורית-גילון', label: 'צורית-גילון', day: 'שלישי 14:45–15:45' },
+  { value: HAIFA_BRANCH, label: 'חיפה 🆕', day: `${HAIFA_DAY_LABEL} ${HAIFA_TIME} · גילאי ${HAIFA_AGES}` },
   { value: 'אחר', label: 'אחר', day: '' },
 ]
 
@@ -69,12 +74,23 @@ const TRACK_DAYS = [
   { value: '4', label: "יום חמישי" },
 ]
 
-export default function RegisterPage() {
-  const [type, setType] = useState<'' | 'kids' | 'adults'>('')
+export default function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  // Deep link from a branch page, e.g. /haifa → /register?type=kids&branch=חיפה
+  const sp = use(searchParams)
+  const qType = sp.type === 'kids' || sp.type === 'adults' ? sp.type : ''
+  const qBranch =
+    qType === 'kids' && typeof sp.branch === 'string' && BRANCHES.some((b) => b.value === sp.branch)
+      ? sp.branch
+      : ''
+  const [type, setType] = useState<'' | 'kids' | 'adults'>(qType)
   const [form, setForm] = useState({
     child_name: '',
     child_age: '',
-    branch: '',
+    branch: qBranch,
     city: '',
     class_type: '',
     membership_plan: '',
@@ -121,6 +137,9 @@ export default function RegisterPage() {
   const isKids = type === 'kids'
   const isMatteAsher = form.branch === 'מטה אשר'
   const isGilon = form.branch === GILON_BRANCH
+  // חיפה — כמו גילון: מסלול אחד קבוע (שני, ₪300), אין בחירת מסלול/יום.
+  const isHaifa = isKids && form.branch === HAIFA_BRANCH
+  const noTrack = isGilon || isHaifa
   const promo = promoActive()
 
   async function submit() {
@@ -137,11 +156,11 @@ export default function RegisterPage() {
       )
       return
     }
-    if (isKids && !isGilon && !form.track) {
+    if (isKids && !noTrack && !form.track) {
       setError('בחרו מסלול הרשמה')
       return
     }
-    if (isKids && !isGilon && form.track === 'once_weekly' && !form.chosen_day) {
+    if (isKids && !noTrack && form.track === 'once_weekly' && !form.chosen_day) {
       setError('בחרו יום קבוע — ראשון או חמישי')
       return
     }
@@ -173,9 +192,10 @@ export default function RegisterPage() {
           // membership; the track is what carries the price distinction now.
           membership_plan: isKids ? 'center' : form.membership_plan || null,
           // A twice-weekly student attends both days, so no single chosen day.
-          chosen_day: form.track === 'twice_weekly' ? null : form.chosen_day || null,
+          track: isHaifa ? 'once_weekly' : form.track || null,
+          chosen_day: isHaifa ? HAIFA_DAY_INDEX : form.track === 'twice_weekly' ? null : form.chosen_day || null,
           class_type: misgavSession ? misgavSession.type : form.class_type,
-          amount_monthly: isGilon ? GILON_PRICE : (TRACKS.find((t) => t.value === form.track)?.price ?? null),
+          amount_monthly: isGilon ? GILON_PRICE : isHaifa ? HAIFA_PRICE : (TRACKS.find((t) => t.value === form.track)?.price ?? null),
           registration_type: type,
           promo_code: promo ? 'BOOST5' : null,
           whatsapp_optin: whatsappOptin,
@@ -373,7 +393,43 @@ export default function RegisterPage() {
                   </Section>
                 )}
 
-                {isKids && !isGilon && (
+                {isHaifa && (
+                  <Section title="קבוצת חיפה">
+                    <div className="rounded-lg border border-fuchsia-700 bg-fuchsia-950/40 p-4 space-y-2 text-sm leading-relaxed">
+                      <p className="font-semibold text-fuchsia-200">🆕 קבוצת אנדורו חדשה לילדות ולילדים בגילאי {HAIFA_AGES}</p>
+                      <div className="flex justify-between gap-3">
+                        <span className="text-stone-400">פתיחה</span>
+                        <span className="font-semibold">{HAIFA_OPENING}</span>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <span className="text-stone-400">יום ושעה</span>
+                        <span className="font-semibold">{HAIFA_DAY_LABEL}, <span dir="ltr">{HAIFA_TIME}</span></span>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <span className="text-stone-400">מקום מפגש</span>
+                        <span className="font-semibold text-left">{HAIFA_MEETING_POINT}</span>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <span className="text-stone-400">יחס הדרכה</span>
+                        <span className="font-semibold">{HAIFA_RATIO}</span>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <span className="text-stone-400">להביא</span>
+                        <span className="font-semibold text-left">{HAIFA_GEAR.join(', ')}</span>
+                      </div>
+                      <div className="flex justify-between gap-3 border-t border-stone-800 pt-2">
+                        <span className="text-stone-400">מחיר</span>
+                        <span className="font-bold text-lime-400">₪{HAIFA_PRICE} לחודש</span>
+                      </div>
+                      <p className="text-stone-400 text-xs">{HAIFA_COORDINATOR}, רכז הקבוצה, יחזור אליכם עם תאריך האימון הראשון וקישור לתשלום.</p>
+                      <a href={HAIFA_WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-block text-fuchsia-300 underline">
+                        שאלות? שלחו &quot;חיפה&quot; בוואטסאפ לטל ←
+                      </a>
+                    </div>
+                  </Section>
+                )}
+
+                {isKids && !noTrack && (
                   <Section title="מסלול הרשמה">
                     <div className="space-y-2">
                       {TRACKS.map((p) => {

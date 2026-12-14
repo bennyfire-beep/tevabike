@@ -20,6 +20,8 @@ const KIDS_CLASSES = [
   { level: 'מיני גרביטי',    branch: 'מטה אשר',     days: "ג'",                  age: '6-10',  icon: '🌱' },
   { level: 'גרביטי מתקדמים', branch: 'מטה אשר',     days: "ג'",                  age: '10-14', icon: '🔥' },
   { level: 'גרביטי מתקדמים', branch: 'פרוד-אמירים', days: "ד' 15:45–17:00",      age: '10-14', icon: '🔥' },
+  // New Haifa group — the card points to its own page, /haifa.
+  { level: 'אנדורו חיפה 🆕', branch: 'חיפה',        days: "ב' 16:00–17:30",      age: '8-11',  icon: '🆕', href: '/haifa' },
 ]
 
 // The two Misgav tracks. Once-weekly students pick either Sunday or Thursday.
@@ -48,6 +50,7 @@ const BRANCH_COLOR: Record<string, string> = {
   'ביריה':       '#4cdb7a',
   'מטה אשר':     '#22B5D4',
   'פרוד-אמירים': '#f59e0b',
+  'חיפה':        '#7B2CBF',
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
@@ -161,7 +164,7 @@ export default function Home() {
 
           {/* Location chips */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 38, flexWrap: 'wrap' }}>
-            {(['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים'] as const).map(b => (
+            {(['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'חיפה'] as const).map(b => (
               <span key={b} style={{
                 background: 'rgba(255,255,255,0.1)',
                 border: `1px solid rgba(255,255,255,0.22)`,
@@ -283,7 +286,7 @@ export default function Home() {
                   </div>
 
                   <a
-                    href="/register"
+                    href={'href' in c && c.href ? c.href : '/register'}
                     style={{
                       display: 'block', textAlign: 'center', padding: '9px 0', borderRadius: 8,
                       background: `${PINK}12`, color: PINK, fontSize: 13, fontWeight: 700,
@@ -520,7 +523,7 @@ export default function Home() {
             {/* Branches */}
             <div>
               <h4 style={{ color: '#fff', fontSize: 14, fontWeight: 700, margin: '0 0 18px', letterSpacing: '0.05em' }}>סניפים</h4>
-              {(['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים'] as const).map(b => (
+              {(['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'חיפה'] as const).map(b => (
                 <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: BRANCH_COLOR[b], flexShrink: 0, boxShadow: `0 0 6px ${BRANCH_COLOR[b]}` }} />
                   <span style={{ fontSize: 14 }}>{b}</span>
