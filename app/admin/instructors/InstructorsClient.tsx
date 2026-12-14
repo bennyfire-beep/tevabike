@@ -34,7 +34,7 @@ type Instructor = {
   hasPayRow: boolean    // false → the numbers shown are defaults, not set values
 }
 
-const BRANCHES = ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'כללי']
+const BRANCHES = ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'חיפה', 'כללי']
 
 const emptyForm = {
   name: '', email: '', password: '', branch: 'משגב',

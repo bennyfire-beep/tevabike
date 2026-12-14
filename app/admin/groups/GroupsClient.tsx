@@ -17,7 +17,7 @@ type Group = {
   is_active: boolean | null
 }
 
-const BRANCHES = ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'כללי']
+const BRANCHES = ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'חיפה', 'כללי']
 
 // Postgres `time` comes back as HH:MM:SS; <input type="time"> wants HH:MM.
 const toTimeInput = (t: string | null) => (t ? t.slice(0, 5) : '')

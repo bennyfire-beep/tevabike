@@ -43,6 +43,7 @@ export default function SiteNav() {
             <a href="/#classes" className="nav-link">חוגים</a>
             <a href="/calendar" className="nav-link">לוח שנה</a>
             <a href="/terms" className="nav-link">תקנון</a>
+            <a href="/haifa" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>חדש: אנדורו בחיפה</a>
             <a href="/morzine-2027" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>מורזין נוער 2027</a>
             <a href="/camp-hanukkah-misgav" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>מחנה חנוכה משגב</a>
             <a href="/camp-hanukkah" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>מחנה חנוכה בדרום</a>

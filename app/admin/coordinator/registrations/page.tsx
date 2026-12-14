@@ -11,7 +11,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 )
 
-const BRANCHES = ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'אחר']
+const BRANCHES = ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'חיפה', 'אחר']
 
 // 0=ראשון..6=שבת — תואם ל-chosen_day, לתצוגת יום קבוע (מסלול "פעם בשבוע"
 // אצל ילדים, ובחירת אימון במשגב אצל מבוגרים — ראו app/register/page.tsx).
