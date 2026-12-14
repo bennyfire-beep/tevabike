@@ -2,6 +2,12 @@
 import type { Metadata } from 'next'
 import {
   HAIFA_AGES,
+  HAIFA_DAY_LABEL,
+  HAIFA_GEAR,
+  HAIFA_MEETING_POINT,
+  HAIFA_PRICE,
+  HAIFA_RATIO,
+  HAIFA_TIME,
   HAIFA_COORDINATOR,
   HAIFA_PHONE,
   HAIFA_REGISTER_URL,
@@ -134,11 +140,15 @@ export default function HaifaPage() {
             <ul className="space-y-2 text-lg">
               <li>👧👦 ילדות וילדים בגילאי {HAIFA_AGES}</li>
               <li>🚵 רכיבת שטח ואנדורו</li>
-              <li>📍 חיפה</li>
+              <li>📅 יום {HAIFA_DAY_LABEL}, <span dir="ltr">{HAIFA_TIME}</span></li>
+              <li>📍 {HAIFA_MEETING_POINT}</li>
+              <li>💰 ₪{HAIFA_PRICE} לחודש</li>
+              <li>👥 {HAIFA_RATIO}</li>
+              <li>🎒 להביא: {HAIFA_GEAR.join(', ')}</li>
               <li>🏅 טבע בייק — חינוך והעצמה דרך רכיבת אופניים, מאז 2012</li>
             </ul>
             <p style={{ color: C.muted }}>
-              ימים, שעות, מקום מפגש ומחיר — {HAIFA_COORDINATOR}, רכז הקבוצה, ישלח לכם את כל הפרטים בוואטסאפ.
+              שאלות? {HAIFA_COORDINATOR}, רכז הקבוצה, עונה בוואטסאפ.
             </p>
             <div className="pt-2">
               <WhatsAppButton />

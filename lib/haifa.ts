@@ -1,10 +1,16 @@
 // Haifa kids enduro group (ages 8–11) — new branch, winter 2026 campaign.
-// Price, days, hours, meeting point and opening date are not decided yet, so
-// nothing here states them; parents get those details from the coordinator
-// over WhatsApp. Fill them in here once known and every page picks them up.
+// Single fixed track (like צורית-גילון): one weekly session, fixed price.
+// Opening date is not decided yet, so nothing states it.
 
 export const HAIFA_BRANCH = 'חיפה'
 export const HAIFA_AGES = '8–11'
+export const HAIFA_PRICE = 300 // ₪ per month
+export const HAIFA_DAY_LABEL = 'שני'
+export const HAIFA_DAY_INDEX = '1' // 0=ראשון..6=שבת, matches groups.days_of_week
+export const HAIFA_TIME = '16:00–17:30'
+export const HAIFA_MEETING_POINT = 'פארק חסידי אומות העולם, רמת אלון'
+export const HAIFA_GEAR = ['אופניים תקינים', 'קסדה', 'בקבוק מים'] as const
+export const HAIFA_RATIO = 'עד 8 ילדים למדריך'
 export const HAIFA_COORDINATOR = 'טל ברקן'
 export const HAIFA_PHONE = '050-535-8071'
 // Pre-filled "חיפה" so the conversation is tagged from the first message.

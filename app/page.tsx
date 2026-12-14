@@ -20,8 +20,8 @@ const KIDS_CLASSES = [
   { level: 'מיני גרביטי',    branch: 'מטה אשר',     days: "ג'",                  age: '6-10',  icon: '🌱' },
   { level: 'גרביטי מתקדמים', branch: 'מטה אשר',     days: "ג'",                  age: '10-14', icon: '🔥' },
   { level: 'גרביטי מתקדמים', branch: 'פרוד-אמירים', days: "ד' 15:45–17:00",      age: '10-14', icon: '🔥' },
-  // New Haifa group — days/hours not set yet, so the card points to /haifa.
-  { level: 'אנדורו חיפה 🆕', branch: 'חיפה',        days: 'פרטים בוואטסאפ',      age: '8-11',  icon: '🆕', href: '/haifa' },
+  // New Haifa group — the card points to its own page, /haifa.
+  { level: 'אנדורו חיפה 🆕', branch: 'חיפה',        days: "ב' 16:00–17:30",      age: '8-11',  icon: '🆕', href: '/haifa' },
 ]
 
 // The two Misgav tracks. Once-weekly students pick either Sunday or Thursday.
