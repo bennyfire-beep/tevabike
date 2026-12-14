@@ -1,44 +1,61 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { CAPACITY, PRICE, PAY_URL, DATES, DATE_LABEL, HOURS, GROUP_LABEL, AREA_LABEL } from '@/lib/hakpatzot'
+import {
+  CAPACITY,
+  PRICE,
+  PAY_URL,
+  DATES,
+  DATE_LABEL,
+  HOURS,
+  LOCATION,
+  MEETING_POINT,
+  COVER_IMAGE,
+  GROUP_LABEL,
+  AREA_LABEL,
+  WHATSAPP_CONSENT_LABEL,
+} from '@/lib/hakpatzot'
 
 // ============================================================
-// הרשמה לימי הקפצות לתחרות — ימי שישי, תאריכים ב-lib/hakpatzot.ts
+// הרשמה ליום הקפצות — יער שווייץ, שישי 25.12 (נתונים ב-lib/hakpatzot.ts)
 // נתיב: app/hakpatzot/page.tsx · API: app/api/hakpatzot/route.ts
 // ============================================================
 
-const PINK = '#D4288A'
+// Teva Bike brand: purple + white, with the cover's magenta as the accent.
+const PURPLE = '#7C3AED'
+const PURPLE_DARK = '#3B0F6B'
+const PINK = '#E11D8F'
+const BG = '#14091F'
+const CARD = '#1E1030'
+const BORDER = '#3A2456'
 
 const GROUPS = [
   { value: 'mini', label: 'מיני גרביטי' },
   { value: 'full', label: 'גרביטי' },
 ]
-const AREAS = [
-  { value: 'misgav', label: 'משגב' },
-  { value: 'mata_asher', label: 'מטה אשר' },
-  { value: 'biriya', label: 'ביריה' },
-]
+const AREAS = Object.entries(AREA_LABEL).map(([value, label]) => ({ value, label }))
+
+const GEAR = ['קסדת פול פייס', 'מגני ברכיים', 'מגן חזה']
 
 type RosterRow = { first_name: string; last_initial: string; group_type: string; area: string }
 type DateStatus = { date: string; count: number; closed: boolean; roster: RosterRow[] }
 type Status = { capacity: number; dates: DateStatus[] }
 
+type FormKey = 'first_name' | 'last_name' | 'phone' | 'rider_phone' | 'group_type' | 'area'
+
 export default function HakpatzotPage() {
   const [status, setStatus] = useState<Status | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const [form, setForm] = useState({ first_name: '', last_name: '', phone: '', group_type: '', area: '' })
-  const [dates, setDates] = useState<string[]>([])
+  const [form, setForm] = useState({ first_name: '', last_name: '', phone: '', rider_phone: '', group_type: '', area: '' })
+  const [dates, setDates] = useState<string[]>(DATES.length === 1 ? [DATES[0].value] : [])
   const [consent, setConsent] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState<{ first_name: string; last_name: string; group_type: string; area: string; dates: string[] } | null>(null)
 
-  const set = (k: 'first_name' | 'last_name' | 'phone' | 'group_type' | 'area', v: string) =>
-    setForm((f) => ({ ...f, [k]: v }))
+  const set = (k: FormKey, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
   const toggleDate = (d: string) =>
     setDates((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]))
@@ -65,14 +82,28 @@ export default function HakpatzotPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  // After a successful registration, send the registrant on to the Arbox
+  // payment page (the place is held only after payment).
+  useEffect(() => {
+    if (!done || !PAY_URL) return
+    const t = setTimeout(() => {
+      window.location.href = PAY_URL as string
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [done])
+
   async function submit() {
     setError('')
     if (!form.first_name.trim() || !form.last_name.trim()) {
-      setError('חסרים שם פרטי ושם משפחה')
+      setError('חסרים שם פרטי ושם משפחה של הרוכב/ת')
       return
     }
     if (form.phone.replace(/\D/g, '').length < 9) {
-      setError('מספר טלפון לא תקין')
+      setError('מספר הטלפון של ההורה לא תקין')
+      return
+    }
+    if (form.rider_phone.replace(/\D/g, '').length < 9) {
+      setError('מספר הטלפון של הרוכב/ת לא תקין')
       return
     }
     if (dates.length === 0) {
@@ -80,7 +111,7 @@ export default function HakpatzotPage() {
       return
     }
     if (!form.group_type) {
-      setError('יש לבחור קבוצה')
+      setError('יש לבחור קבוצת רכיבה')
       return
     }
     if (!form.area) {
@@ -88,7 +119,11 @@ export default function HakpatzotPage() {
       return
     }
     if (!consent) {
-      setError('יש לאשר את סעיף האחריות והסיכונים')
+      setError('יש לאשר את הצהרת ההורה על הסיכונים והאחריות')
+      return
+    }
+    if (!whatsappOptin) {
+      setError('יש לאשר קבלת הודעות בוואטסאפ')
       return
     }
 
@@ -97,7 +132,7 @@ export default function HakpatzotPage() {
       const res = await fetch('/api/hakpatzot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, dates, consent: true, whatsapp_optin: whatsappOptin }),
+        body: JSON.stringify({ ...form, dates, consent: true, whatsapp_optin: true }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -119,32 +154,42 @@ export default function HakpatzotPage() {
   const allClosed = !!status && status.dates.every((d) => d.closed)
 
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
+    <div dir="rtl" className="min-h-screen text-white" style={{ background: BG }}>
       <div className="max-w-lg mx-auto">
+        {/* cover */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={COVER_IMAGE}
+          alt="הרשמה להקפצות יער שווייץ — טבע בייק"
+          className="w-full h-auto block"
+          width={900}
+          height={1124}
+        />
+
         {/* hero */}
         <header
-          className="px-6 pt-8 pb-9"
-          style={{ background: 'linear-gradient(160deg,#1B1220 0%, #241A28 55%, #2E1224 100%)' }}
+          className="px-6 pt-6 pb-7"
+          style={{ background: `linear-gradient(170deg, ${PURPLE_DARK} 0%, ${BG} 100%)` }}
         >
-          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
-            יום אימונים · לקראת אליפות ישראל
+          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: '#F0ABFC' }}>
+            טבע בייק · יום הקפצות
           </p>
-          <h1 className="text-3xl font-extrabold mb-3">הרשמה להקפצות</h1>
-          <p className="text-stone-300 text-[15px] leading-relaxed mb-5">
-            קבוצת טבע בייק מסיעה אתכם למסלולים ביום האימונים לקראת אליפות ישראל. השאירו פרטים ותפסו מקום.
+          <h1 className="text-3xl font-extrabold mb-3">יום הקפצות טבע בייק</h1>
+          <p className="text-purple-100/90 text-[15px] leading-relaxed mb-5">
+            4 שעות של הקפצות ב{LOCATION}. נהג ההקפצות מעלה אתכם, ואתם רק רוכבים למטה. השאירו פרטים ותפסו מקום.
           </p>
           <ul className="flex flex-wrap gap-2 text-sm">
             {DATES.map((d) => (
-              <li key={d.value} className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">📅 {d.label}</li>
+              <Chip key={d.value}>📅 {d.label}</Chip>
             ))}
-            <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">🕗 {HOURS} · אוהל הקבוצה</li>
-            <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">💳 {PRICE} ₪ לרוכב ליום</li>
-            <li className="bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5">🎟️ {CAPACITY} מקומות בכל יום</li>
+            <Chip>🕗 {HOURS}</Chip>
+            <Chip>📍 {LOCATION}</Chip>
+            <Chip>💳 {PRICE} ₪ לרוכב</Chip>
+            <Chip>🎟️ עד {CAPACITY} רוכבים</Chip>
           </ul>
         </header>
 
-        {/* card */}
-        <main className="px-5 py-7 space-y-6">
+        <main className="px-5 pb-10 space-y-6">
           {/* live meter */}
           {!loading && status && (
             <section aria-live="polite" className="space-y-4">
@@ -156,15 +201,17 @@ export default function HakpatzotPage() {
                 return (
                   <div key={d.value}>
                     <p className="text-sm font-bold mb-1.5">{d.long}</p>
-                    <div className="h-2.5 rounded-full bg-stone-800 overflow-hidden">
+                    <div className="h-2.5 rounded-full overflow-hidden" style={{ background: BORDER }}>
                       <div
                         className="h-full rounded-full transition-all"
-                        style={{ width: `${pct}%`, background: closed ? '#C97A3B' : PINK }}
+                        style={{
+                          width: `${pct}%`,
+                          background: closed ? '#C97A3B' : `linear-gradient(90deg, ${PURPLE}, ${PINK})`,
+                        }}
                       />
                     </div>
-                    <p className="mt-1.5 text-sm font-semibold text-stone-400">
-                      {count} / {CAPACITY} נרשמו ·{' '}
-                      {closed ? 'המקומות מלאים' : `${CAPACITY - count} מקומות פנויים`}
+                    <p className="mt-1.5 text-sm font-semibold text-purple-200/70">
+                      {count} / {CAPACITY} נרשמו · {closed ? 'המקומות מלאים' : `${CAPACITY - count} מקומות פנויים`}
                     </p>
                   </div>
                 )
@@ -172,84 +219,106 @@ export default function HakpatzotPage() {
             </section>
           )}
 
-          {/* info */}
-          <ul className="bg-stone-900 rounded-xl p-4 space-y-2 text-[14.5px] text-stone-300">
-            <li>📅 {DATES.map((d) => d.long).join(' ו־')} · {HOURS}.</li>
-            <li>🚐 מפגש באוהל הקבוצה בשעה 8:00, יציאה להקפצות כ־10 דקות אחרי. סיום בשעה 13:00.</li>
-            <li>
-              🎟️ {DATES.length > 1
-                ? `כל יום מוגבל ל־${CAPACITY} רוכבים בלבד — לפי סדר ההרשמה. אפשר להירשם ליום אחד או לשניהם.`
-                : `מוגבל ל־${CAPACITY} רוכבים בלבד — לפי סדר ההרשמה.`}
-            </li>
-            <li>
-              💳 {PRICE} ₪ לרוכב{DATES.length > 1 ? ' לכל יום · נרשמים לשני הימים? בעמוד התשלום מסמנים כמות 2.' : '.'}
-            </li>
-            <li>💳 מקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</li>
-          </ul>
+          {/* details */}
+          <Card>
+            <h2 className="text-base font-bold mb-3">פרטי היום</h2>
+            <ul className="space-y-2 text-[14.5px] text-purple-50/90">
+              <li>📅 {DATES.map((d) => d.long).join(' ו־')} · {HOURS}.</li>
+              <li>📍 רכיבה ב{LOCATION}. נקודת מפגש: {MEETING_POINT}.</li>
+              <li>🚐 {PRICE} ₪ לרוכב ל־4 שעות הקפצות. נהג הקפצות בלבד, ללא מדריך מלווה.</li>
+              <li>🎟️ מוגבל ל־{CAPACITY} רוכבים בלבד, לפי סדר ההרשמה.</li>
+              <li>💳 התשלום בקישור של ארבוקס בלבד, וחשבונית מס נשלחת אוטומטית.</li>
+              <li className="font-bold" style={{ color: '#F9A8D4' }}>
+                ⚠️ המקום נשמר רק לאחר ביצוע התשלום בפועל.
+              </li>
+            </ul>
+          </Card>
+
+          {/* gear */}
+          <Card>
+            <h2 className="text-base font-bold mb-3">ציוד חובה</h2>
+            <ul className="grid grid-cols-3 gap-2 text-center text-sm font-semibold">
+              {GEAR.map((g) => (
+                <li
+                  key={g}
+                  className="rounded-lg px-2 py-3"
+                  style={{ background: `${PURPLE}26`, border: `1px solid ${PURPLE}66` }}
+                >
+                  {g}
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          {/* responsibility */}
+          <section
+            className="rounded-xl p-4 text-[14px] leading-relaxed"
+            style={{ background: '#2A0F22', border: `1px solid ${PINK}55` }}
+          >
+            <h2 className="text-base font-bold mb-2">אחריות</h2>
+            <p className="text-pink-50/90">
+              טבע בייק מספקת את ההקפצות בלבד. האחריות על הרכיבה עצמה אינה של טבע בייק, ואין ביום הזה מדריך מלווה.
+            </p>
+          </section>
 
           {/* form / closed / confirm */}
           {done ? (
             <section className="text-center space-y-4 py-2">
               <h2 className="text-xl font-bold">נרשמתם בהצלחה! 🎉</h2>
-              <p className="text-stone-300">
+              <p className="text-purple-100">
                 {done.first_name} {done.last_name} · {GROUP_LABEL[done.group_type]} · {AREA_LABEL[done.area]}
               </p>
-              <p className="text-stone-300 font-semibold">{done.dates.map((d) => DATE_LABEL[d]).join(' + ')}</p>
-              <p className="text-stone-400 text-sm">
-                יש מקום שמור עבורכם. כדי לשריין אותו סופית יש להשלים תשלום בהקדם.
+              <p className="text-purple-100 font-semibold">{done.dates.map((d) => DATE_LABEL[d]).join(' + ')}</p>
+              <p className="text-purple-200/80 text-sm">
+                המקום נשמר רק לאחר התשלום. מעבירים אתכם עכשיו לעמוד התשלום של ארבוקס…
               </p>
-              {PAY_URL && done.dates.length > 1 && (
-                <p className="bg-stone-900 rounded-xl p-3 font-bold text-[15px]" style={{ color: PINK }}>
-                  נרשמתם לשני הימים — בעמוד התשלום סמנו כמות 2 ({PRICE * done.dates.length} ₪)
-                </p>
-              )}
               {PAY_URL ? (
                 <a
                   href={PAY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="block w-full text-white font-bold py-4 rounded-xl text-lg"
-                  style={{ background: PINK }}
+                  style={{ background: `linear-gradient(90deg, ${PURPLE}, ${PINK})` }}
                 >
                   מעבר לתשלום · {PRICE * done.dates.length} ₪
                 </a>
               ) : (
-                <p className="bg-stone-900 rounded-xl p-4 font-bold">
+                <p className="rounded-xl p-4 font-bold" style={{ background: CARD }}>
                   לתשלום: {PRICE * done.dates.length} ₪ · קישור לתשלום יישלח אליכם בוואטסאפ
                 </p>
               )}
-              <p className="text-xs text-stone-500">שימו לב: המקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</p>
+              <p className="text-xs text-purple-200/60">לא עברתם אוטומטית? לחצו על הכפתור.</p>
             </section>
           ) : !loading && allClosed ? (
-            <section className="text-center bg-stone-900 rounded-xl p-6 space-y-1.5">
+            <section className="text-center rounded-xl p-6 space-y-1.5" style={{ background: CARD }}>
               <h2 className="text-lg font-bold">ההרשמה סגורה</h2>
-              <p className="text-stone-400 text-sm">כל המקומות נתפסו. אם יתפנה מקום נעדכן כאן.</p>
+              <p className="text-purple-200/70 text-sm">כל {CAPACITY} המקומות נתפסו. אם יתפנה מקום נעדכן כאן.</p>
             </section>
           ) : (
             <section className="space-y-5">
-              <Field label="שם פרטי *" value={form.first_name} onChange={(v) => set('first_name', v)} />
-              <Field label="שם משפחה *" value={form.last_name} onChange={(v) => set('last_name', v)} />
-              <Field label="טלפון *" type="tel" value={form.phone} onChange={(v) => set('phone', v)} />
+              <h2 className="text-lg font-bold">טופס הרשמה</h2>
+              <Field label="שם פרטי של הרוכב/ת *" value={form.first_name} onChange={(v) => set('first_name', v)} />
+              <Field label="שם משפחה של הרוכב/ת *" value={form.last_name} onChange={(v) => set('last_name', v)} />
+              <Field label="טלפון של ההורה הרושם *" type="tel" value={form.phone} onChange={(v) => set('phone', v)} />
+              <Field label="טלפון של הרוכב/ת *" type="tel" value={form.rider_phone} onChange={(v) => set('rider_phone', v)} />
 
-              <div>
-                <label className="block text-sm text-stone-400 mb-1.5">
-                  תאריך {DATES.length > 1 ? '* (אפשר לבחור את שניהם)' : '*'}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {DATES.map((d) => {
-                    const full = byDate(d.value)?.closed ?? false
-                    return (
-                      <Pill key={d.value} active={dates.includes(d.value)} disabled={full} onClick={() => toggleDate(d.value)}>
-                        {d.label}
-                        {full ? ' · מלא' : ''}
-                      </Pill>
-                    )
-                  })}
+              {DATES.length > 1 && (
+                <div>
+                  <label className="block text-sm text-purple-200/80 mb-1.5">תאריך *</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {DATES.map((d) => {
+                      const full = byDate(d.value)?.closed ?? false
+                      return (
+                        <Pill key={d.value} active={dates.includes(d.value)} disabled={full} onClick={() => toggleDate(d.value)}>
+                          {d.label}
+                          {full ? ' · מלא' : ''}
+                        </Pill>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">קבוצה *</label>
+                <label className="block text-sm text-purple-200/80 mb-1.5">קבוצת רכיבה *</label>
                 <div className="grid grid-cols-2 gap-2">
                   {GROUPS.map((g) => (
                     <Pill key={g.value} active={form.group_type === g.value} onClick={() => set('group_type', g.value)}>
@@ -260,7 +329,7 @@ export default function HakpatzotPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">אזור *</label>
+                <label className="block text-sm text-purple-200/80 mb-1.5">אזור *</label>
                 <div className="grid grid-cols-3 gap-2">
                   {AREAS.map((a) => (
                     <Pill key={a.value} active={form.area === a.value} onClick={() => set('area', a.value)}>
@@ -270,30 +339,14 @@ export default function HakpatzotPage() {
                 </div>
               </div>
 
-              <label className="flex items-start gap-2.5 cursor-pointer text-sm text-stone-300 select-none bg-stone-900 rounded-xl p-4">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 w-[18px] h-[18px] cursor-pointer shrink-0"
-                  style={{ accentColor: PINK }}
-                />
-                <span>
-                  אני מאשר/ת לבן/בת שלי להשתתף בימי ההקפצות, מצהיר/ה כי ידוע לי על הסיכונים הכרוכים בפעילות ונושא/ת
-                  באחריות המלאה לכך.
-                </span>
-              </label>
+              <Check checked={consent} onChange={setConsent} boxed>
+                אני ההורה, ואני מצהיר/ה שידועים לי כל הסיכונים הכרוכים ברכיבה ביום ההקפצות, ושהאחריות אינה על טבע
+                בייק. *
+              </Check>
 
-              <label className="flex items-start gap-2.5 cursor-pointer text-sm text-stone-300 select-none">
-                <input
-                  type="checkbox"
-                  checked={whatsappOptin}
-                  onChange={(e) => setWhatsappOptin(e.target.checked)}
-                  className="mt-0.5 w-[18px] h-[18px] cursor-pointer shrink-0"
-                  style={{ accentColor: PINK }}
-                />
-                <span>{WHATSAPP_OPTIN_LABEL}</span>
-              </label>
+              <Check checked={whatsappOptin} onChange={setWhatsappOptin}>
+                {WHATSAPP_CONSENT_LABEL} *
+              </Check>
 
               {error && (
                 <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
@@ -303,10 +356,13 @@ export default function HakpatzotPage() {
                 onClick={submit}
                 disabled={sending}
                 className="w-full text-white font-bold py-4 rounded-xl text-lg disabled:opacity-50 transition"
-                style={{ background: PINK }}
+                style={{ background: `linear-gradient(90deg, ${PURPLE}, ${PINK})` }}
               >
-                {sending ? 'שולח…' : 'שליחת הרשמה'}
+                {sending ? 'שולח…' : `שליחה ומעבר לתשלום · ${PRICE} ₪`}
               </button>
+              <p className="text-xs text-center text-purple-200/60">
+                אחרי השליחה תועברו לתשלום בארבוקס. המקום נשמר רק לאחר התשלום.
+              </p>
             </section>
           )}
 
@@ -319,23 +375,27 @@ export default function HakpatzotPage() {
               return (
                 <section key={d.value}>
                   <h2 className="text-base font-bold mb-3">
-                    מי כבר נרשם ל{d.label} ({roster.length} מתוך {CAPACITY})
+                    מי כבר נרשם ({roster.length} מתוך {CAPACITY})
                   </h2>
                   <ul className="space-y-2">
                     {roster.map((r, i) => (
                       <li
                         key={i}
-                        className="flex items-center justify-between gap-2 bg-stone-900 rounded-lg px-3 py-2.5 text-sm flex-wrap"
+                        className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm flex-wrap"
+                        style={{ background: CARD }}
                       >
                         <span className="font-semibold">
                           {r.first_name} {r.last_initial}
                           {r.last_initial ? '׳' : ''}
                         </span>
                         <span className="flex gap-1.5">
-                          <span className="text-xs font-bold bg-stone-800 rounded-full px-2.5 py-1 text-stone-300">
+                          <span
+                            className="text-xs font-bold rounded-full px-2.5 py-1"
+                            style={{ background: `${PURPLE}33`, color: '#DDD6FE' }}
+                          >
                             {GROUP_LABEL[r.group_type] ?? r.group_type}
                           </span>
-                          <span className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: `${PINK}22`, color: PINK }}>
+                          <span className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: `${PINK}22`, color: '#F9A8D4' }}>
                             {AREA_LABEL[r.area] ?? r.area}
                           </span>
                         </span>
@@ -346,12 +406,56 @@ export default function HakpatzotPage() {
               )
             })}
 
-          <p className="text-center text-sm text-stone-500 pt-2">
-            שאלות? אני כאן לכל שאלה — מתרגשים לראות אתכם על האופניים! 🤘🔥
+          <p className="text-center text-sm text-purple-200/60 pt-2">
+            שאלות? אני כאן לכל שאלה. מתרגשים לראות אתכם על האופניים! 🤘🔥
           </p>
         </main>
       </div>
     </div>
+  )
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="rounded-full px-3.5 py-1.5" style={{ background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.18)' }}>
+      {children}
+    </li>
+  )
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+      {children}
+    </section>
+  )
+}
+
+function Check({
+  checked,
+  onChange,
+  children,
+  boxed = false,
+}: {
+  checked: boolean
+  onChange: (v: boolean) => void
+  children: React.ReactNode
+  boxed?: boolean
+}) {
+  return (
+    <label
+      className={`flex items-start gap-2.5 cursor-pointer text-sm text-purple-50/90 select-none ${boxed ? 'rounded-xl p-4' : ''}`}
+      style={boxed ? { background: CARD, border: `1px solid ${BORDER}` } : undefined}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 w-[18px] h-[18px] cursor-pointer shrink-0"
+        style={{ accentColor: PURPLE }}
+      />
+      <span>{children}</span>
+    </label>
   )
 }
 
@@ -368,14 +472,16 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <label className="block text-sm text-purple-200/80 mb-1.5">{label}</label>
       <input
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={40}
         dir={type === 'tel' ? 'ltr' : undefined}
-        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+        inputMode={type === 'tel' ? 'tel' : undefined}
+        className="w-full rounded-lg px-3 py-3 text-white focus:outline-none focus:border-[#7C3AED]"
+        style={{ background: CARD, border: `1px solid ${BORDER}` }}
       />
     </div>
   )
@@ -400,8 +506,8 @@ function Pill({
       className="py-3 px-2 rounded-lg border text-sm font-semibold transition disabled:opacity-40"
       style={
         active
-          ? { background: PINK, borderColor: PINK, color: '#fff' }
-          : { background: '#1c1917', borderColor: '#44403c', color: '#d6d3d1' }
+          ? { background: PURPLE, borderColor: PURPLE, color: '#fff' }
+          : { background: CARD, borderColor: BORDER, color: '#E9D5FF' }
       }
     >
       {children}

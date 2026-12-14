@@ -18,6 +18,7 @@ type Reg = {
   first_name: string
   last_name: string
   phone: string
+  rider_phone?: string | null
   group_type: string
   area: string
   consent: boolean
@@ -86,9 +87,9 @@ export default function HakpatzotAdminPage() {
   const activeCount = (key: string) => regs.filter(r => dateKey(r) === key && r.status !== 'cancelled').length
 
   const csv = () => {
-    const head = ['נרשם', 'תאריך', 'שם פרטי', 'שם משפחה', 'טלפון', 'קבוצה', 'אזור', 'תשלום']
+    const head = ['נרשם', 'תאריך', 'שם פרטי', 'שם משפחה', 'טלפון הורה', 'טלפון רוכב', 'קבוצה', 'אזור', 'תשלום']
     const rows = filtered.map(r => [
-      fmtDate(r.created_at), r.event_date ? (DATE_LABEL[r.event_date] ?? r.event_date) : 'משגב-יעד (קודם)', r.first_name, r.last_name, r.phone,
+      fmtDate(r.created_at), r.event_date ? (DATE_LABEL[r.event_date] ?? r.event_date) : 'משגב-יעד (קודם)', r.first_name, r.last_name, r.phone, r.rider_phone ?? '',
       GROUP_LABEL[r.group_type] ?? r.group_type, AREA_LABEL[r.area] ?? r.area,
       STATUS_LABEL[r.status] ?? r.status,
     ])
@@ -178,6 +179,15 @@ export default function HakpatzotAdminPage() {
                       target="_blank" rel="noopener noreferrer" style={{ color: '#b5e853', fontSize: 12, textDecoration: 'none' }}>
                       {r.phone}
                     </a>
+                    {r.rider_phone ? (
+                      <div style={{ fontSize: 12, color: '#7a8f7d' }}>
+                        רוכב:{' '}
+                        <a href={waLink(r.rider_phone, `היי ${r.first_name}, זה בני מטבע בייק לגבי ההקפצות`)}
+                          target="_blank" rel="noopener noreferrer" style={{ color: '#b5e853', textDecoration: 'none' }}>
+                          {r.rider_phone}
+                        </a>
+                      </div>
+                    ) : null}
                   </td>
                   <td style={{ ...td, color: '#7a8f7d' }}>{GROUP_LABEL[r.group_type] ?? r.group_type}</td>
                   <td style={{ ...td, color: '#7a8f7d' }}>{AREA_LABEL[r.area] ?? r.area}</td>

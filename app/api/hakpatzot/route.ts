@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
-import { CAPACITY, REGISTRATION_CLOSED, DATE_VALUES, DATE_LABEL, GROUP_LABEL, AREA_LABEL } from '@/lib/hakpatzot'
+import { CAPACITY, REGISTRATION_CLOSED, DATE_VALUES, DATE_LABEL, GROUP_LABEL, AREA_LABEL, AREA_VALUES } from '@/lib/hakpatzot'
 
 // ============================================================
 // נתיב: app/api/hakpatzot/route.ts
@@ -56,6 +56,7 @@ async function notifyBenny(r: {
   first_name: string
   last_name: string
   phone: string
+  rider_phone: string
   group_type: string
   area: string
   counts: { date: string; count: number }[]
@@ -77,7 +78,8 @@ async function notifyBenny(r: {
           <h2 style="margin:0 0 12px">🚐 הרשמה חדשה להקפצות</h2>
           <table style="border-collapse:collapse;font-size:15px">
             <tr><td style="padding:6px 12px;font-weight:700">שם</td><td style="padding:6px 12px">${r.first_name} ${r.last_name}</td></tr>
-            <tr><td style="padding:6px 12px;font-weight:700">טלפון</td><td style="padding:6px 12px">${r.phone}</td></tr>
+            <tr><td style="padding:6px 12px;font-weight:700">טלפון הורה</td><td style="padding:6px 12px">${r.phone}</td></tr>
+            <tr><td style="padding:6px 12px;font-weight:700">טלפון רוכב</td><td style="padding:6px 12px">${r.rider_phone || '—'}</td></tr>
             <tr><td style="padding:6px 12px;font-weight:700">קבוצה</td><td style="padding:6px 12px">${GROUP_LABEL[r.group_type] ?? r.group_type}</td></tr>
             <tr><td style="padding:6px 12px;font-weight:700">אזור</td><td style="padding:6px 12px">${AREA_LABEL[r.area] ?? r.area}</td></tr>
             <tr><td style="padding:6px 12px;font-weight:700">תאריכים (נרשמו עד כה)</td><td style="padding:6px 12px">${datesText}</td></tr>
@@ -95,7 +97,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const first_name = String(body.first_name ?? '').trim().slice(0, 60)
     const last_name = String(body.last_name ?? '').trim().slice(0, 60)
-    const phone = String(body.phone ?? '').trim().slice(0, 20)
+    const phone = String(body.phone ?? '').trim().slice(0, 20) // registering parent's phone
+    const rider_phone = String(body.rider_phone ?? '').trim().slice(0, 20)
     const group_type = String(body.group_type ?? '')
     const area = String(body.area ?? '')
     const consent = body.consent === true
@@ -107,7 +110,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'חסרים שם פרטי ושם משפחה' }, { status: 400 })
     }
     if (!phone || phone.replace(/\D/g, '').length < 9) {
-      return NextResponse.json({ error: 'מספר טלפון לא תקין' }, { status: 400 })
+      return NextResponse.json({ error: 'מספר הטלפון של ההורה לא תקין' }, { status: 400 })
+    }
+    if (!rider_phone || rider_phone.replace(/\D/g, '').length < 9) {
+      return NextResponse.json({ error: 'מספר הטלפון של הרוכב לא תקין' }, { status: 400 })
     }
     if (dates.length === 0) {
       return NextResponse.json({ error: 'יש לבחור תאריך' }, { status: 400 })
@@ -115,11 +121,14 @@ export async function POST(req: NextRequest) {
     if (!['mini', 'full'].includes(group_type)) {
       return NextResponse.json({ error: 'יש לבחור קבוצה' }, { status: 400 })
     }
-    if (!['misgav', 'mata_asher', 'biriya'].includes(area)) {
+    if (!AREA_VALUES.includes(area)) {
       return NextResponse.json({ error: 'יש לבחור אזור' }, { status: 400 })
     }
     if (!consent) {
       return NextResponse.json({ error: 'יש לאשר את סעיף האחריות והסיכונים' }, { status: 400 })
+    }
+    if (body.whatsapp_optin !== true) {
+      return NextResponse.json({ error: 'יש לאשר קבלת הודעות בוואטסאפ' }, { status: 400 })
     }
 
     if (REGISTRATION_CLOSED) {
@@ -146,10 +155,24 @@ export async function POST(req: NextRequest) {
     }
 
     const optin = whatsappOptinFields(body.whatsapp_optin === true, 'hakpatzot')
-    const { data: regs, error: insErr } = await db
+    const baseRows = dates.map((event_date) => ({ first_name, last_name, phone, group_type, area, consent, event_date, ...optin }))
+    const rows = baseRows.map((r) => ({ ...r, rider_phone }))
+    let { data: regs, error: insErr } = await db
       .from('hakpatzot_registrations')
-      .insert(dates.map((event_date) => ({ first_name, last_name, phone, group_type, area, consent, event_date, ...optin })))
+      .insert(rows)
       .select('id, created_at, event_date')
+
+    // Until the rider_phone column exists in the DB (migration
+    // supabase/migrations/20261214_hakpatzot_rider_phone.sql), save the
+    // registration without it rather than lose it; the rider's phone is
+    // still in the email alert below.
+    if (insErr && (insErr.code === '42703' || insErr.code === 'PGRST204' || /rider_phone/.test(insErr.message ?? ''))) {
+      console.warn('[hakpatzot] rider_phone column missing — saving without it')
+      ;({ data: regs, error: insErr } = await db
+        .from('hakpatzot_registrations')
+        .insert(baseRows)
+        .select('id, created_at, event_date'))
+    }
 
     if (insErr || !regs || regs.length !== dates.length) {
       console.error('[hakpatzot] insert failed:', insErr)
@@ -182,7 +205,7 @@ export async function POST(req: NextRequest) {
     }
 
     const counts = ranks.map((r) => ({ date: r.date, count: r.count }))
-    void notifyBenny({ first_name, last_name, phone, group_type, area, counts })
+    void notifyBenny({ first_name, last_name, phone, rider_phone, group_type, area, counts })
 
     return NextResponse.json({ ok: true, counts })
   } catch (e) {

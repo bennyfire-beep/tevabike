@@ -18,22 +18,37 @@ export const CAPACITY = 15
 // unaffected. Reset to false when opening the next round.
 export const REGISTRATION_CLOSED = false
 
-// Current round: one training day ahead of the Israel Championship.
+// Current round: jumps day at Swiss Forest (יער שווייץ), Fri 25.12.2026 —
+// 4 hours of shuttles, a shuttle driver only (no guide).
 export const PRICE = 150
 
-// Arbox payment link — same link reused across rounds; riders are told the
-// price on this page, Arbox itself is configured separately per round.
+// Arbox payment link for this round (issues a tax invoice automatically).
+// Payment is ONLY through this link — no PayBox/Bit.
 // null → the confirmation screen says the link will be sent on WhatsApp.
-export const PAY_URL: string | null = 'https://arbox.link/NqkgOCKC'
+export const PAY_URL: string | null = 'https://arbox.link/YdXJ7j1R'
 
 export const DATES = [
-  { value: '2026-10-30', label: 'שישי 30.10', long: 'יום שישי 30 באוקטובר' },
+  { value: '2026-12-25', label: 'שישי 25.12', long: 'יום שישי 25 בדצמבר' },
 ] as const
 
-export const HOURS = '8:00–13:00'
+export const HOURS = '8:00–12:00'
+export const LOCATION = 'יער שווייץ'
+export const MEETING_POINT = 'פארק ברקו (בתחתית הר שווייץ)'
+export const COVER_IMAGE = '/hakpatzot-shveitz-25-12.jpg'
 
 export const DATE_VALUES: string[] = DATES.map((d) => d.value)
 export const DATE_LABEL: Record<string, string> = Object.fromEntries(DATES.map((d) => [d.value, d.label]))
 
 export const GROUP_LABEL: Record<string, string> = { mini: 'מיני גרביטי', full: 'גרביטי' }
-export const AREA_LABEL: Record<string, string> = { misgav: 'משגב', mata_asher: 'מטה אשר', biriya: 'ביריה' }
+export const AREA_LABEL: Record<string, string> = {
+  misgav: 'משגב',
+  mata_asher: 'מטה אשר',
+  biriya: 'ביריה',
+  haifa: 'חיפה',
+  other: 'אחר',
+}
+export const AREA_VALUES: string[] = Object.keys(AREA_LABEL)
+
+// Required WhatsApp consent for this round (Benny's wording).
+export const WHATSAPP_CONSENT_LABEL =
+  'אני מאשר/ת קבלת הודעות בוואטסאפ, על מנת שנוכל לתקשר איתכם לקראת יום ההקפצות.'
