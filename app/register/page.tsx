@@ -4,7 +4,7 @@ import { useState, useEffect, use } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
   HAIFA_AGES, HAIFA_BRANCH, HAIFA_COORDINATOR, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_GEAR,
-  HAIFA_MEETING_POINT, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
+  HAIFA_MEETING_POINT, HAIFA_OPENING, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
 } from '@/lib/haifa'
 
 const MATNAS_URL = 'https://hugim.eprmuni.co.il/class-search-results?municipalityCode=41&classes=2181'
@@ -398,6 +398,10 @@ export default function RegisterPage({
                     <div className="rounded-lg border border-fuchsia-700 bg-fuchsia-950/40 p-4 space-y-2 text-sm leading-relaxed">
                       <p className="font-semibold text-fuchsia-200">🆕 קבוצת אנדורו חדשה לילדות ולילדים בגילאי {HAIFA_AGES}</p>
                       <div className="flex justify-between gap-3">
+                        <span className="text-stone-400">פתיחה</span>
+                        <span className="font-semibold">{HAIFA_OPENING}</span>
+                      </div>
+                      <div className="flex justify-between gap-3">
                         <span className="text-stone-400">יום ושעה</span>
                         <span className="font-semibold">{HAIFA_DAY_LABEL}, <span dir="ltr">{HAIFA_TIME}</span></span>
                       </div>
@@ -417,7 +421,7 @@ export default function RegisterPage({
                         <span className="text-stone-400">מחיר</span>
                         <span className="font-bold text-lime-400">₪{HAIFA_PRICE} לחודש</span>
                       </div>
-                      <p className="text-stone-400 text-xs">{HAIFA_COORDINATOR}, רכז הקבוצה, יחזור אליכם עם מועד הפתיחה וקישור לתשלום.</p>
+                      <p className="text-stone-400 text-xs">{HAIFA_COORDINATOR}, רכז הקבוצה, יחזור אליכם עם תאריך האימון הראשון וקישור לתשלום.</p>
                       <a href={HAIFA_WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-block text-fuchsia-300 underline">
                         שאלות? שלחו &quot;חיפה&quot; בוואטסאפ לטל ←
                       </a>

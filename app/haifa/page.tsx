@@ -5,6 +5,7 @@ import {
   HAIFA_DAY_LABEL,
   HAIFA_GEAR,
   HAIFA_MEETING_POINT,
+  HAIFA_OPENING,
   HAIFA_PRICE,
   HAIFA_RATIO,
   HAIFA_TIME,
@@ -140,6 +141,7 @@ export default function HaifaPage() {
             <ul className="space-y-2 text-lg">
               <li>👧👦 ילדות וילדים בגילאי {HAIFA_AGES}</li>
               <li>🚵 רכיבת שטח ואנדורו</li>
+              <li>🗓️ פתיחה: {HAIFA_OPENING}</li>
               <li>📅 יום {HAIFA_DAY_LABEL}, <span dir="ltr">{HAIFA_TIME}</span></li>
               <li>📍 {HAIFA_MEETING_POINT}</li>
               <li>💰 ₪{HAIFA_PRICE} לחודש</li>
