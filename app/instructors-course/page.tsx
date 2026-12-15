@@ -4,7 +4,9 @@
 import { useEffect, useState } from "react";
 import { WHATSAPP_OPTIN_LABEL } from "@/lib/whatsapp-optin";
 import {
+  COURSE_DATES_LABEL,
   COURSE_HOURS_LABEL,
+  PAYMENT_REQUIRED_NOTE,
   COURSE_LOCATION,
   COURSE_PRICE_LABEL,
   COURSE_EQUIPMENT,
@@ -107,6 +109,7 @@ const WHO_FOR = [
 ];
 
 const COURSE_FACTS: [string, string][] = [
+  ["📅 מועד הקורס", COURSE_DATES_LABEL],
   ["🕗 שעות", COURSE_HOURS_LABEL],
   ["🚵 הכשרת רכיבה", "15 שעות"],
   ["🩹 עזרה ראשונה", "15 שעות נוספות — יום מעשי + זום"],
@@ -203,19 +206,19 @@ export default function InstructorsCoursePage() {
         <div className="max-w-md w-full text-center space-y-6">
           <div className="text-6xl">🎓</div>
           <h1 className="text-3xl font-black">קיבלנו את הפרטים שלך!</h1>
+          <p className="text-lg font-bold" style={{ color: C.brand }}>
+            {PAYMENT_REQUIRED_NOTE}
+          </p>
           <p style={{ color: "#BFD0C5" }}>
-            ניצור איתך קשר בהקדם עם כל הפרטים. כדי לשריין מקום בקורס אפשר
-            להשלים את ההרשמה והתשלום כבר עכשיו.
+            לאחר התשלום נשלח לך את שעות המפגשים ואת כל הפרטים.
           </p>
           {COURSE_PAYMENT_LINK && (
             <a
               href={COURSE_PAYMENT_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
               className="block w-full rounded-xl py-4 text-lg font-bold transition hover:opacity-90"
               style={{ background: C.brand, color: C.dark }}
             >
-              להרשמה ותשלום
+              לתשלום והשלמת ההרשמה — {COURSE_PRICE_LABEL}
             </a>
           )}
         </div>
@@ -263,7 +266,7 @@ export default function InstructorsCoursePage() {
             className="inline-block rounded-xl px-8 py-4 text-lg font-black transition hover:opacity-90"
             style={{ background: C.brand, color: C.dark }}
           >
-            להרשמה ולקבלת פרטים
+            להרשמה לקורס
           </button>
         </div>
       </section>
@@ -456,6 +459,7 @@ export default function InstructorsCoursePage() {
           style={{ background: C.green, borderColor: C.greenMid, color: "#D8E2DC" }}
         >
           <p>היקף הכשרת הרכיבה: <b style={{ color: C.offWhite }}>15 שעות</b></p>
+          <p>מועדי המפגשים: <b style={{ color: C.offWhite }}>{COURSE_DATES_LABEL}</b></p>
           <p>שעות: <b style={{ color: C.offWhite }}>{COURSE_HOURS_LABEL}</b></p>
           <p>קורס עזרה ראשונה: <b style={{ color: C.offWhite }}>{FIRST_AID_LABEL}</b></p>
           <p>מיקום: <b style={{ color: C.offWhite }}>{COURSE_LOCATION}</b></p>
@@ -463,17 +467,16 @@ export default function InstructorsCoursePage() {
           <p>מספר משתתפים: <b style={{ color: C.offWhite }}>מינימום 8, מקסימום 15</b></p>
           <p>עלות: <b style={{ color: C.offWhite }}>{COURSE_PRICE_LABEL}</b></p>
           <p>אופי הקורס: <b style={{ color: C.offWhite }}>מעשי ועיוני</b></p>
-          <p>רישום ותשלום: <b style={{ color: C.offWhite }}>באמצעות קישור תשלום מאובטח</b></p>
+          <p>רישום: <b style={{ color: C.offWhite }}>דרך טופס ההרשמה באתר, ולאחריו תשלום מאובטח</b></p>
           <p>לפרטים ולהרשמה טלפונית: <b style={{ color: C.offWhite }}>{COLLEGE_PHONE}</b> (מכללת משגב)</p>
-          <a
-            href={COURSE_PAYMENT_LINK}
-            target="_blank"
-            rel="noopener noreferrer"
+          <p style={{ color: C.brand }}><b>{PAYMENT_REQUIRED_NOTE}</b></p>
+          <button
+            onClick={scrollToForm}
             className="block w-full rounded-xl py-3 mt-3 text-center text-lg font-black transition hover:opacity-90"
             style={{ background: C.brand, color: C.dark }}
           >
-            להרשמה ותשלום — {COURSE_PRICE_LABEL}
-          </a>
+            להרשמה לקורס
+          </button>
           <p className="pt-2" style={{ color: "#7E948A" }}>
             הקורס ייפתח בכפוף למספר הנרשמים המינימלי ולעמידה בתנאי הקבלה.
           </p>
@@ -500,7 +503,7 @@ export default function InstructorsCoursePage() {
           className="max-w-2xl mx-auto rounded-2xl p-6 space-y-4 border"
           style={{ background: C.green, borderColor: `${C.brand}55` }}
         >
-          <h2 className="text-2xl font-black">אני רוצה לקבל פרטים ולהירשם</h2>
+          <h2 className="text-2xl font-black">הרשמה לקורס</h2>
 
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -546,8 +549,7 @@ export default function InstructorsCoursePage() {
           </label>
 
           <p className="text-xs" style={{ color: "#7E948A" }}>
-            לאחר קבלת הפרטים ניצור איתך קשר ונשלח לך את קישור ההרשמה
-            והתשלום.
+            לאחר שליחת הפרטים יופיע קישור לתשלום. {PAYMENT_REQUIRED_NOTE}
           </p>
 
           <button
@@ -556,7 +558,7 @@ export default function InstructorsCoursePage() {
             className="w-full rounded-xl py-4 text-lg font-black transition disabled:opacity-50 hover:opacity-90"
             style={{ background: C.brand, color: C.dark }}
           >
-            {status === "sending" ? "שולח..." : "שליחת פרטים"}
+            {status === "sending" ? "שולח..." : "המשך לתשלום"}
           </button>
 
           {status === "error" && (

@@ -5,7 +5,10 @@
 // Update the course details below and both the page and the confirmation
 // email will pick them up automatically.
 
-export const COURSE_HOURS_LABEL = "בשני המפגשים, בין 08:00 ל־15:30 — חצי יום עיוני וחצי יום מעשי"
+export const COURSE_DATES_LABEL = "7–8 בינואר 2027 · ימי חמישי ושישי"
+export const COURSE_HOURS_LABEL = "יישלחו לאחר ההרשמה"
+export const PAYMENT_REQUIRED_NOTE =
+  "לסיום הרישום יש להעביר תשלום. ההרשמה תיחשב רק לאחר ביצוע התשלום."
 export const COURSE_LOCATION = "אילת"
 export const COURSE_PRICE_LABEL = "3,400 ₪ כולל מע״מ למשתתף"
 export const COURSE_EQUIPMENT = "אופניים, קסדה וכלי תיקון"
