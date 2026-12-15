@@ -413,7 +413,7 @@ export default function InstructorsCoursePage() {
           והבנה שכל רוכב מתקדם בקצב שלו.
         </p>
         <p className="mb-3 font-bold" style={{ color: C.offWhite }}>
-          את הקורס יעבירו בני להט וטל ברקן:
+          את הקורס יעביר בני להט:
         </p>
         <div className="space-y-3">
           <div
@@ -443,28 +443,6 @@ export default function InstructorsCoursePage() {
             </div>
           </div>
 
-          <div
-            className="rounded-xl p-4 border flex gap-4 items-start"
-            style={{ background: C.green, borderColor: C.greenMid }}
-          >
-            <img
-              src="/tal-barkan.jpg"
-              alt="טל ברקן — רכז החוגים ומדריך בקורס"
-              className="w-20 h-20 rounded-full object-cover flex-shrink-0"
-              style={{ border: `2px solid ${C.brand}` }}
-            />
-            <div>
-              <div className="font-bold mb-1" style={{ color: C.brand }}>
-                טל ברקן — רכז החוגים ומדריך בקורס
-              </div>
-              <p className="text-sm leading-relaxed" style={{ color: "#D8E2DC" }}>
-                טל ברקן הוא רכז החוגים של טבע בייק, ואחראי על התיאום השוטף מול
-                המדריכים והרוכבים ועל הליווי המקצועי של הקבוצות בכל הסניפים.
-                בקורס הוא ישלים את בני בהיבטים הארגוניים והמעשיים של ניהול
-                קבוצה בשטח ותפעול שיעור.
-              </p>
-            </div>
-          </div>
         </div>
       </Section>
 
