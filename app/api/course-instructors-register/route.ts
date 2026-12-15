@@ -105,7 +105,12 @@ export async function POST(req: NextRequest) {
   const phone = clean(body.phone, MAX_PHONE)
   const email = clean(body.email, MAX_EMAIL)
 
-  if (!first_name || !last_name || !phone || !email) {
+  const ageNum = Number(body.age)
+  const age = Number.isInteger(ageNum) && ageNum >= 14 && ageNum <= 99 ? ageNum : null
+  const idRaw = typeof body.id_number === 'string' ? body.id_number.replace(/\D/g, '') : ''
+  const id_number = idRaw.length >= 5 && idRaw.length <= 9 ? idRaw : null
+
+  if (!first_name || !last_name || !phone || !email || !age || !id_number) {
     return NextResponse.json({ error: 'missing_fields' }, { status: 400 })
   }
 
@@ -123,6 +128,8 @@ export async function POST(req: NextRequest) {
     full_name,
     phone,
     email,
+    age,
+    id_number,
     interest: INTEREST,
     source: (utm_source ?? 'website').toLowerCase(),
     utm_source,
@@ -146,11 +153,13 @@ export async function POST(req: NextRequest) {
   )
   await sendEmail(
     ADMIN_EMAIL,
-    `🆕 מתעניין/ת בקורס מדריכים: ${full_name}`,
+    `🆕 נרשם/ה לקורס מדריכים (ממתין לתשלום): ${full_name}`,
     `<div dir="rtl" style="font-family:Arial,sans-serif">
       <p><b>שם:</b> ${full_name}</p>
       <p><b>טלפון:</b> ${phone}</p>
       <p><b>מייל:</b> ${email}</p>
+      <p><b>גיל:</b> ${age}</p>
+      <p><b>ת״ז:</b> ${id_number}</p>
       <p><b>מקור:</b> ${utm_source ?? 'אורגני'}</p>
     </div>`
   )
