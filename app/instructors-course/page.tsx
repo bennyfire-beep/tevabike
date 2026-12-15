@@ -112,7 +112,7 @@ const COURSE_FACTS: [string, string][] = [
   ["📅 מועד הקורס", COURSE_DATES_LABEL],
   ["🕗 שעות", COURSE_HOURS_LABEL],
   ["🚵 הכשרת רכיבה", "15 שעות"],
-  ["🩹 עזרה ראשונה", "15 שעות נוספות — יום מעשי + זום"],
+  ["🩹 עזרה ראשונה", "15 שעות — זום + מפגש מעשי שייקבע מראש"],
   ["📍 מיקום", COURSE_LOCATION],
   ["🚲 ציוד", COURSE_EQUIPMENT],
   ["👥 משתתפים", "מינימום 8, מקסימום 15"],
@@ -142,6 +142,8 @@ export default function InstructorsCoursePage() {
     last_name: "",
     phone: "",
     email: "",
+    age: "",
+    id_number: "",
   });
   const [whatsappOptin, setWhatsappOptin] = useState(false);
   const [utm, setUtm] = useState({ utm_source: "", utm_medium: "", utm_campaign: "" });
@@ -163,8 +165,20 @@ export default function InstructorsCoursePage() {
   }
 
   async function submit() {
-    if (!form.first_name.trim() || !form.last_name.trim() || !form.phone.trim() || !form.email.trim()) {
-      alert("נא למלא שם פרטי, שם משפחה, טלפון ומייל");
+    if (
+      !form.first_name.trim() || !form.last_name.trim() || !form.phone.trim() ||
+      !form.email.trim() || !form.age.trim() || !form.id_number.trim()
+    ) {
+      alert("נא למלא שם פרטי, שם משפחה, טלפון, גיל, תעודת זהות ומייל");
+      return;
+    }
+    const age = Number(form.age);
+    if (!Number.isInteger(age) || age < 14 || age > 99) {
+      alert("נא להזין גיל תקין");
+      return;
+    }
+    if (!/^\d{5,9}$/.test(form.id_number.trim())) {
+      alert("נא להזין מספר תעודת זהות תקין (ספרות בלבד)");
       return;
     }
     setStatus("sending");
@@ -177,6 +191,8 @@ export default function InstructorsCoursePage() {
           last_name: form.last_name,
           phone: form.phone,
           email: form.email,
+          age,
+          id_number: form.id_number.trim(),
           ...utm,
           whatsapp_optin: whatsappOptin,
         }),
@@ -331,8 +347,8 @@ export default function InstructorsCoursePage() {
         </ol>
         <p className="mt-3 leading-relaxed" style={{ color: "#D8E2DC" }}>
           בנוסף, המשתתפים יעברו קורס עזרה ראשונה בהיקף של 15 שעות במסגרת
-          מכללת משגב, שתשלח בנפרד פרטים ומועדים. הקורס יכלול יום אחד מעשי,
-          ויתר הלימודים יתקיימו מרחוק בזום. בסיום יתקיימו מבחן תיאורטי ומבחן
+          מכללת משגב. הלימוד העיוני יתקיים בזום, ולאחר מכן יתקיים חלק מעשי
+          במפגש שייקבע מראש במהלך הקורס. בסיום יתקיימו מבחן תיאורטי ומבחן
           מעשי.
         </p>
       </Section>
@@ -537,6 +553,25 @@ export default function InstructorsCoursePage() {
             value={form.email}
             onChange={(e) => set("email", e.target.value)}
           />
+
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              className={input}
+              style={inputStyle}
+              placeholder="גיל *"
+              inputMode="numeric"
+              value={form.age}
+              onChange={(e) => set("age", e.target.value.replace(/\D/g, "").slice(0, 2))}
+            />
+            <input
+              className={input}
+              style={inputStyle}
+              placeholder="מספר תעודת זהות *"
+              inputMode="numeric"
+              value={form.id_number}
+              onChange={(e) => set("id_number", e.target.value.replace(/\D/g, "").slice(0, 9))}
+            />
+          </div>
 
           <label className="flex items-start gap-2 cursor-pointer select-none">
             <input
