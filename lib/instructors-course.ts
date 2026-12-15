@@ -11,5 +11,6 @@ export const COURSE_PRICE_LABEL = "3,400 ₪ כולל מע״מ למשתתף"
 export const COURSE_EQUIPMENT = "אופניים, קסדה וכלי תיקון"
 export const FIRST_AID_LABEL =
   "15 שעות דרך מכללת משגב — יום מעשי אחד, יתר הלימודים בזום, ובסיום מבחן תיאורטי ומעשי"
-export const COLLEGE_REGISTRATION_LINK = "https://fill.tofsy.co.il/BvjFJw"
+// קישור תשלום (PayMe) לקורס — 3,400 ₪. עדכנו כאן אם המחיר/הקישור משתנה.
+export const COURSE_PAYMENT_LINK = "https://live.payme.io/sale/template/SALE1796-720967DL-F6DCP30M-VDDROVCX"
 export const COLLEGE_PHONE = "04-6749202"

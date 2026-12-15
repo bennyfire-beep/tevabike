@@ -9,7 +9,7 @@ import {
   COURSE_PRICE_LABEL,
   COURSE_EQUIPMENT,
   FIRST_AID_LABEL,
-  COLLEGE_REGISTRATION_LINK,
+  COURSE_PAYMENT_LINK,
   COLLEGE_PHONE,
 } from "@/lib/instructors-course";
 
@@ -204,16 +204,18 @@ export default function InstructorsCoursePage() {
           <div className="text-6xl">🎓</div>
           <h1 className="text-3xl font-black">קיבלנו את הפרטים שלך!</h1>
           <p style={{ color: "#BFD0C5" }}>
-            ניצור איתך קשר בהקדם עם כל הפרטים, ונשלח לך את קישור ההרשמה הרשמי
-            של מכללת משגב להשלמת הרישום לקורס.
+            ניצור איתך קשר בהקדם עם כל הפרטים. כדי לשריין מקום בקורס אפשר
+            להשלים את ההרשמה והתשלום כבר עכשיו.
           </p>
-          {COLLEGE_REGISTRATION_LINK && (
+          {COURSE_PAYMENT_LINK && (
             <a
-              href={COLLEGE_REGISTRATION_LINK}
+              href={COURSE_PAYMENT_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
               className="block w-full rounded-xl py-4 text-lg font-bold transition hover:opacity-90"
               style={{ background: C.brand, color: C.dark }}
             >
-              להרשמה הרשמית במכללה
+              להרשמה ותשלום
             </a>
           )}
         </div>
@@ -461,8 +463,17 @@ export default function InstructorsCoursePage() {
           <p>מספר משתתפים: <b style={{ color: C.offWhite }}>מינימום 8, מקסימום 15</b></p>
           <p>עלות: <b style={{ color: C.offWhite }}>{COURSE_PRICE_LABEL}</b></p>
           <p>אופי הקורס: <b style={{ color: C.offWhite }}>מעשי ועיוני</b></p>
-          <p>רישום ותשלום: <b style={{ color: C.offWhite }}>באמצעות קישור הרשמה של המכללה</b></p>
+          <p>רישום ותשלום: <b style={{ color: C.offWhite }}>באמצעות קישור תשלום מאובטח</b></p>
           <p>לפרטים ולהרשמה טלפונית: <b style={{ color: C.offWhite }}>{COLLEGE_PHONE}</b> (מכללת משגב)</p>
+          <a
+            href={COURSE_PAYMENT_LINK}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full rounded-xl py-3 mt-3 text-center text-lg font-black transition hover:opacity-90"
+            style={{ background: C.brand, color: C.dark }}
+          >
+            להרשמה ותשלום — {COURSE_PRICE_LABEL}
+          </a>
           <p className="pt-2" style={{ color: "#7E948A" }}>
             הקורס ייפתח בכפוף למספר הנרשמים המינימלי ולעמידה בתנאי הקבלה.
           </p>
@@ -535,8 +546,8 @@ export default function InstructorsCoursePage() {
           </label>
 
           <p className="text-xs" style={{ color: "#7E948A" }}>
-            לאחר קבלת הפרטים ניצור איתך קשר ונשלח לך קישור להרשמה הרשמית
-            במכללת משגב.
+            לאחר קבלת הפרטים ניצור איתך קשר ונשלח לך את קישור ההרשמה
+            והתשלום.
           </p>
 
           <button
