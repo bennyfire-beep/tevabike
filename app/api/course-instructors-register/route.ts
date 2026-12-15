@@ -15,7 +15,7 @@ import {
   COURSE_PRICE_LABEL,
   COURSE_EQUIPMENT,
   FIRST_AID_LABEL,
-  COLLEGE_REGISTRATION_LINK,
+  COURSE_PAYMENT_LINK,
   COLLEGE_PHONE,
 } from '@/lib/instructors-course'
 
@@ -38,12 +38,12 @@ function clean(v: unknown, max: number): string | null {
 }
 
 function confirmationHtml(name: string) {
-  const linkBlock = COLLEGE_REGISTRATION_LINK
-    ? `<a href="${COLLEGE_REGISTRATION_LINK}" style="display:block;background:#f0b90b;color:#0C1814;text-decoration:none;text-align:center;padding:14px;border-radius:12px;font-size:17px;font-weight:bold;margin:12px 0 20px">
-        להשלמת ההרשמה במכללת משגב 🎓
+  const linkBlock = COURSE_PAYMENT_LINK
+    ? `<a href="${COURSE_PAYMENT_LINK}" style="display:block;background:#f0b90b;color:#0C1814;text-decoration:none;text-align:center;padding:14px;border-radius:12px;font-size:17px;font-weight:bold;margin:12px 0 20px">
+        להשלמת ההרשמה והתשלום 🎓
       </a>`
     : `<p style="font-size:15px;color:#D8E2DC">
-        נשלח לך כאן, בהודעה נפרדת, את קישור ההרשמה הרשמי של מכללת משגב ברגע שיתפרסם.
+        נשלח לך בהודעה נפרדת את קישור ההרשמה והתשלום.
       </p>`
 
   return `
