@@ -10,7 +10,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import {
+  COURSE_DATES_LABEL,
   COURSE_HOURS_LABEL,
+  PAYMENT_REQUIRED_NOTE,
   COURSE_LOCATION,
   COURSE_PRICE_LABEL,
   COURSE_EQUIPMENT,
@@ -40,7 +42,7 @@ function clean(v: unknown, max: number): string | null {
 function confirmationHtml(name: string) {
   const linkBlock = COURSE_PAYMENT_LINK
     ? `<a href="${COURSE_PAYMENT_LINK}" style="display:block;background:#f0b90b;color:#0C1814;text-decoration:none;text-align:center;padding:14px;border-radius:12px;font-size:17px;font-weight:bold;margin:12px 0 20px">
-        להשלמת ההרשמה והתשלום 🎓
+        לתשלום והשלמת ההרשמה 🎓
       </a>`
     : `<p style="font-size:15px;color:#D8E2DC">
         נשלח לך בהודעה נפרדת את קישור ההרשמה והתשלום.
@@ -54,6 +56,7 @@ function confirmationHtml(name: string) {
     </p>
 
     <div style="background:#152A1E;border:1px solid #1F3D2A;border-radius:12px;padding:16px 18px;margin:20px 0">
+      <p style="margin:0 0 6px"><b style="color:#f0b90b">📅 מועד הקורס:</b> ${COURSE_DATES_LABEL}</p>
       <p style="margin:0 0 6px"><b style="color:#f0b90b">🕗 שעות:</b> ${COURSE_HOURS_LABEL}</p>
       <p style="margin:0 0 6px"><b style="color:#f0b90b">📍 איפה:</b> ${COURSE_LOCATION}</p>
       <p style="margin:0 0 6px"><b style="color:#f0b90b">💰 עלות:</b> ${COURSE_PRICE_LABEL}</p>
@@ -61,6 +64,7 @@ function confirmationHtml(name: string) {
       <p style="margin:0"><b style="color:#f0b90b">🩹 עזרה ראשונה:</b> ${FIRST_AID_LABEL}</p>
     </div>
 
+    <p style="font-size:17px;font-weight:bold;color:#f0b90b;margin:0">${PAYMENT_REQUIRED_NOTE}</p>
     ${linkBlock}
 
     <p style="font-size:14px;color:#D8E2DC">
