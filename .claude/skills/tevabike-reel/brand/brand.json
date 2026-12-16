@@ -1,0 +1,13 @@
+{
+  "font": "Heebo TevaBike",
+  "font_file": "Heebo-ExtraBold.ttf",
+  "colors": {"primary": "D4288A", "text": "F5F2EE", "outline": "0C1814", "background": "0C1814"},
+  "logo": "logo.png",
+  "logo_position": "top-right",
+  "logo_scale": 340,
+  "logo_opacity": 0.95,
+  "safe_margin": 64,
+  "lang": "he",
+  "styles": {"caption": {"font": "Heebo TevaBike", "size": 30, "colour": "F5F2EE", "box": false, "position": "bottom"}},
+  "caption": {"animate": "pop", "karaoke": true, "bold": false}
+}
