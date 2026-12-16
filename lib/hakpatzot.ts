@@ -44,7 +44,7 @@ export const RAIN_NOTE = 'בגשם ההקפצות נדחות למועד חדש �
 // promotions). Stored in the same whatsapp_optin columns as every other form
 // (source 'hakpatzot'), unchecked by default.
 export const WHATSAPP_UPDATES_LABEL =
-  'אני מאשר/ת לקבל בוואטסאפ עדכונים על יום ההקפצות — שינוי במועד או בשעה, גשם, נקודת מפגש ופרטים אחרונים'
+  'רוצים לקבל עדכונים בלייב ואת שעות ההגעה המדויקות, כדי שנוכל להיות איתכם בקשר? סמנו כאן לקבלת הודעות וואטסאפ על יום ההקפצות'
 
 // Invite link to the Teva Bike gravity-groups WhatsApp group, shown after a
 // rider registers. null → the link is not shown.
