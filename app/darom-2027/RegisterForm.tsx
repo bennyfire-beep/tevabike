@@ -25,7 +25,8 @@ const EMPTY: Form = {
 // Room prices come from paid_events (coordinator screen) via the page.
 export type RoomPrices = Record<Room, number>
 
-export default function RegisterForm({ testPayment = false, prices }: { testPayment?: boolean; prices: RoomPrices }) {
+export default function RegisterForm({ testCode, prices }: { testCode?: string; prices: RoomPrices }) {
+  const testPayment = !!testCode
   const [f, setF] = useState<Form>(EMPTY)
   const [terms, setTerms] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
@@ -57,7 +58,7 @@ export default function RegisterForm({ testPayment = false, prices }: { testPaym
       const res = await fetch('/api/darom-2027', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin, whatsapp_consent: whatsappConsent, test: testPayment }),
+        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin, whatsapp_consent: whatsappConsent, test: testCode }),
       })
       const data = await res.json()
       if (!res.ok || !data?.payUrl) {

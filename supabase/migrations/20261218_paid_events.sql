@@ -47,3 +47,6 @@ alter table darom_2027_registrations
 
 create unique index if not exists darom_2027_registrations_public_token
   on darom_2027_registrations (icredit_public_sale_token);
+
+-- One-time ₪1 test link (/darom-2027?test=<test_code>). Null = no test payments.
+alter table paid_events add column if not exists test_code text;
