@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { BIKES, FOOD_OPTIONS, HEALTH, ROOMS, type Bike, type Room } from '@/lib/darom-2027'
+import { BIKES, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type Room } from '@/lib/darom-2027'
 
 // Sign-up for /darom-2027. On submit the API saves the registration and
 // returns an iCredit payment page for the chosen room's price; the rider is
@@ -21,7 +21,7 @@ const EMPTY: Form = {
   health: '', medical_notes: '', photo: '',
 }
 
-export default function RegisterForm() {
+export default function RegisterForm({ testPayment = false }: { testPayment?: boolean }) {
   const [f, setF] = useState<Form>(EMPTY)
   const [terms, setTerms] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
@@ -52,7 +52,7 @@ export default function RegisterForm() {
       const res = await fetch('/api/darom-2027', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin }),
+        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin, test: testPayment }),
       })
       const data = await res.json()
       if (!res.ok || !data?.payUrl) {
@@ -187,7 +187,7 @@ export default function RegisterForm() {
 
       <button type="button" onClick={submit} disabled={sending}
         className="w-full rounded-xl py-3.5 text-lg font-bold disabled:opacity-60" style={{ background: C.brand, color: '#fff' }}>
-        {sending ? 'מעבירים לתשלום…' : f.room ? `להרשמה ותשלום ${ROOMS[f.room].price.toLocaleString('he-IL')} ₪ ←` : 'להרשמה ותשלום ←'}
+        {sending ? 'מעבירים לתשלום…' : testPayment ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : f.room ? `להרשמה ותשלום ${ROOMS[f.room].price.toLocaleString('he-IL')} ₪ ←` : 'להרשמה ותשלום ←'}
       </button>
       <p className="text-xs text-center" style={{ color: '#7E948A' }}>
         התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.

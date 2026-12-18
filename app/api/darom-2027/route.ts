@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import {
-  FOOD_OPTIONS, ICREDIT_API, ROOMS, RIVHIT_DOC_INVOICE_RECEIPT, TRIP_TITLE, isBike, isRoom,
+  FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, ROOMS, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isRoom,
 } from '@/lib/darom-2027'
 
 // ============================================================
@@ -63,7 +63,12 @@ export async function POST(req: NextRequest) {
   if (body.photo !== 'yes' && body.photo !== 'no') return bad('יש לבחור אם מאשרים צילום ופרסום')
   if (body.terms !== true) return bad('יש לאשר את תנאי הביטול והאחריות')
 
-  const price = ROOMS[room].price
+  // The hidden ?test=1 link charges TEST_PRICE and the row is flagged is_test,
+  // so a test never counts as a real spot. Once registration is open, the test
+  // flag is ignored and everyone pays the room price.
+  const is_test = !REGISTRATION_OPEN && body.test === true
+  if (!REGISTRATION_OPEN && !is_test) return bad('ההרשמה עדיין לא נפתחה')
+  const price = is_test ? TEST_PRICE : ROOMS[room].price
   const db = admin()
 
   const { data: reg, error: insErr } = await db
@@ -71,7 +76,7 @@ export async function POST(req: NextRequest) {
     .insert({
       first_name, last_name, email, phone, bike: body.bike, room, roommate, food, allergies,
       health_fit: true, medical_notes, photo_consent: body.photo === 'yes',
-      terms_consent: true, amount: price,
+      terms_consent: true, amount: price, is_test,
       ...whatsappOptinFields(body.whatsapp_optin === true, 'darom_2027'),
     })
     .select('id')
@@ -84,7 +89,7 @@ export async function POST(req: NextRequest) {
 
   // ── iCredit payment page for this registration ──
   const origin = req.nextUrl.origin
-  const description = `${TRIP_TITLE} 27–29.1.2027 · ${ROOMS[room].label}`
+  const description = `${is_test ? '[בדיקה] ' : ''}${TRIP_TITLE} 27–29.1.2027 · ${ROOMS[room].label}`
   let page: { URL?: string; Status?: number; PrivateSaleToken?: string; DebugMessage?: string | null }
   try {
     const res = await fetch(`${ICREDIT_API}/GetUrl`, {

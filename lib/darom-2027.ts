@@ -32,12 +32,19 @@ export const isBike = (v: unknown): v is Bike => v === 'regular' || v === 'elect
 export const MIN_RIDERS = 8
 
 // ── iCredit (Rivhit's payment page) ─────────────────────────────────────────
-// 'test' sends riders to iCredit's test environment (testicredit.rivhit.co.il),
-// where a test card is accepted and nothing is charged. ICREDIT_PRIVATE_TOKEN
-// must then hold the token of a TEST payment page. Before going live: switch
-// this to 'live', put the live payment page token in ICREDIT_PRIVATE_TOKEN on
-// Vercel, and redeploy.
-export const ICREDIT_MODE = 'test' as 'test' | 'live'
+// ICREDIT_PRIVATE_TOKEN (Vercel, Production) is the live payment page's token.
+// 'test' would send riders to iCredit's test environment instead, which needs
+// a test page token and cannot issue a real Rivhit invoice.
+export const ICREDIT_MODE = 'live' as 'test' | 'live'
+
+// Public registration. While false, the form is shown only on the hidden
+// link /darom-2027?test=1, which charges TEST_PRICE (a real ₪1) so the whole
+// chain — payment, IPN, Verify, automatic חשבונית מס קבלה from Rivhit — can be
+// checked end to end on www.tevabike.com. Preview deployments cannot be used
+// for this: they sit behind Vercel login, so iCredit's IPN cannot reach them.
+// Flip to true once the ₪1 test went through.
+export const REGISTRATION_OPEN = false as boolean
+export const TEST_PRICE = 1
 
 export const ICREDIT_API =
   ICREDIT_MODE === 'live'

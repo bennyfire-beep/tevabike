@@ -61,3 +61,7 @@ create policy darom_2027_registrations_update_coordinator
 -- Regular or electric bike, asked on the form.
 alter table darom_2027_registrations
   add column if not exists bike text check (bike in ('regular', 'electric'));
+
+-- ₪1 end-to-end test payments from the hidden /darom-2027?test=1 link.
+alter table darom_2027_registrations
+  add column if not exists is_test boolean not null default false;

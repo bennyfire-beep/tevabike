@@ -36,7 +36,7 @@ const esc = (s: unknown) =>
 type Paid = {
   first_name: string; last_name: string; email: string; phone: string; bike: Bike; room: Room
   roommate: string | null; food: string[]; allergies: string; medical_notes: string
-  photo_consent: boolean; amount: number; document_number: string | null; document_url: string | null
+  photo_consent: boolean; amount: number; is_test: boolean; document_number: string | null; document_url: string | null
 }
 
 async function notifyBenny(r: Paid) {
@@ -62,7 +62,7 @@ async function notifyBenny(r: Paid) {
       body: JSON.stringify({
         from: 'Teva Bike <leads@mail.tevabike.com>',
         to: ['bennyfire@gmail.com'],
-        subject: `${ICREDIT_MODE === 'test' ? '[בדיקה] ' : ''}${TRIP_TITLE}: שולם, ${r.first_name} ${r.last_name} · ${ROOMS[r.room].label}`,
+        subject: `${ICREDIT_MODE === 'test' || r.is_test ? '[בדיקה] ' : ''}${TRIP_TITLE}: שולם, ${r.first_name} ${r.last_name} · ${ROOMS[r.room].label}`,
         html: `<div dir="rtl" style="font-family:Arial,sans-serif">
           <h2 style="margin:0 0 12px">🏜️ הרשמה ששולמה: ${esc(TRIP_TITLE)}</h2>
           <table style="border-collapse:collapse;font-size:15px">
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
   const db = admin()
   const { data: reg, error: readErr } = await db
     .from(TABLE)
-    .select('id, status, amount, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent')
+    .select('id, status, amount, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent, is_test')
     .eq('id', id)
     .maybeSingle()
 

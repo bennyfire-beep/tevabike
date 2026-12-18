@@ -5,13 +5,13 @@
 // (lib/darom-2027.ts), והחשבונית מס קבלה נשלחת אליו במייל מריווחית.
 // הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027.jpg
 //
-// ההרשמה פתוחה רק כש-ICREDIT_PRIVATE_TOKEN מוגדר ב-Vercel ו-ICREDIT_MODE הוא
-// 'live'. במצב בדיקה הטופס מוצג רק בקישור /darom-2027?test=1, כדי שרוכבים
-// אמיתיים לא יגיעו לעמוד תשלום של סביבת הבדיקות.
+// ההרשמה פתוחה כש-ICREDIT_PRIVATE_TOKEN מוגדר ב-Vercel ו-REGISTRATION_OPEN הוא
+// true. עד אז הטופס מוצג רק בקישור /darom-2027?test=1, שמחייב 1 ₪ אמיתי
+// לבדיקה מקצה לקצה (תשלום, IPN, חשבונית מריווחית).
 
 import type { Metadata } from 'next'
 import RegisterForm from './RegisterForm'
-import { ICREDIT_MODE, MIN_RIDERS, ROOMS, TRIP_TITLE } from '@/lib/darom-2027'
+import { MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_PRICE, TRIP_TITLE } from '@/lib/darom-2027'
 
 export const dynamic = 'force-dynamic'
 
@@ -122,7 +122,8 @@ function Card({ title, children, className = '' }: { title: string; children: Re
 export default async function Darom2027Page({ searchParams }: { searchParams: Promise<{ payment?: string; test?: string }> }) {
   const { payment, test } = await searchParams
   const configured = !!process.env.ICREDIT_PRIVATE_TOKEN
-  const open = configured && (ICREDIT_MODE === 'live' || test === '1')
+  const testPayment = test === '1'
+  const open = configured && (REGISTRATION_OPEN || testPayment)
 
   return (
     <main dir="rtl" className="min-h-screen" style={{ background: C.night, color: C.cream }}>
@@ -266,13 +267,13 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
               התשלום לא עבר והמקום לא נשמר. אפשר למלא את הטופס ולנסות שוב.
             </p>
           )}
-          {open && ICREDIT_MODE === 'test' && (
+          {open && testPayment && (
             <p className="rounded-xl p-3 border text-sm" style={{ borderColor: C.yellow, color: C.yellow }}>
-              מצב בדיקה: התשלום עובר בסביבת הבדיקות של iCredit ולא מחייב כרטיס אמיתי.
+              תשלום בדיקה: הכרטיס יחויב באמת ב-{TEST_PRICE} ₪ ותופק חשבונית מס קבלה אמיתית בריווחית. ההרשמה תסומן כבדיקה.
             </p>
           )}
           {open ? (
-            <RegisterForm />
+            <RegisterForm testPayment={testPayment} />
           ) : (
             <div className="rounded-2xl border-2 p-8 text-center" style={{ borderColor: C.pink, background: `${C.pink}14` }}>
               <p className="text-3xl font-black mb-3">ההרשמה נפתחת בקרוב</p>
