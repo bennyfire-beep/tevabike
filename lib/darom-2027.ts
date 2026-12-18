@@ -42,8 +42,8 @@ export const ICREDIT_MODE = 'live' as 'test' | 'live'
 // chain — payment, IPN, Verify, automatic חשבונית מס קבלה from Rivhit — can be
 // checked end to end on www.tevabike.com. Preview deployments cannot be used
 // for this: they sit behind Vercel login, so iCredit's IPN cannot reach them.
-// Flip to true once the ₪1 test went through.
-export const REGISTRATION_OPEN = false as boolean
+// Opened 18.12.2026 after the ₪1 test passed (invoice-receipt 15815).
+export const REGISTRATION_OPEN = true as boolean
 export const TEST_PRICE = 1
 
 export const ICREDIT_API =
