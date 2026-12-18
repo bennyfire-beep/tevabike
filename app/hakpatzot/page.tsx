@@ -120,6 +120,15 @@ export default function HakpatzotPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
       <div className="max-w-lg mx-auto">
+        {/* flyer */}
+        <img
+          src="/hakpatzot-flyer-25-12.jpg"
+          alt="הרשמה להקפצות ביער שווייץ — שישי 25.12, 8:00–12:00, 150 ₪, 15 מקומות בלבד"
+          width={1122}
+          height={1402}
+          className="w-full h-auto block"
+        />
+
         {/* hero */}
         <header
           className="px-6 pt-8 pb-9"
