@@ -151,3 +151,14 @@ export async function registrationStateByToken(table: string, token: string | nu
   }
   return { state: 'pending' }
 }
+
+/**
+ * One-time ₪1 test link: /<event>?test=<code>, where <code> is paid_events.test_code.
+ * The coordinator turns it on by setting a code and off by clearing it; with
+ * no code set, no test payment is possible. A test row is flagged is_test.
+ */
+export async function isValidTestCode(slug: string, code: unknown): Promise<boolean> {
+  if (typeof code !== 'string' || !/^[a-f0-9]{32}$/.test(code)) return false
+  const { data } = await admin().from('paid_events').select('test_code').eq('slug', slug).maybeSingle()
+  return !!data?.test_code && data.test_code === code
+}

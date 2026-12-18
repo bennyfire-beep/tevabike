@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
-import { getPaidEvent, priceOf } from '@/lib/paid-events'
+import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
 import {
   EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isRoom,
 } from '@/lib/darom-2027'
@@ -65,10 +65,10 @@ export async function POST(req: NextRequest) {
   if (body.photo !== 'yes' && body.photo !== 'no') return bad('יש לבחור אם מאשרים צילום ופרסום')
   if (body.terms !== true) return bad('יש לאשר את תנאי הביטול והאחריות')
 
-  // The hidden ?test=1 link charges TEST_PRICE and the row is flagged is_test,
-  // so a test never counts as a real spot. Once registration is open, the test
-  // flag is ignored and everyone pays the room price.
-  const is_test = !REGISTRATION_OPEN && body.test === true
+  // The test link /darom-2027?test=<paid_events.test_code> charges TEST_PRICE
+  // and the row is flagged is_test, so a test never counts as a real spot.
+  // Without a valid code (or with the code cleared) everyone pays the room price.
+  const is_test = await isValidTestCode(EVENT_SLUG, body.test)
   if (!REGISTRATION_OPEN && !is_test) return bad('ההרשמה עדיין לא נפתחה')
   // Prices come from paid_events (coordinator screen), never from the client.
   const event = await getPaidEvent(EVENT_SLUG)

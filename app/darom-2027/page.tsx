@@ -6,13 +6,13 @@
 // הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027-v2.jpg
 //
 // ההרשמה פתוחה כש-ICREDIT_PRIVATE_TOKEN מוגדר ב-Vercel ו-REGISTRATION_OPEN הוא
-// true. עד אז הטופס מוצג רק בקישור /darom-2027?test=1, שמחייב 1 ₪ אמיתי
+// true. קישור בדיקה של 1 ₪ אמיתי: /darom-2027?test=<paid_events.test_code>, רק כשמוגדר קוד
 // לבדיקה מקצה לקצה (תשלום, IPN, חשבונית מריווחית).
 
 import type { Metadata } from 'next'
 import RegisterForm, { type RoomPrices } from './RegisterForm'
 import { EVENT_SLUG, MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_PRICE, TRIP_TITLE, type Room } from '@/lib/darom-2027'
-import { getPaidEvent, type PaidEvent } from '@/lib/paid-events'
+import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events'
 
 export const dynamic = 'force-dynamic'
 
@@ -141,7 +141,7 @@ function Card({ title, children, className = '' }: { title: string; children: Re
 export default async function Darom2027Page({ searchParams }: { searchParams: Promise<{ payment?: string; test?: string }> }) {
   const { payment, test } = await searchParams
   const configured = !!process.env.ICREDIT_PRIVATE_TOKEN
-  const testPayment = test === '1'
+  const testPayment = await isValidTestCode(EVENT_SLUG, test)
   const prices = roomPrices(await getPaidEvent(EVENT_SLUG))
   const open = configured && !!prices && (REGISTRATION_OPEN || testPayment)
   const priceOf = (k: Room) => (prices ? shekel(prices[k]) : '—')
@@ -294,7 +294,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
             </p>
           )}
           {open && prices ? (
-            <RegisterForm testPayment={testPayment} prices={prices} />
+            <RegisterForm testCode={testPayment ? test : undefined} prices={prices} />
           ) : (
             <div className="rounded-2xl border-2 p-8 text-center" style={{ borderColor: C.pink, background: `${C.pink}14` }}>
               <p className="text-3xl font-black mb-3">ההרשמה נפתחת בקרוב</p>
