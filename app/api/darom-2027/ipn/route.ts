@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { BIKES, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_TITLE, type Bike, type Room } from '@/lib/darom-2027'
+import { BIKES, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_DATES, TRIP_TITLE, type Bike, type Room } from '@/lib/darom-2027'
+import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 
 // ============================================================
 // נתיב: app/api/darom-2027/ipn/route.ts
@@ -14,6 +15,10 @@ import { BIKES, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_TITLE, type Bike, type Ro
 // The חשבונית מס קבלה is issued in Rivhit by iCredit itself (DocumentType 2,
 // SendMail on the payment page), so this route only records its number and
 // link — it never issues a second document.
+//
+// After the row is marked paid AND a document number came back, the rider gets
+// the confirmation email (lib/paid-events): WhatsApp group invite on top (when
+// the coordinator set a link for the event), the invoice below it.
 //
 // Replays are harmless: a row already 'paid' is left as it is.
 // ============================================================
@@ -37,9 +42,12 @@ type Paid = {
   first_name: string; last_name: string; email: string; phone: string; bike: Bike; room: Room
   roommate: string | null; food: string[]; allergies: string; medical_notes: string
   photo_consent: boolean; amount: number; is_test: boolean; document_number: string | null; document_url: string | null
+  whatsapp_consent: boolean
 }
 
-async function notifyBenny(r: Paid) {
+type Confirmation = 'sent' | 'no-document' | 'failed'
+
+async function notifyBenny(r: Paid, confirmation: Confirmation) {
   const key = process.env.RESEND_API_KEY
   if (!key) return
   const rows: [string, string][] = [
@@ -53,7 +61,13 @@ async function notifyBenny(r: Paid) {
     ['אלרגיות', r.allergies],
     ['רפואי', r.medical_notes],
     ['צילום', r.photo_consent ? 'מאשר' : 'לא מאשר'],
+    ['עדכונים בוואטסאפ', r.whatsapp_consent ? 'מאשר' : 'לא מאשר (מייל בלבד)'],
     ['חשבונית מס קבלה', r.document_number ? `מס' ${r.document_number}` : 'לא התקבל מסמך מ-iCredit, לבדוק בריווחית'],
+    ['מייל אישור לנרשם', {
+      sent: 'נשלח, עם ההזמנה לקבוצה',
+      'no-document': 'לא נשלח: אין חשבונית. לבדוק בריווחית ולשלוח לנרשם את הקישור לקבוצה ידנית',
+      failed: 'השליחה נכשלה. לשלוח לנרשם את הקישור לקבוצה ידנית',
+    }[confirmation]],
   ]
   try {
     await fetch('https://api.resend.com/emails', {
@@ -92,7 +106,7 @@ export async function POST(req: NextRequest) {
   const db = admin()
   const { data: reg, error: readErr } = await db
     .from(TABLE)
-    .select('id, status, amount, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent, is_test')
+    .select('id, status, amount, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent, is_test, whatsapp_consent')
     .eq('id', id)
     .maybeSingle()
 
@@ -147,7 +161,33 @@ export async function POST(req: NextRequest) {
   }
 
   if (updated && updated.length > 0) {
-    await notifyBenny({ ...(reg as unknown as Paid), document_number, document_url })
+    const r = { ...(reg as unknown as Paid), document_number, document_url }
+
+    // Group link only after a verified payment AND an issued invoice.
+    let confirmation: Confirmation = 'no-document'
+    if (document_number) {
+      const event = await getPaidEvent(EVENT_SLUG)
+      const ok = event
+        ? await sendPaidConfirmation({
+            to: r.email,
+            firstName: r.first_name,
+            event,
+            dates: TRIP_DATES,
+            documentNumber: document_number,
+            documentUrl: document_url,
+            amount: Number(r.amount),
+            summary: [
+              ['חדר', ROOMS[r.room]?.label ?? r.room],
+              ['אופניים', BIKES[r.bike] ?? '—'],
+              ['יציאה', 'משגב, רביעי 27.1 בשעה 06:00'],
+            ],
+            isTest: r.is_test,
+          })
+        : false
+      confirmation = ok ? 'sent' : 'failed'
+      if (ok) await db.from(TABLE).update({ confirmation_sent_at: new Date().toISOString() }).eq('id', id)
+    }
+    await notifyBenny(r, confirmation)
   }
 
   return new NextResponse('ok')

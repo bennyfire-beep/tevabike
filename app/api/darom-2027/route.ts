@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
+import { whatsappConsentFields } from '@/lib/whatsapp-consent'
+import { getPaidEvent, priceOf } from '@/lib/paid-events'
 import {
-  FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, ROOMS, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isRoom,
+  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isRoom,
 } from '@/lib/darom-2027'
 
 // ============================================================
@@ -68,7 +70,14 @@ export async function POST(req: NextRequest) {
   // flag is ignored and everyone pays the room price.
   const is_test = !REGISTRATION_OPEN && body.test === true
   if (!REGISTRATION_OPEN && !is_test) return bad('ההרשמה עדיין לא נפתחה')
-  const price = is_test ? TEST_PRICE : ROOMS[room].price
+  // Prices come from paid_events (coordinator screen), never from the client.
+  const event = await getPaidEvent(EVENT_SLUG)
+  const roomPrice = event ? priceOf(event, room) : null
+  if (!roomPrice) {
+    console.error('[darom-2027] no price for room', room, 'in paid_events')
+    return NextResponse.json({ error: 'לא הצלחנו לקבוע את המחיר. נסו שוב או התקשרו לבני.' }, { status: 503 })
+  }
+  const price = is_test ? TEST_PRICE : roomPrice.price
   const db = admin()
 
   const { data: reg, error: insErr } = await db
@@ -78,6 +87,7 @@ export async function POST(req: NextRequest) {
       health_fit: true, medical_notes, photo_consent: body.photo === 'yes',
       terms_consent: true, amount: price, is_test,
       ...whatsappOptinFields(body.whatsapp_optin === true, 'darom_2027'),
+      ...whatsappConsentFields(body.whatsapp_consent === true),
     })
     .select('id')
     .single()
@@ -89,8 +99,8 @@ export async function POST(req: NextRequest) {
 
   // ── iCredit payment page for this registration ──
   const origin = req.nextUrl.origin
-  const description = `${is_test ? '[בדיקה] ' : ''}${TRIP_TITLE} 27–29.1.2027 · ${ROOMS[room].label}`
-  let page: { URL?: string; Status?: number; PrivateSaleToken?: string; DebugMessage?: string | null }
+  const description = `${is_test ? '[בדיקה] ' : ''}${event?.title ?? TRIP_TITLE} 27–29.1.2027 · ${roomPrice.label}`
+  let page: { URL?: string; Status?: number; PrivateSaleToken?: string; PublicSaleToken?: string; DebugMessage?: string | null }
   try {
     const res = await fetch(`${ICREDIT_API}/GetUrl`, {
       method: 'POST',
@@ -126,7 +136,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'לא הצלחנו לפתוח את עמוד התשלום. נסו שוב בעוד רגע.' }, { status: 502 })
   }
 
-  await db.from(TABLE).update({ icredit_private_sale_token: page.PrivateSaleToken ?? null }).eq('id', reg.id)
+  // iCredit appends ?Token=<public sale token> to RedirectURL; the thank-you
+  // page finds the registration by it and shows the group link only once paid.
+  let publicToken = page.PublicSaleToken ?? null
+  if (!publicToken) {
+    try { publicToken = new URL(page.URL).searchParams.get('Token') } catch { publicToken = null }
+  }
+  await db.from(TABLE).update({
+    icredit_private_sale_token: page.PrivateSaleToken ?? null,
+    icredit_public_sale_token: publicToken,
+  }).eq('id', reg.id)
 
   return NextResponse.json({ ok: true, payUrl: page.URL })
 }

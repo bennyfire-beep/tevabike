@@ -627,6 +627,17 @@ export default function Home() {
 // Flyer on one side, the essentials on the other; the card links to /darom-2027.
 function DaromPromo() {
   const NIGHT = '#0B1628', SAND = '#D9A25F', YELLOW = '#F5BF1A'
+  // Lowest price from the coordinator's paid-events screen (not hard-coded).
+  const [from, setFrom] = useState<number | null>(null)
+  useEffect(() => {
+    fetch('/api/paid-events/darom-2027')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const ps = (d?.prices ?? []).map((p: { price: number }) => Number(p.price)).filter((n: number) => n > 0)
+        if (ps.length) setFrom(Math.min(...ps))
+      })
+      .catch(() => {})
+  }, [])
   return (
     <section style={{ background: DARK, padding: '48px 20px 0' }}>
       <a
@@ -654,7 +665,7 @@ function DaromPromo() {
             שחרות · יוטבתה · נאות סמדר · הללויה
           </p>
           <p style={{ margin: '0 0 20px', color: 'rgba(255,255,255,0.75)', fontSize: 15 }}>
-            3 ימי רכיבה · עד 40 ק״מ ביום · אופניים רגילים או חשמליים · מ-1,690 ₪
+            3 ימי רכיבה · עד 40 ק״מ ביום · אופניים רגילים או חשמליים{from ? ` · מ-${from.toLocaleString('he-IL')} ₪` : ''}
           </p>
           <span className="btn-primary" style={{ display: 'inline-block' }}>לפרטים והרשמה ←</span>
         </div>

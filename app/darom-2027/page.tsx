@@ -10,8 +10,9 @@
 // לבדיקה מקצה לקצה (תשלום, IPN, חשבונית מריווחית).
 
 import type { Metadata } from 'next'
-import RegisterForm from './RegisterForm'
-import { MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_PRICE, TRIP_TITLE } from '@/lib/darom-2027'
+import RegisterForm, { type RoomPrices } from './RegisterForm'
+import { EVENT_SLUG, MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_PRICE, TRIP_TITLE, type Room } from '@/lib/darom-2027'
+import { getPaidEvent, type PaidEvent } from '@/lib/paid-events'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,10 +25,27 @@ const C = {
 }
 
 const TITLE = `${TRIP_TITLE} 27–29.1.2027`
-const DESCRIPTION =
-  'שלושה ימי רכיבה במדבר: שחרות, יוטבתה, נאות סמדר והללויה. עד 40 ק"מ ביום, אופניים רגילים או חשמליים. הסעות ותמיכה, שני לילות ביהל. מ-1,690 ₪.'
+const describe = (from: number | null) =>
+  'שלושה ימי רכיבה במדבר: שחרות, יוטבתה, נאות סמדר והללויה. עד 40 ק"מ ביום, אופניים רגילים או חשמליים. הסעות ותמיכה, שני לילות ביהל.' +
+  (from ? ` מ-${from.toLocaleString('he-IL')} ₪.` : '')
 
-export const metadata: Metadata = {
+// Prices for each room type from paid_events; null if any is missing, which
+// keeps the form closed rather than charging a wrong amount.
+function roomPrices(ev: PaidEvent | null): RoomPrices | null {
+  if (!ev) return null
+  const out = {} as RoomPrices
+  for (const k of Object.keys(ROOMS) as Room[]) {
+    const p = ev.prices.find((x) => x.key === k)
+    if (!p) return null
+    out[k] = p.price
+  }
+  return out
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const prices = roomPrices(await getPaidEvent(EVENT_SLUG))
+  const DESCRIPTION = describe(prices ? Math.min(...Object.values(prices)) : null)
+  return {
   metadataBase: new URL('https://www.tevabike.com'),
   title: `${TITLE} — טבע בייק`,
   description: DESCRIPTION,
@@ -42,6 +60,7 @@ export const metadata: Metadata = {
     images: [{ url: HERO, width: 1086, height: 1448 }],
   },
   twitter: { card: 'summary_large_image', title: `${TITLE} — טבע בייק`, description: DESCRIPTION, images: [HERO] },
+  }
 }
 
 const PLACES = ['שחרות', 'יוטבתה', 'נאות סמדר', 'הללויה', 'יהל', 'שדה בוקר']
@@ -123,7 +142,9 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
   const { payment, test } = await searchParams
   const configured = !!process.env.ICREDIT_PRIVATE_TOKEN
   const testPayment = test === '1'
-  const open = configured && (REGISTRATION_OPEN || testPayment)
+  const prices = roomPrices(await getPaidEvent(EVENT_SLUG))
+  const open = configured && !!prices && (REGISTRATION_OPEN || testPayment)
+  const priceOf = (k: Room) => (prices ? shekel(prices[k]) : '—')
 
   return (
     <main dir="rtl" className="min-h-screen" style={{ background: C.night, color: C.cream }}>
@@ -171,7 +192,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
               <a href="#register" className="rounded-xl px-8 py-4 text-lg font-black shadow-lg" style={{ background: C.pink, color: '#fff' }}>
                 {open ? 'להרשמה ←' : 'לפרטים והרשמה ←'}
               </a>
-              <span style={{ color: C.muted }}>מ-<strong style={{ color: C.cream }}>{shekel(ROOMS.double.price)}</strong> לאדם, כולל מע״מ</span>
+              <span style={{ color: C.muted }}>מ-<strong style={{ color: C.cream }}>{prices ? shekel(Math.min(...Object.values(prices))) : '—'}</strong> לאדם, כולל מע״מ</span>
             </div>
           </div>
         </div>
@@ -219,10 +240,10 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
         <div className="max-w-6xl mx-auto grid lg:grid-cols-5 gap-5">
           <Card title="💰 מחיר לאדם" className="lg:col-span-2">
             <div className="grid grid-cols-2 gap-3">
-              {Object.values(ROOMS).map((r) => (
-                <div key={r.label} className="rounded-xl p-4 text-center border-2" style={{ borderColor: `${C.yellow}88` }}>
+              {(Object.keys(ROOMS) as Room[]).map((k) => ({ ...ROOMS[k], k })).map((r) => (
+                <div key={r.k} className="rounded-xl p-4 text-center border-2" style={{ borderColor: `${C.yellow}88` }}>
                   <p className="font-bold" style={{ color: C.muted }}>{r.label}</p>
-                  <p className="text-2xl sm:text-3xl font-black mt-1 whitespace-nowrap" style={{ color: C.yellow }}>{shekel(r.price)}</p>
+                  <p className="text-2xl sm:text-3xl font-black mt-1 whitespace-nowrap" style={{ color: C.yellow }}>{priceOf(r.k)}</p>
                 </div>
               ))}
             </div>
@@ -272,8 +293,8 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
               תשלום בדיקה: הכרטיס יחויב באמת ב-{TEST_PRICE} ₪ ותופק חשבונית מס קבלה אמיתית בריווחית. ההרשמה תסומן כבדיקה.
             </p>
           )}
-          {open ? (
-            <RegisterForm testPayment={testPayment} />
+          {open && prices ? (
+            <RegisterForm testPayment={testPayment} prices={prices} />
           ) : (
             <div className="rounded-2xl border-2 p-8 text-center" style={{ borderColor: C.pink, background: `${C.pink}14` }}>
               <p className="text-3xl font-black mb-3">ההרשמה נפתחת בקרוב</p>
