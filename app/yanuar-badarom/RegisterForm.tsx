@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { FOOD_OPTIONS, ROOMS, type Room } from '@/lib/yanuar-badarom'
+import { FOOD_OPTIONS, ROOMS, TEST_PAYMENT, type Room } from '@/lib/yanuar-badarom'
 
 // Sign-up for /yanuar-badarom: rider details, room, food, health and consents.
 // On submit the server saves the registration and answers with an iCredit
@@ -10,11 +10,11 @@ import { FOOD_OPTIONS, ROOMS, type Room } from '@/lib/yanuar-badarom'
 
 const C = { brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', muted: '#D8E2DC' }
 
-export default function RegisterForm() {
+export default function RegisterForm({ showTest = false }: { showTest?: boolean }) {
   const [form, setForm] = useState({
     first_name: '', last_name: '', email: '', phone: '', roommate: '', food_other: '', allergies: '', medical_notes: '',
   })
-  const [room, setRoom] = useState<Room | ''>('')
+  const [room, setRoom] = useState<Room | 'test' | ''>('')
   const [food, setFood] = useState<string[]>([])
   const [health, setHealth] = useState<'' | 'ok' | 'no'>('')
   const [photo, setPhoto] = useState<'' | 'yes' | 'no'>('')
@@ -98,6 +98,14 @@ export default function RegisterForm() {
             <span className="block text-xs mt-1" style={{ color: C.muted }}>לאדם, כולל מע&quot;מ</span>
           </button>
         ))}
+        {showTest && (
+          <button type="button" onClick={() => setRoom('test')} aria-pressed={room === 'test'}
+            className="rounded-2xl p-4 border-2 border-dashed text-center sm:col-span-2" style={chip(room === 'test')}>
+            <span className="block text-lg font-bold">🧪 {TEST_PAYMENT.label}</span>
+            <span className="block text-2xl font-black mt-1" style={{ color: C.brand }}>{TEST_PAYMENT.price} ₪</span>
+            <span className="block text-xs mt-1" style={{ color: C.muted }}>תשלום אמיתי בעמוד ה-iCredit שלך, רק בגרסת הבדיקה</span>
+          </button>
+        )}
       </fieldset>
       <input className={input} style={{ borderColor: C.greenMid }} placeholder="עם מי בחדר? (לא חובה)" value={form.roommate} onChange={set('roommate')} />
 
@@ -147,7 +155,7 @@ export default function RegisterForm() {
 
       <button type="button" onClick={submit} disabled={sending}
         className="w-full rounded-xl py-3.5 text-lg font-bold disabled:opacity-60" style={{ background: C.brand, color: '#fff' }}>
-        {sending ? 'שולח…' : room ? `להרשמה ולתשלום ${ROOMS[room].price.toLocaleString('he-IL')} ₪ ←` : 'להרשמה ולתשלום ←'}
+        {sending ? 'שולח…' : room ? `להרשמה ולתשלום ${(room === 'test' ? TEST_PAYMENT.price : ROOMS[room].price).toLocaleString('he-IL')} ₪ ←` : 'להרשמה ולתשלום ←'}
       </button>
       <p className="text-xs text-center" style={{ color: '#7E948A' }}>התשלום בכרטיס אשראי בעמוד מאובטח של iCredit. חשבונית מס קבלה נשלחת אוטומטית למייל.</p>
     </div>

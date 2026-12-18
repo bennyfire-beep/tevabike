@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import RegisterForm from './RegisterForm'
-import { ROOMS } from '@/lib/yanuar-badarom'
+import { ROOMS, testPaymentAllowed } from '@/lib/yanuar-badarom'
 
 const HERO = '/trips/sovev-ramon.jpg'
 const C = { dark: '#0C1814', brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', offWhite: '#F5F2EE', muted: '#D8E2DC' }
@@ -74,8 +74,9 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   )
 }
 
-export default async function YanuarBadaromPage({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
-  const { paid } = await searchParams
+export default async function YanuarBadaromPage({ searchParams }: { searchParams: Promise<{ paid?: string; test?: string }> }) {
+  const { paid, test } = await searchParams
+  const showTest = test === '1' && testPaymentAllowed()
   return (
     <main dir="rtl" className="min-h-screen" style={{ background: C.dark, color: C.offWhite }}>
       <section className="relative overflow-hidden px-6 pt-28 pb-8">
@@ -163,7 +164,7 @@ export default async function YanuarBadaromPage({ searchParams }: { searchParams
             </p>
           </Card>
 
-          <RegisterForm />
+          <RegisterForm showTest={showTest} />
 
           <p className="text-center pt-2" style={{ color: C.muted }}>
             לפרטים: בני להט{' '}

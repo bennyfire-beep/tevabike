@@ -62,8 +62,11 @@ export type PaymentRequest = {
   ipnUrl: string
 }
 
-export async function createPaymentUrl(p: PaymentRequest): Promise<{ url: string; saleToken: string | null; mode: ICreditMode }> {
-  const { mode, base, token } = config()
+export async function createPaymentUrl(
+  p: PaymentRequest,
+  forceMode?: ICreditMode,
+): Promise<{ url: string; saleToken: string | null; mode: ICreditMode }> {
+  const { mode, base, token } = config(forceMode)
   if (!UUID.test(token)) throw new Error(`iCredit token missing or not a UUID (mode ${mode})`)
 
   const docType = Number(process.env.ICREDIT_DOCUMENT_TYPE)

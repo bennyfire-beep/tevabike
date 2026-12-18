@@ -14,7 +14,7 @@ create table if not exists south_trip_registrations (
   last_name text not null,
   email text not null,
   phone text not null,
-  room text not null check (room in ('double', 'single')),
+  room text not null check (room in ('double', 'single', 'test')),
   roommate text,
   food text[] not null default '{}',
   food_other text,

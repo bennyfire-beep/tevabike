@@ -36,7 +36,7 @@ async function readFields(req: NextRequest): Promise<Record<string, string>> {
 async function notifyBenny(r: { first_name: string; last_name: string; phone: string; room: string; amount: number; document_num: string | null; test: boolean }) {
   const key = process.env.RESEND_API_KEY
   if (!key) return
-  const room = isRoom(r.room) ? ROOMS[r.room].label : r.room
+  const room = isRoom(r.room) ? ROOMS[r.room].label : r.room === 'test' ? 'תשלום בדיקה' : r.room
   try {
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
