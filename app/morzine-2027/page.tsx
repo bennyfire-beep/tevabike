@@ -143,10 +143,10 @@ export default function MorzineYouthPage() {
 
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '32px 20px 140px' }}>
 
-        {/* באנר — יוחלף לתמונה אמיתית (public/morzine-youth-banner.png) */}
+        {/* תמונת שער — מורזין 2027, 05.07–19.07.2027 */}
         <img
-          src="/morzine-youth-banner.png"
-          alt="חופשת רכיבה לנוער במורזין 2027 — טבע בייק"
+          src="/morzine-youth-cover.jpg"
+          alt="מורזין 2027 — חופשת רכיבה לנוער, 05.07–19.07.2027 — טבע בייק"
           style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 14, marginBottom: 26 }}
         />
 
