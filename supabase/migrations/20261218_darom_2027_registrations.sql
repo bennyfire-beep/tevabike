@@ -65,3 +65,6 @@ alter table darom_2027_registrations
 -- ₪1 end-to-end test payments from the hidden /darom-2027?test=1 link.
 alter table darom_2027_registrations
   add column if not exists is_test boolean not null default false;
+
+-- Double room: 'known' = partner named in roommate, 'open' = pair me with anyone.
+alter table darom_2027_registrations add column if not exists double_with text check (double_with in ('known','open'));

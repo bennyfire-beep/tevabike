@@ -4,7 +4,7 @@ import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
 import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
 import {
-  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isRoom,
+  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isDoubleWith, isRoom,
 } from '@/lib/darom-2027'
 
 // ============================================================
@@ -45,7 +45,8 @@ export async function POST(req: NextRequest) {
   const email = str(body.email, 120).toLowerCase()
   const phone = str(body.phone, 20)
   const room = body.room
-  const roommate = str(body.roommate, 120) || null
+  const double_with = body.room === 'double' && isDoubleWith(body.double_with) ? body.double_with : null
+  const roommate = double_with === 'known' ? str(body.roommate, 120) || null : null
   const food = Array.isArray(body.food)
     ? FOOD_OPTIONS.filter((f) => (body.food as unknown[]).includes(f))
     : []
@@ -57,6 +58,8 @@ export async function POST(req: NextRequest) {
   if (phone.replace(/\D/g, '').length < 9) return bad('מספר נייד לא תקין')
   if (!isBike(body.bike)) return bad('יש לבחור איזה אופניים')
   if (!isRoom(room)) return bad('יש לבחור סוג חדר')
+  if (room === 'double' && !double_with) return bad('בחדר זוגי: יש לבחור עם מי בחדר')
+  if (double_with === 'known' && !roommate) return bad('יש לכתוב את שם השותף/ה לחדר')
   if (food.length === 0) return bad('יש לסמן העדפת אוכל')
   if (!allergies) return bad('יש למלא רגישות או אלרגיה במזון (אפשר לכתוב "אין")')
   if (body.health !== 'fit' && body.health !== 'unfit') return bad('יש למלא הצהרת בריאות')
@@ -83,7 +86,7 @@ export async function POST(req: NextRequest) {
   const { data: reg, error: insErr } = await db
     .from(TABLE)
     .insert({
-      first_name, last_name, email, phone, bike: body.bike, room, roommate, food, allergies,
+      first_name, last_name, email, phone, bike: body.bike, room, double_with, roommate, food, allergies,
       health_fit: true, medical_notes, photo_consent: body.photo === 'yes',
       terms_consent: true, amount: price, is_test,
       ...whatsappOptinFields(body.whatsapp_optin === true, 'darom_2027'),

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
-import { BIKES, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type Room } from '@/lib/darom-2027'
+import { BIKES, DOUBLE_WITH, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
 
 // Sign-up for /darom-2027. On submit the API saves the registration and
 // returns an iCredit payment page for the chosen room's price; the rider is
@@ -13,12 +13,12 @@ const C = { brand: '#D4288A', greenMid: '#24406B', card: '#162A49', muted: '#C9D
 
 type Form = {
   first_name: string; last_name: string; email: string; phone: string
-  bike: Bike | ''; room: Room | ''; roommate: string; food: string[]; allergies: string
+  bike: Bike | ''; room: Room | ''; double_with: DoubleWith | ''; roommate: string; food: string[]; allergies: string
   health: 'fit' | 'unfit' | ''; medical_notes: string; photo: 'yes' | 'no' | ''
 }
 
 const EMPTY: Form = {
-  first_name: '', last_name: '', email: '', phone: '', bike: '', room: '', roommate: '', food: [], allergies: '',
+  first_name: '', last_name: '', email: '', phone: '', bike: '', room: '', double_with: '', roommate: '', food: [], allergies: '',
   health: '', medical_notes: '', photo: '',
 }
 
@@ -45,6 +45,8 @@ export default function RegisterForm({ testCode, prices }: { testCode?: string; 
     if (f.phone.replace(/\D/g, '').length < 9) return setError('מספר נייד לא תקין')
     if (!f.bike) return setError('יש לבחור איזה אופניים')
     if (!f.room) return setError('יש לבחור סוג חדר')
+    if (f.room === 'double' && !f.double_with) return setError('בחדר זוגי: יש לבחור עם מי בחדר')
+    if (f.room === 'double' && f.double_with === 'known' && !f.roommate.trim()) return setError('יש לכתוב את שם השותף/ה לחדר')
     if (f.food.length === 0) return setError('יש לסמן העדפת אוכל')
     if (!f.allergies.trim()) return setError('יש למלא רגישות או אלרגיה במזון (אפשר לכתוב "אין")')
     if (!f.health) return setError('יש למלא הצהרת בריאות')
@@ -125,11 +127,33 @@ export default function RegisterForm({ testCode, prices }: { testCode?: string; 
         </div>
       </fieldset>
 
-      <div>
-        <label className={label} htmlFor="roommate">עם מי בחדר? (רשות)</label>
-        <input id="roommate" className={input} style={{ borderColor: C.greenMid }}
-          value={f.roommate} onChange={(e) => set('roommate', e.target.value)} />
-      </div>
+      {f.room === 'double' && (
+        <fieldset className="rounded-2xl border p-4 space-y-3" style={{ borderColor: C.greenMid }}>
+          <legend className={label}>עם מי בחדר? *</legend>
+          <p className="text-sm" style={{ color: C.muted }}>
+            המחיר לאדם. כל אחד נרשם ומשלם בנפרד, גם מי שחולקים חדר.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {(Object.keys(DOUBLE_WITH) as DoubleWith[]).map((k) => (
+              <button key={k} type="button" onClick={() => set('double_with', k)} aria-pressed={f.double_with === k}
+                className="rounded-xl p-3 border-2 text-center font-bold" style={choice(f.double_with === k)}>
+                {DOUBLE_WITH[k]}
+              </button>
+            ))}
+          </div>
+          {f.double_with === 'known' && (
+            <div>
+              <label className={label} htmlFor="roommate">שם השותף/ה לחדר *</label>
+              <input id="roommate" className={input} style={{ borderColor: C.greenMid }}
+                value={f.roommate} onChange={(e) => set('roommate', e.target.value)} />
+              <p className="text-xs mt-1" style={{ color: C.muted }}>חשוב: גם השותף/ה צריך/ה להירשם ולשלם בטופס הזה.</p>
+            </div>
+          )}
+          {f.double_with === 'open' && (
+            <p className="text-sm" style={{ color: C.muted }}>נשבץ אותך בחדר עם רוכב/ת נוסף/ת מהטיול, ונעדכן אותך לפני הנסיעה.</p>
+          )}
+        </fieldset>
+      )}
 
       <fieldset>
         <legend className={label}>העדפות אוכל *</legend>
