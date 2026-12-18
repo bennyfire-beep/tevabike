@@ -9,7 +9,7 @@ export const TRIP_DATES = 'רביעי–שישי, 27–29.1.2027'
 // Prices per person, VAT included. The room type picked on the form decides
 // the amount sent to iCredit, and the IPN is verified against that amount.
 export const ROOMS = {
-  double: { label: 'חדר זוגי', price: 1600 },
+  double: { label: 'חדר זוגי', price: 1690 },
   single: { label: 'חדר יחיד', price: 2060 },
 } as const
 export type Room = keyof typeof ROOMS

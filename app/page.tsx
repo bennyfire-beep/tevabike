@@ -654,7 +654,7 @@ function DaromPromo() {
             שחרות · יוטבתה · נאות סמדר · הללויה
           </p>
           <p style={{ margin: '0 0 20px', color: 'rgba(255,255,255,0.75)', fontSize: 15 }}>
-            3 ימי רכיבה · עד 40 ק״מ ביום · אופניים רגילים או חשמליים · מ-1,600 ₪
+            3 ימי רכיבה · עד 40 ק״מ ביום · אופניים רגילים או חשמליים · מ-1,690 ₪
           </p>
           <span className="btn-primary" style={{ display: 'inline-block' }}>לפרטים והרשמה ←</span>
         </div>
