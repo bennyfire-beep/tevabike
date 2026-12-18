@@ -125,6 +125,11 @@ export default function HakpatzotPage() {
           className="px-6 pt-8 pb-9"
           style={{ background: 'linear-gradient(160deg,#1B1220 0%, #241A28 55%, #2E1224 100%)' }}
         >
+          <img
+            src="/hakpatzot-poster-shveitz.jpg"
+            alt="הרשמה להקפצות יער שווייץ"
+            className="w-full rounded-xl mb-5"
+          />
           <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
             הקפצות · יער שווייץ
           </p>
