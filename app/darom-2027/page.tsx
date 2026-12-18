@@ -2,10 +2,13 @@
 // דף נחיתה: פרטי הטיול, לו"ז, מה כולל, ציוד, אחריות, תנאי ביטול וטופס הרשמה.
 // אחרי שליחת הטופס הרוכב עובר לעמוד תשלום של iCredit לפי סוג החדר
 // (lib/darom-2027.ts), והחשבונית מס קבלה נשלחת אליו במייל מריווחית.
+// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027.jpg
 
 import type { Metadata } from 'next'
 import RegisterForm from './RegisterForm'
 import { ICREDIT_MODE, MIN_RIDERS, ROOMS, TRIP_TITLE } from '@/lib/darom-2027'
+
+const HERO = '/trips/darom-2027.jpg'
 
 const C = { dark: '#0C1814', brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', offWhite: '#F5F2EE', muted: '#D8E2DC' }
 
@@ -27,7 +30,9 @@ export const metadata: Metadata = {
     siteName: 'טבע בייק',
     type: 'website',
     locale: 'he_IL',
+    images: [{ url: HERO, width: 1073, height: 1466 }],
   },
+  twitter: { card: 'summary_large_image', title: `${TITLE} — טבע בייק`, description: DESCRIPTION, images: [HERO] },
 }
 
 const FACTS: [string, string][] = [
@@ -115,6 +120,22 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
       <section className="relative overflow-hidden px-6 pt-28 pb-8">
         <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at top, ${C.brand}26, transparent 60%)` }} />
         <div className="relative max-w-2xl mx-auto space-y-5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={HERO}
+            alt="פלייר טיול הדרום של טבע בייק, 27–29.1.2027: רוכבים בשביל מדברי"
+            width={1073}
+            height={1466}
+            className="w-full max-w-md mx-auto rounded-2xl border shadow-lg"
+            style={{ borderColor: `${C.brand}55` }}
+          />
+          <a
+            href="#register"
+            className="block w-full max-w-md mx-auto rounded-xl py-3 text-center text-lg font-bold"
+            style={{ background: C.brand, color: '#fff' }}
+          >
+            להרשמה ←
+          </a>
           <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
             טבע בייק · טיול רכיבה · 3 ימים 🏜️
           </p>
