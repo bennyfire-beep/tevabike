@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
-import { CAPACITY, REGISTRATION_CLOSED, DATE_VALUES, DATE_LABEL, GROUP_LABEL, AREA_LABEL } from '@/lib/hakpatzot'
+import { CAPACITY, PRICE, REGISTRATION_CLOSED, DATE_VALUES, DATE_LABEL, GROUP_LABEL, AREA_LABEL, LOCATION } from '@/lib/hakpatzot'
+import { ICREDIT_API, RIVHIT_DOC_INVOICE_RECEIPT } from '@/lib/hakpatzot-server'
 
 // ============================================================
 // נתיב: app/api/hakpatzot/route.ts
 // ימי הקפצות — כל תאריך מוגבל ל-CAPACITY רוכבים (lib/hakpatzot.ts).
 // GET  — מצב נוכחי לכל תאריך (כמה נרשמו, האם סגור, מי כבר נרשם)
-// POST — הרשמה חדשה לתאריך אחד או יותר
+// POST — הרשמה חדשה לתאריך אחד או יותר, ואז עמוד תשלום אישי ב-iCredit
+//        על PRICE * מספר התאריכים. app/api/hakpatzot/ipn מאשר את התשלום
+//        ומסמן 'paid' רק אחרי אימות מול iCredit.
 // ============================================================
 
 export const dynamic = 'force-dynamic'
@@ -90,11 +93,20 @@ async function notifyBenny(r: {
   }
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export async function POST(req: NextRequest) {
+  const token = process.env.ICREDIT_PRIVATE_TOKEN
+  if (!token) {
+    console.error('[hakpatzot] ICREDIT_PRIVATE_TOKEN is not set')
+    return NextResponse.json({ error: 'התשלום עדיין לא מחובר. נסו שוב מאוחר יותר או התקשרו לבני.' }, { status: 503 })
+  }
+
   try {
     const body = await req.json()
     const first_name = String(body.first_name ?? '').trim().slice(0, 60)
     const last_name = String(body.last_name ?? '').trim().slice(0, 60)
+    const email = String(body.email ?? '').trim().slice(0, 120).toLowerCase()
     const phone = String(body.phone ?? '').trim().slice(0, 20)
     const group_type = String(body.group_type ?? '')
     const area = String(body.area ?? '')
@@ -105,6 +117,9 @@ export async function POST(req: NextRequest) {
 
     if (!first_name || !last_name) {
       return NextResponse.json({ error: 'חסרים שם פרטי ושם משפחה' }, { status: 400 })
+    }
+    if (!EMAIL.test(email)) {
+      return NextResponse.json({ error: 'כתובת מייל לא תקינה' }, { status: 400 })
     }
     if (!phone || phone.replace(/\D/g, '').length < 9) {
       return NextResponse.json({ error: 'מספר טלפון לא תקין' }, { status: 400 })
@@ -148,7 +163,9 @@ export async function POST(req: NextRequest) {
     const optin = whatsappOptinFields(body.whatsapp_optin === true, 'hakpatzot')
     const { data: regs, error: insErr } = await db
       .from('hakpatzot_registrations')
-      .insert(dates.map((event_date) => ({ first_name, last_name, phone, group_type, area, consent, event_date, ...optin })))
+      .insert(dates.map((event_date) => ({
+        first_name, last_name, email, phone, group_type, area, consent, event_date, amount: PRICE, ...optin,
+      })))
       .select('id, created_at, event_date')
 
     if (insErr || !regs || regs.length !== dates.length) {
@@ -184,7 +201,58 @@ export async function POST(req: NextRequest) {
     const counts = ranks.map((r) => ({ date: r.date, count: r.count }))
     void notifyBenny({ first_name, last_name, phone, group_type, area, counts })
 
-    return NextResponse.json({ ok: true, counts })
+    // ── iCredit payment page for this submission (one sale covers every date picked) ──
+    const ids = regs.map((r) => r.id)
+    const origin = req.nextUrl.origin
+    const description = `הקפצות ${LOCATION} · ${dates.map((d) => DATE_LABEL[d]).join(' + ')}`
+    let page: { URL?: string; Status?: number; PrivateSaleToken?: string; PublicSaleToken?: string; DebugMessage?: string | null }
+    try {
+      const res = await fetch(`${ICREDIT_API}/GetUrl`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          GroupPrivateToken: token,
+          Items: [{ UnitPrice: PRICE, Quantity: dates.length, Description: description }],
+          PriceIncludeVAT: true,
+          RedirectURL: `${origin}/hakpatzot/paid`,
+          FailRedirectURL: `${origin}/hakpatzot?payment=failed`,
+          IPNURL: `${origin}/api/hakpatzot/ipn`,
+          CustomerFirstName: first_name,
+          CustomerLastName: last_name,
+          EmailAddress: email,
+          PhoneNumber: phone,
+          Custom1: ids.join(','),
+          Order: `hakpatzot ${ids[0]}`,
+          DocumentType: RIVHIT_DOC_INVOICE_RECEIPT,
+          DocumentLanguage: 'he',
+          SendMail: true,
+        }),
+        cache: 'no-store',
+      })
+      page = await res.json()
+    } catch (e) {
+      console.error('[hakpatzot] iCredit GetUrl failed:', e)
+      page = {}
+    }
+
+    if (page.Status !== 0 || !page.URL) {
+      console.error('[hakpatzot] iCredit GetUrl refused:', page.Status, page.DebugMessage)
+      await db.from('hakpatzot_registrations').update({ status: 'cancelled' }).in('id', ids)
+      return NextResponse.json({ error: 'לא הצלחנו לפתוח את עמוד התשלום. נסו שוב בעוד רגע.' }, { status: 502 })
+    }
+
+    // iCredit appends ?Token=<public sale token> to RedirectURL; the thank-you
+    // page finds the submission by it (shared across every row in this sale).
+    let publicToken = page.PublicSaleToken ?? null
+    if (!publicToken) {
+      try { publicToken = new URL(page.URL).searchParams.get('Token') } catch { publicToken = null }
+    }
+    await db.from('hakpatzot_registrations').update({
+      icredit_private_sale_token: page.PrivateSaleToken ?? null,
+      icredit_public_sale_token: publicToken,
+    }).in('id', ids)
+
+    return NextResponse.json({ ok: true, counts, payUrl: page.URL })
   } catch (e) {
     console.error('[hakpatzot] POST error:', e)
     return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 })

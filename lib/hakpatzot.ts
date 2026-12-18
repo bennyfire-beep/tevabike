@@ -22,11 +22,6 @@ export const REGISTRATION_CLOSED = false
 // Current round: shuttle day in Yaar Switzerland (יער שווייץ), Friday 25.12.2026.
 export const PRICE = 150
 
-// Arbox payment link — same link reused across rounds; riders are told the
-// price on this page, Arbox itself is configured separately per round.
-// null → the confirmation screen says the link will be sent on WhatsApp.
-export const PAY_URL: string | null = 'https://arbox.link/NqkgOCKC'
-
 export const DATES = [
   { value: '2026-12-25', label: 'שישי 25.12', long: 'יום שישי 25 בדצמבר' },
 ] as const
@@ -46,10 +41,6 @@ export const RAIN_NOTE = 'בגשם ההקפצות נדחות למועד חדש �
 // (source 'hakpatzot'), unchecked by default.
 export const WHATSAPP_UPDATES_LABEL =
   'רוצים לקבל עדכונים בלייב ואת שעות ההגעה המדויקות, כדי שנוכל להיות איתכם בקשר? סמנו כאן לקבלת הודעות וואטסאפ על יום ההקפצות'
-
-// Invite link to the Teva Bike gravity-groups WhatsApp group, shown after a
-// rider registers. null → the link is not shown.
-export const WHATSAPP_GROUP_URL: string | null = null
 
 export const DATE_VALUES: string[] = DATES.map((d) => d.value)
 export const DATE_LABEL: Record<string, string> = Object.fromEntries(DATES.map((d) => [d.value, d.label]))

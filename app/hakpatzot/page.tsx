@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CAPACITY, PRICE, PAY_URL, DATES, DATE_LABEL, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETING_POINT, RAIN_NOTE, WHATSAPP_GROUP_URL, WHATSAPP_UPDATES_LABEL } from '@/lib/hakpatzot'
+import { CAPACITY, PRICE, DATES, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETING_POINT, RAIN_NOTE, WHATSAPP_UPDATES_LABEL } from '@/lib/hakpatzot'
 
 // ============================================================
 // הרשמה לימי הקפצות לתחרות — ימי שישי, תאריכים ב-lib/hakpatzot.ts
@@ -28,15 +28,14 @@ export default function HakpatzotPage() {
   const [status, setStatus] = useState<Status | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const [form, setForm] = useState({ first_name: '', last_name: '', phone: '', group_type: '', area: '' })
+  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '', group_type: '', area: '' })
   const [dates, setDates] = useState<string[]>([])
   const [consent, setConsent] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState<{ first_name: string; last_name: string; group_type: string; area: string; dates: string[] } | null>(null)
 
-  const set = (k: 'first_name' | 'last_name' | 'phone' | 'group_type' | 'area', v: string) =>
+  const set = (k: 'first_name' | 'last_name' | 'email' | 'phone' | 'group_type' | 'area', v: string) =>
     setForm((f) => ({ ...f, [k]: v }))
 
   const toggleDate = (d: string) =>
@@ -70,6 +69,10 @@ export default function HakpatzotPage() {
       setError('חסרים שם פרטי ושם משפחה')
       return
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('כתובת מייל לא תקינה')
+      return
+    }
     if (form.phone.replace(/\D/g, '').length < 9) {
       setError('מספר טלפון לא תקין')
       return
@@ -99,17 +102,14 @@ export default function HakpatzotPage() {
         body: JSON.stringify({ ...form, dates, consent: true, whatsapp_optin: whatsappOptin }),
       })
       const data = await res.json()
-      if (!res.ok) {
+      if (!res.ok || !data?.payUrl) {
         setError(data?.error || 'לא הצלחנו לשלוח. נסו שוב.')
         await loadStatus()
         return
       }
-      setDone({ ...form, dates })
-      await loadStatus()
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.location.href = data.payUrl
     } catch {
       setError('לא הצלחנו לשלוח. בדקו את החיבור ונסו שוב.')
-    } finally {
       setSending(false)
     }
   }
@@ -187,56 +187,13 @@ export default function HakpatzotPage() {
                 : `מוגבל ל־${CAPACITY} רוכבים בלבד — לפי סדר ההרשמה.`}
             </li>
             <li>
-              💳 {PRICE} ₪ לרוכב{DATES.length > 1 ? ' לכל יום · נרשמים לשני הימים? בעמוד התשלום מסמנים כמות 2.' : '.'}
+              💳 {PRICE} ₪ לרוכב{DATES.length > 1 ? ' לכל יום.' : '.'} לאחר שליחת הטופס עוברים ישר לתשלום מאובטח.
             </li>
             <li>💳 מקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</li>
           </ul>
 
-          {/* form / closed / confirm */}
-          {done ? (
-            <section className="text-center space-y-4 py-2">
-              <h2 className="text-xl font-bold">נרשמתם בהצלחה! 🎉</h2>
-              <p className="text-stone-300">
-                {done.first_name} {done.last_name} · {GROUP_LABEL[done.group_type]} · {AREA_LABEL[done.area]}
-              </p>
-              <p className="text-stone-300 font-semibold">{done.dates.map((d) => DATE_LABEL[d]).join(' + ')}</p>
-              <p className="text-stone-400 text-sm">
-                יש מקום שמור עבורכם. כדי לשריין אותו סופית יש להשלים תשלום בהקדם.
-              </p>
-              {PAY_URL && done.dates.length > 1 && (
-                <p className="bg-stone-900 rounded-xl p-3 font-bold text-[15px]" style={{ color: PINK }}>
-                  נרשמתם לשני הימים — בעמוד התשלום סמנו כמות 2 ({PRICE * done.dates.length} ₪)
-                </p>
-              )}
-              {PAY_URL ? (
-                <a
-                  href={PAY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full text-white font-bold py-4 rounded-xl text-lg"
-                  style={{ background: PINK }}
-                >
-                  מעבר לתשלום · {PRICE * done.dates.length} ₪
-                </a>
-              ) : (
-                <p className="bg-stone-900 rounded-xl p-4 font-bold">
-                  לתשלום: {PRICE * done.dates.length} ₪ · קישור לתשלום יישלח אליכם בוואטסאפ
-                </p>
-              )}
-              <p className="text-xs text-stone-500">שימו לב: המקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</p>
-              {WHATSAPP_GROUP_URL && (
-                <a
-                  href={WHATSAPP_GROUP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full font-bold py-3.5 rounded-xl border"
-                  style={{ borderColor: PINK, color: PINK }}
-                >
-                  הצטרפות לקבוצת הוואטסאפ של הגרביטי
-                </a>
-              )}
-            </section>
-          ) : !loading && allClosed ? (
+          {/* form / closed */}
+          {!loading && allClosed ? (
             <section className="text-center bg-stone-900 rounded-xl p-6 space-y-1.5">
               <h2 className="text-lg font-bold">ההרשמה סגורה</h2>
               <p className="text-stone-400 text-sm">כל המקומות נתפסו. אם יתפנה מקום נעדכן כאן.</p>
@@ -246,6 +203,7 @@ export default function HakpatzotPage() {
               <Field label="שם פרטי *" value={form.first_name} onChange={(v) => set('first_name', v)} />
               <Field label="שם משפחה *" value={form.last_name} onChange={(v) => set('last_name', v)} />
               <Field label="טלפון *" type="tel" value={form.phone} onChange={(v) => set('phone', v)} />
+              <Field label="מייל * (לקבלת חשבונית ואישור)" type="email" value={form.email} onChange={(v) => set('email', v)} />
 
               <div>
                 <label className="block text-sm text-stone-400 mb-1.5">
@@ -321,7 +279,7 @@ export default function HakpatzotPage() {
                 className="w-full text-white font-bold py-4 rounded-xl text-lg disabled:opacity-50 transition"
                 style={{ background: PINK }}
               >
-                {sending ? 'שולח…' : 'שליחת הרשמה'}
+                {sending ? 'מעבר לתשלום…' : `המשך לתשלום · ${PRICE * Math.max(dates.length, 1)} ₪`}
               </button>
             </section>
           )}

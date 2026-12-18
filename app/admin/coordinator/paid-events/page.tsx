@@ -19,7 +19,7 @@ type PriceOption = { key: string; label: string; price: number }
 type Ev = { slug: string; title: string; whatsapp_group_url: string | null; prices: PriceOption[]; updated_at: string }
 
 const GROUP_URL = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/
-const PAGE: Record<string, string> = { 'darom-2027': '/darom-2027' }
+const PAGE: Record<string, string> = { 'darom-2027': '/darom-2027', hakpatzot: '/hakpatzot' }
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' })
