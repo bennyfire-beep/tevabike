@@ -638,9 +638,9 @@ function DaromPromo() {
         }}
       >
         <img
-          src="/trips/darom-2027.jpg"
+          src="/trips/darom-2027-v2.jpg"
           alt="פלייר טיול הדרום של טבע בייק, 27–29.1.2027"
-          style={{ flex: '1 1 260px', maxWidth: 380, width: '100%', aspectRatio: '1073 / 1466', objectFit: 'cover', display: 'block', margin: '0 auto' }}
+          style={{ flex: '1 1 260px', maxWidth: 380, width: '100%', aspectRatio: '1086 / 1448', objectFit: 'cover', display: 'block', margin: '0 auto' }}
         />
         <div style={{ flex: '1 1 300px', padding: '28px 24px 32px', textAlign: 'center' }}>
           <div style={{ color: SAND, fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', marginBottom: 6 }}>
@@ -654,7 +654,7 @@ function DaromPromo() {
             שחרות · יוטבתה · נאות סמדר · הללויה
           </p>
           <p style={{ margin: '0 0 20px', color: 'rgba(255,255,255,0.75)', fontSize: 15 }}>
-            3 ימי רכיבה · כ-30–40 ק״מ ביום · אופניים רגילים או חשמליים · מ-1,600 ₪
+            3 ימי רכיבה · עד 40 ק״מ ביום · אופניים רגילים או חשמליים · מ-1,600 ₪
           </p>
           <span className="btn-primary" style={{ display: 'inline-block' }}>לפרטים והרשמה ←</span>
         </div>
