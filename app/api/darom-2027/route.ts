@@ -4,7 +4,7 @@ import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
 import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
 import {
-  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isDoubleWith, isRoom,
+  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, TEST_LINK_ENABLED, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isDoubleWith, isRoom,
 } from '@/lib/darom-2027'
 
 // ============================================================
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   // The test link /darom-2027?test=<paid_events.test_code> charges TEST_PRICE
   // and the row is flagged is_test, so a test never counts as a real spot.
   // Without a valid code (or with the code cleared) everyone pays the room price.
-  const is_test = await isValidTestCode(EVENT_SLUG, body.test)
+  const is_test = TEST_LINK_ENABLED && await isValidTestCode(EVENT_SLUG, body.test)
   if (!REGISTRATION_OPEN && !is_test) return bad('ההרשמה עדיין לא נפתחה')
   // Prices come from paid_events (coordinator screen), never from the client.
   const event = await getPaidEvent(EVENT_SLUG)

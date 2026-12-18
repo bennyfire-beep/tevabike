@@ -68,6 +68,11 @@ export const ICREDIT_MODE = 'live' as 'test' | 'live'
 export const REGISTRATION_OPEN = true as boolean
 export const TEST_PRICE = 1
 
+// The ₪1 test link (/darom-2027?test=<paid_events.test_code>). Turned off on
+// 18.12.2026 after the full test passed (invoice-receipt 15816): with false,
+// any test code is ignored and everyone pays the regular room price.
+export const TEST_LINK_ENABLED = false as boolean
+
 export const ICREDIT_API =
   ICREDIT_MODE === 'live'
     ? 'https://icredit.rivhit.co.il/API/PaymentPageRequest.svc'

@@ -11,7 +11,7 @@
 
 import type { Metadata } from 'next'
 import RegisterForm, { type RoomPrices } from './RegisterForm'
-import { EVENT_SLUG, MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_PRICE, TRIP_TITLE, type Room } from '@/lib/darom-2027'
+import { EVENT_SLUG, MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_LINK_ENABLED, TEST_PRICE, TRIP_TITLE, type Room } from '@/lib/darom-2027'
 import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events'
 
 export const dynamic = 'force-dynamic'
@@ -141,7 +141,7 @@ function Card({ title, children, className = '' }: { title: string; children: Re
 export default async function Darom2027Page({ searchParams }: { searchParams: Promise<{ payment?: string; test?: string }> }) {
   const { payment, test } = await searchParams
   const configured = !!process.env.ICREDIT_PRIVATE_TOKEN
-  const testPayment = await isValidTestCode(EVENT_SLUG, test)
+  const testPayment = TEST_LINK_ENABLED && await isValidTestCode(EVENT_SLUG, test)
   const prices = roomPrices(await getPaidEvent(EVENT_SLUG))
   const open = configured && !!prices && (REGISTRATION_OPEN || testPayment)
   const priceOf = (k: Room) => (prices ? shekel(prices[k]) : '—')
