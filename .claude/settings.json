@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(./.env.development)",
+      "Read(./.env.*.local)",
+      "Edit(./.env)",
+      "Edit(./.env.local)",
+      "Edit(./.env.production)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push --delete*)",
+      "Bash(git push * --delete*)",
+      "Bash(rm -rf *)",
+      "Bash(node scripts/rotate-password.mjs*)",
+      "Bash(node scripts/seed.mjs*)",
+      "Bash(curl *api.resend.com*)",
+      "Bash(curl *graph.facebook.com*)",
+      "Bash(curl *wati.io*)",
+      "Bash(wget *api.resend.com*)",
+      "Bash(wget *graph.facebook.com*)",
+      "mcp__Supabase__pause_project",
+      "mcp__Supabase__delete_branch"
+    ],
+    "ask": [
+      "mcp__Resend__send-broadcast",
+      "mcp__Resend__send-batch-emails",
+      "mcp__Resend__send-email",
+      "mcp__Zapier__whatsapp_business_send_template_message",
+      "mcp__Zapier__whatsapp_business_send_freeform_message",
+      "mcp__Zapier__whatsapp_business_send_media_message"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-check.mjs\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
