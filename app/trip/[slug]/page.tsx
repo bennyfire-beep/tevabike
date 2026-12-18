@@ -207,7 +207,18 @@ export default function TripRegistrationPage() {
     <Shell>
       {/* hero */}
       <header className="mb-14">
-        {trip.hero_image && (
+        {POSTER_HERO[trip.slug] ? (
+          // a portrait poster with its own text — shown whole, never cropped
+          <div className="-mx-6 sm:mx-auto sm:max-w-[520px] mb-10 bg-panel">
+            <img
+              src={POSTER_HERO[trip.slug]}
+              alt={trip.title}
+              width={1122}
+              height={1402}
+              className="block w-full h-auto"
+            />
+          </div>
+        ) : trip.hero_image && (
           <div className="relative -mx-6 sm:mx-0 mb-10 aspect-[3/2] sm:aspect-[16/9] overflow-hidden bg-panel">
             <img
               src={trip.hero_image}
@@ -813,6 +824,12 @@ export default function TripRegistrationPage() {
 // ============================================================
 // building blocks
 // ============================================================
+
+// Trips whose top image is a designed poster (portrait, with text on it).
+// These replace the cropped hero photo and are shown in full.
+const POSTER_HERO: Record<string, string> = {
+  'morzine-2027-premium': '/morzine-premium/cover-poster.jpg',
+}
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
