@@ -57,3 +57,7 @@ create policy darom_2027_registrations_update_coordinator
   to authenticated
   using (is_coordinator())
   with check (is_coordinator());
+
+-- Regular or electric bike, asked on the form.
+alter table darom_2027_registrations
+  add column if not exists bike text check (bike in ('regular', 'electric'));

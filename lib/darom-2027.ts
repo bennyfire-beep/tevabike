@@ -22,6 +22,13 @@ export const HEALTH = {
   unfit: 'איני כשיר/ה לצאת לטיול',
 } as const
 
+export const BIKES = {
+  regular: 'אופניים רגילים',
+  electric: 'אופניים חשמליים',
+} as const
+export type Bike = keyof typeof BIKES
+export const isBike = (v: unknown): v is Bike => v === 'regular' || v === 'electric'
+
 export const MIN_RIDERS = 8
 
 // ── iCredit (Rivhit's payment page) ─────────────────────────────────────────

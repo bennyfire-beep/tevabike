@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { FOOD_OPTIONS, HEALTH, ROOMS, type Room } from '@/lib/darom-2027'
+import { BIKES, FOOD_OPTIONS, HEALTH, ROOMS, type Bike, type Room } from '@/lib/darom-2027'
 
 // Sign-up for /darom-2027. On submit the API saves the registration and
 // returns an iCredit payment page for the chosen room's price; the rider is
@@ -12,12 +12,12 @@ const C = { brand: '#D4288A', greenMid: '#24406B', card: '#162A49', muted: '#C9D
 
 type Form = {
   first_name: string; last_name: string; email: string; phone: string
-  room: Room | ''; roommate: string; food: string[]; allergies: string
+  bike: Bike | ''; room: Room | ''; roommate: string; food: string[]; allergies: string
   health: 'fit' | 'unfit' | ''; medical_notes: string; photo: 'yes' | 'no' | ''
 }
 
 const EMPTY: Form = {
-  first_name: '', last_name: '', email: '', phone: '', room: '', roommate: '', food: [], allergies: '',
+  first_name: '', last_name: '', email: '', phone: '', bike: '', room: '', roommate: '', food: [], allergies: '',
   health: '', medical_notes: '', photo: '',
 }
 
@@ -37,6 +37,7 @@ export default function RegisterForm() {
     if (!f.first_name.trim() || !f.last_name.trim()) return setError('חסרים שם פרטי ושם משפחה')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setError('כתובת מייל לא תקינה')
     if (f.phone.replace(/\D/g, '').length < 9) return setError('מספר נייד לא תקין')
+    if (!f.bike) return setError('יש לבחור איזה אופניים')
     if (!f.room) return setError('יש לבחור סוג חדר')
     if (f.food.length === 0) return setError('יש לסמן העדפת אוכל')
     if (!f.allergies.trim()) return setError('יש למלא רגישות או אלרגיה במזון (אפשר לכתוב "אין")')
@@ -88,6 +89,19 @@ export default function RegisterForm() {
         <input className={input} style={{ borderColor: C.greenMid }} placeholder="נייד *" inputMode="tel" dir="ltr"
           value={f.phone} onChange={(e) => set('phone', e.target.value)} />
       </div>
+
+      <fieldset>
+        <legend className={label}>עם איזה אופניים רוכבים? *</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {(Object.keys(BIKES) as Bike[]).map((k) => (
+            <button key={k} type="button" onClick={() => set('bike', k)} aria-pressed={f.bike === k}
+              className="rounded-2xl p-4 border-2 text-center font-bold" style={choice(f.bike === k)}>
+              <span className="block text-2xl mb-1">{k === 'electric' ? '⚡' : '🚵'}</span>
+              {BIKES[k]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       {/* לינה ואוכל */}
       <fieldset>

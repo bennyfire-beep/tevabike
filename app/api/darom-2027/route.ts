@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import {
-  FOOD_OPTIONS, ICREDIT_API, ROOMS, RIVHIT_DOC_INVOICE_RECEIPT, TRIP_TITLE, isRoom,
+  FOOD_OPTIONS, ICREDIT_API, ROOMS, RIVHIT_DOC_INVOICE_RECEIPT, TRIP_TITLE, isBike, isRoom,
 } from '@/lib/darom-2027'
 
 // ============================================================
@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
   if (!first_name || !last_name) return bad('חסרים שם פרטי ושם משפחה')
   if (!EMAIL.test(email)) return bad('כתובת מייל לא תקינה')
   if (phone.replace(/\D/g, '').length < 9) return bad('מספר נייד לא תקין')
+  if (!isBike(body.bike)) return bad('יש לבחור איזה אופניים')
   if (!isRoom(room)) return bad('יש לבחור סוג חדר')
   if (food.length === 0) return bad('יש לסמן העדפת אוכל')
   if (!allergies) return bad('יש למלא רגישות או אלרגיה במזון (אפשר לכתוב "אין")')
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
   const { data: reg, error: insErr } = await db
     .from(TABLE)
     .insert({
-      first_name, last_name, email, phone, room, roommate, food, allergies,
+      first_name, last_name, email, phone, bike: body.bike, room, roommate, food, allergies,
       health_fit: true, medical_notes, photo_consent: body.photo === 'yes',
       terms_consent: true, amount: price,
       ...whatsappOptinFields(body.whatsapp_optin === true, 'darom_2027'),

@@ -53,9 +53,9 @@ const STATS: [string, string][] = [
 ]
 
 // Drive times are estimates.
-const DAYS: { n: number; day: string; route: string; note?: string; items: [string, string][] }[] = [
+const DAYS: { n: number; day: string; route: string; riding: string; items: [string, string][] }[] = [
   {
-    n: 1, day: 'רביעי 27.1', route: 'סובב שחרות',
+    n: 1, day: 'רביעי 27.1', route: 'סובב שחרות', riding: 'כ-4.5 שעות רכיבה, כולל הפסקת צהריים',
     items: [
       ['06:00', 'יציאה ממשגב דרומה'],
       ['11:00', 'הגעה לנאות סמדר ובדיקת אופניים'],
@@ -66,7 +66,7 @@ const DAYS: { n: number; day: string; route: string; note?: string; items: [stri
     ],
   },
   {
-    n: 2, day: 'חמישי 28.1', route: 'נאות סמדר – שחרות – יוטבתה',
+    n: 2, day: 'חמישי 28.1', route: 'נאות סמדר – שחרות – יוטבתה', riding: 'כ-6.5 שעות רכיבה, כולל הפסקת צהריים',
     items: [
       ['06:00', 'מדיטציה, מתיחות וחימום (לבחירה)'],
       ['07:00', 'ארוחת בוקר בחדר האוכל'],
@@ -78,7 +78,7 @@ const DAYS: { n: number; day: string; route: string; note?: string; items: [stri
     ],
   },
   {
-    n: 3, day: 'שישי 29.1', route: 'לופ אבטיח והללויה', note: 'כ-20 ק״מ',
+    n: 3, day: 'שישי 29.1', route: 'לופ אבטיח והללויה', riding: 'כ-20 ק״מ, כ-3.5 שעות רכיבה',
     items: [
       ['06:00', 'יציאה מיהל לשדה בוקר (אולי כבר ב-05:00)'],
       ['~08:00', 'יוצאים לרכיבה'],
@@ -196,7 +196,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
                       <h3 className="text-lg font-black leading-snug">{d.route}</h3>
                     </div>
                   </div>
-                  {d.note && <p className="mt-2 text-sm font-bold" style={{ color: C.yellow }}>{d.note}</p>}
+                  <p className="mt-3 text-sm font-bold" style={{ color: C.yellow }}>🚴 {d.riding}</p>
                 </header>
                 <ol className="p-5 space-y-3 border-r-2 mr-8 my-2" style={{ borderColor: `${C.sand}55` }}>
                   {d.items.map(([t, what], i) => (

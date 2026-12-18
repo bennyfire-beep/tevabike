@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_TITLE, type Room } from '@/lib/darom-2027'
+import { BIKES, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_TITLE, type Bike, type Room } from '@/lib/darom-2027'
 
 // ============================================================
 // נתיב: app/api/darom-2027/ipn/route.ts
@@ -34,7 +34,7 @@ const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 type Paid = {
-  first_name: string; last_name: string; email: string; phone: string; room: Room
+  first_name: string; last_name: string; email: string; phone: string; bike: Bike; room: Room
   roommate: string | null; food: string[]; allergies: string; medical_notes: string
   photo_consent: boolean; amount: number; document_number: string | null; document_url: string | null
 }
@@ -46,6 +46,7 @@ async function notifyBenny(r: Paid) {
     ['שם', `${r.first_name} ${r.last_name}`],
     ['טלפון', r.phone],
     ['מייל', r.email],
+    ['אופניים', BIKES[r.bike] ?? '—'],
     ['חדר', `${ROOMS[r.room].label} · ${r.amount} ₪`],
     ['עם מי בחדר', r.roommate || '—'],
     ['אוכל', r.food.join(', ')],
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
   const db = admin()
   const { data: reg, error: readErr } = await db
     .from(TABLE)
-    .select('id, status, amount, first_name, last_name, email, phone, room, roommate, food, allergies, medical_notes, photo_consent')
+    .select('id, status, amount, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent')
     .eq('id', id)
     .maybeSingle()
 
