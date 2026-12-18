@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { downloadCsv } from '@/lib/csv-export'
-import { BIKES, ROOMS, TRIP_DATES, TRIP_TITLE, type Bike, type Room } from '@/lib/darom-2027'
+import { BIKES, TRIP_DATES, TRIP_TITLE, roomText, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
 
 // ============================================================
 // טיול הדרום — הנרשמים, ושליחת הודעות במייל או בוואטסאפ
@@ -24,6 +24,7 @@ type Reg = {
   phone: string
   bike: Bike | null
   room: Room
+  double_with: DoubleWith | null
   roommate: string | null
   food: string[]
   allergies: string
@@ -42,6 +43,7 @@ type Filter = 'paid' | 'pending' | 'all'
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
 const shekel = (n: number) => `${Number(n).toLocaleString('he-IL')} ₪`
 const waLink = (phone: string, text: string) =>
   `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(text)}`
@@ -71,7 +73,7 @@ export default function Darom2027AdminPage() {
   const load = useCallback(() => {
     supabase
       .from('darom_2027_registrations')
-      .select('id, created_at, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent, amount, status, paid_at, document_number, document_url, whatsapp_consent, is_test')
+      .select('id, created_at, first_name, last_name, email, phone, bike, room, double_with, roommate, food, allergies, medical_notes, photo_consent, amount, status, paid_at, document_number, document_url, whatsapp_consent, is_test')
       .order('created_at', { ascending: true })
       .then(({ data }) => {
         setRegs((data ?? []) as Reg[])
@@ -134,7 +136,7 @@ export default function Darom2027AdminPage() {
     const head = ['נרשם', 'סטטוס', 'שם', 'טלפון', 'מייל', 'אופניים', 'חדר', 'עם מי', 'אוכל', 'אלרגיות', 'רפואי', 'צילום', 'וואטסאפ', 'סכום', 'חשבונית']
     downloadCsv('טיול-הדרום-נרשמים.csv', head, visible.map((r) => [
       fmt(r.created_at), STATUS[r.status].label, `${r.first_name} ${r.last_name}`, r.phone, r.email,
-      r.bike ? BIKES[r.bike] : '', ROOMS[r.room]?.label ?? r.room, r.roommate ?? '', (r.food ?? []).join(', '),
+      r.bike ? BIKES[r.bike] : '', roomText(r.room, r.double_with, r.roommate), r.roommate ?? '', (r.food ?? []).join(', '),
       r.allergies, r.medical_notes, r.photo_consent ? 'מאשר' : 'לא', r.whatsapp_consent ? 'מאשר' : 'מייל בלבד',
       Number(r.amount), r.document_number ?? '',
     ]))
@@ -177,10 +179,38 @@ export default function Darom2027AdminPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
         {stat('שילמו', String(paid.length), 'מינימום 8 לטיול')}
         {stat('הכנסות', shekel(revenue))}
-        {stat('חדרים', `${count((r) => r.room === 'double')} זוגי · ${count((r) => r.room === 'single')} יחיד`)}
+        {stat('חדרים', `${count((r) => r.room === 'double')} זוגי · ${count((r) => r.room === 'single')} יחיד`,
+          `בזוגי: ${count((r) => r.room === 'double' && r.double_with !== 'open')} עם שותף · ${count((r) => r.double_with === 'open')} חדר פתוח`)}
         {stat('אופניים', `${count((r) => r.bike === 'electric')} חשמליים · ${count((r) => r.bike === 'regular')} רגילים`)}
         {stat('לא השלימו תשלום', String(pending.length), 'מילאו טופס ולא שילמו')}
       </div>
+
+      {/* ── Rooming: doubles with a named partner, and open doubles to pair up ── */}
+      {paid.some((r) => r.room === 'double') && (
+        <div style={{ ...box, marginBottom: 20 }}>
+          <b style={{ display: 'block', marginBottom: 10 }}>🛏️ שיבוץ חדרים זוגיים (מי ששילם)</b>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, fontSize: 13 }}>
+            <div>
+              <div style={{ color: '#7a8f7d', marginBottom: 6 }}>עם שותף/ה שבחרו</div>
+              {paid.filter((r) => r.room === 'double' && r.double_with !== 'open').map((r) => {
+                const found = paid.some((o) => o.id !== r.id && norm(`${o.first_name} ${o.last_name}`) === norm(r.roommate ?? ''))
+                return (
+                  <div key={r.id} style={{ marginBottom: 4 }}>
+                    {r.first_name} {r.last_name} ← {r.roommate || 'לא צוין'}{' '}
+                    <span style={{ color: found ? '#b5e853' : '#f5bf1a' }}>{found ? '✓ נרשם/ה ושילם/ה' : 'לא נמצא/ה ברשימת המשלמים'}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <div>
+              <div style={{ color: '#7a8f7d', marginBottom: 6 }}>חדר פתוח, צריך לשבץ ({count((r) => r.double_with === 'open')})</div>
+              {paid.filter((r) => r.double_with === 'open').map((r) => (
+                <div key={r.id} style={{ marginBottom: 4 }}>{r.first_name} {r.last_name}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Message composer ── */}
       <div style={{ ...box, marginBottom: 20 }}>
@@ -228,7 +258,7 @@ export default function Darom2027AdminPage() {
               </button>
               <span style={{ fontSize: 12, color: STATUS[r.status].color, border: `1px solid ${STATUS[r.status].color}66`, borderRadius: 999, padding: '2px 10px' }}>{STATUS[r.status].label}</span>
               {r.is_test && <span style={{ fontSize: 12, color: '#f87171' }}>בדיקה</span>}
-              <span style={{ fontSize: 13, color: '#aebfb1' }}>{ROOMS[r.room]?.label} · {r.bike ? BIKES[r.bike] : '—'}</span>
+              <span style={{ fontSize: 13, color: '#aebfb1' }}>{roomText(r.room, r.double_with, r.roommate)} · {r.bike ? BIKES[r.bike] : '—'}</span>
               <span style={{ marginRight: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <a href={`tel:${r.phone}`} style={btn}>{r.phone}</a>
                 <a href={`mailto:${r.email}`} style={btn}>מייל</a>
@@ -241,8 +271,7 @@ export default function Darom2027AdminPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '6px 20px', marginTop: 12, fontSize: 13, color: '#cfdad1' }}>
                 <div><b>מייל:</b> {r.email}</div>
                 <div><b>נרשם:</b> {fmt(r.created_at)}</div>
-                <div><b>עם מי בחדר:</b> {r.roommate || '—'}</div>
-                <div><b>אוכל:</b> {(r.food ?? []).join(', ')}</div>
+                        <div><b>אוכל:</b> {(r.food ?? []).join(', ')}</div>
                 <div><b>אלרגיות:</b> {r.allergies}</div>
                 <div><b>רפואי:</b> {r.medical_notes}</div>
                 <div><b>צילום:</b> {r.photo_consent ? 'מאשר' : 'לא מאשר'}</div>

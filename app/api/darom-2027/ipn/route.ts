@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { BIKES, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_DATES, TRIP_TITLE, type Bike, type Room } from '@/lib/darom-2027'
+import { BIKES, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_DATES, TRIP_TITLE, roomText, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
 import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 
 // ============================================================
@@ -40,7 +40,7 @@ const esc = (s: unknown) =>
 
 type Paid = {
   first_name: string; last_name: string; email: string; phone: string; bike: Bike; room: Room
-  roommate: string | null; food: string[]; allergies: string; medical_notes: string
+  double_with: DoubleWith | null; roommate: string | null; food: string[]; allergies: string; medical_notes: string
   photo_consent: boolean; amount: number; is_test: boolean; document_number: string | null; document_url: string | null
   whatsapp_consent: boolean
 }
@@ -55,8 +55,7 @@ async function notifyBenny(r: Paid, confirmation: Confirmation) {
     ['טלפון', r.phone],
     ['מייל', r.email],
     ['אופניים', BIKES[r.bike] ?? '—'],
-    ['חדר', `${ROOMS[r.room].label} · ${r.amount} ₪`],
-    ['עם מי בחדר', r.roommate || '—'],
+    ['חדר', `${roomText(r.room, r.double_with, r.roommate)} · ${r.amount} ₪`],
     ['אוכל', r.food.join(', ')],
     ['אלרגיות', r.allergies],
     ['רפואי', r.medical_notes],
@@ -106,7 +105,7 @@ export async function POST(req: NextRequest) {
   const db = admin()
   const { data: reg, error: readErr } = await db
     .from(TABLE)
-    .select('id, status, amount, first_name, last_name, email, phone, bike, room, roommate, food, allergies, medical_notes, photo_consent, is_test, whatsapp_consent')
+    .select('id, status, amount, first_name, last_name, email, phone, bike, room, double_with, roommate, food, allergies, medical_notes, photo_consent, is_test, whatsapp_consent')
     .eq('id', id)
     .maybeSingle()
 
@@ -177,7 +176,7 @@ export async function POST(req: NextRequest) {
             documentUrl: document_url,
             amount: Number(r.amount),
             summary: [
-              ['חדר', ROOMS[r.room]?.label ?? r.room],
+              ['חדר', roomText(r.room, r.double_with, r.roommate)],
               ['אופניים', BIKES[r.bike] ?? '—'],
               ['יציאה', 'משגב, רביעי 27.1 בשעה 06:00'],
             ],

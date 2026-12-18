@@ -18,6 +18,23 @@ export const ROOMS = {
   single: { label: 'חדר יחיד' },
 } as const
 export type Room = keyof typeof ROOMS
+
+// Double room: everyone registers and pays separately, per person. 'known' =
+// the rider names who they share with (that person registers too); 'open' =
+// any partner, Teva Bike pairs riders up.
+export const DOUBLE_WITH = {
+  known: 'עם שותף/ה שאני בוחר/ת',
+  open: 'חדר פתוח: שבצו אותי עם רוכב/ת נוסף/ת',
+} as const
+export type DoubleWith = keyof typeof DOUBLE_WITH
+export const isDoubleWith = (v: unknown): v is DoubleWith => v === 'known' || v === 'open'
+
+/** Short room description for lists and emails. */
+export function roomText(room: Room, doubleWith: DoubleWith | null, roommate: string | null) {
+  if (room === 'single') return ROOMS.single.label
+  if (doubleWith === 'open') return `${ROOMS.double.label} · חדר פתוח`
+  return roommate ? `${ROOMS.double.label} · עם ${roommate}` : ROOMS.double.label
+}
 export const isRoom = (v: unknown): v is Room => v === 'double' || v === 'single'
 
 export const FOOD_OPTIONS = ['דגים', 'גבינות', 'כשר', 'צמחוני', 'אחר'] as const
