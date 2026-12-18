@@ -6,7 +6,7 @@ import { FOOD_OPTIONS, ROOMS, TRIP_SLUG, TRIP_TITLE, isRoom } from '@/lib/yanuar
 
 // ============================================================
 // נתיב: app/api/yanuar-badarom/route.ts
-// הרשמה לטיול "ינואר בדרום" 20–22.1.2027.
+// הרשמה לטיול "ינואר בדרום" 27–29.1.2027.
 // POST — שומר את ההרשמה (status=pending) ומחזיר קישור לעמוד תשלום של iCredit
 //        עם הסכום לפי סוג החדר. התשלום מאושר רק ב-IPN (./ipn/route.ts).
 // ============================================================
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       const pay = await createPaymentUrl({
         amount: r.price,
         catalogNumber: r.catalog,
-        description: `${TRIP_TITLE} 20–22.1.2027 · ${r.label}`,
+        description: `${TRIP_TITLE} 27–29.1.2027 · ${r.label}`,
         firstName: first_name,
         lastName: last_name,
         email,

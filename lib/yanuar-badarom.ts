@@ -1,4 +1,4 @@
-// Shared config for "ינואר בדרום" — 3-day riding trip 20–22.1.2027
+// Shared config for "ינואר בדרום" — 3-day riding trip 27–29.1.2027
 // (app/yanuar-badarom + app/api/yanuar-badarom). Prices include VAT.
 
 export const TRIP_SLUG = 'yanuar-badarom-2027'

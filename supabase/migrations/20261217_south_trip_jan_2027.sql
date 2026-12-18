@@ -1,4 +1,4 @@
--- "ינואר בדרום" — 3-day riding trip, 20–22.1.2027 (/yanuar-badarom).
+-- "ינואר בדרום" — 3-day riding trip, 27–29.1.2027 (/yanuar-badarom).
 -- Riders pick a room type and pay inside the form through iCredit (Rivhit's
 -- clearing). iCredit issues the חשבונית מס קבלה itself, from the payment
 -- page's Rivhit settings, and reports it in the IPN; the IPN handler
