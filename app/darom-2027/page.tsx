@@ -3,7 +3,7 @@
 // ימים, מחירים, מה כולל, ציוד, אחריות, תנאי ביטול וטופס הרשמה.
 // אחרי שליחת הטופס הרוכב עובר לעמוד תשלום של iCredit לפי סוג החדר
 // (lib/darom-2027.ts), והחשבונית מס קבלה נשלחת אליו במייל מריווחית.
-// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027.jpg
+// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027-v2.jpg
 //
 // ההרשמה פתוחה כש-ICREDIT_PRIVATE_TOKEN מוגדר ב-Vercel ו-REGISTRATION_OPEN הוא
 // true. עד אז הטופס מוצג רק בקישור /darom-2027?test=1, שמחייב 1 ₪ אמיתי
@@ -15,7 +15,7 @@ import { MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_PRICE, TRIP_TITLE } from '@/
 
 export const dynamic = 'force-dynamic'
 
-const HERO = '/trips/darom-2027.jpg'
+const HERO = '/trips/darom-2027-v2.jpg'
 
 // Flyer palette: night-blue sky, desert sand, yellow dates, Teva pink.
 const C = {
@@ -25,7 +25,7 @@ const C = {
 
 const TITLE = `${TRIP_TITLE} 27–29.1.2027`
 const DESCRIPTION =
-  'שלושה ימי רכיבה במדבר: שחרות, יוטבתה, נאות סמדר והללויה. כ-30–40 ק"מ ביום, אופניים רגילים או חשמליים. הסעות ותמיכה, שני לילות ביהל. מ-1,600 ₪.'
+  'שלושה ימי רכיבה במדבר: שחרות, יוטבתה, נאות סמדר והללויה. עד 40 ק"מ ביום, אופניים רגילים או חשמליים. הסעות ותמיכה, שני לילות ביהל. מ-1,600 ₪.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.tevabike.com'),
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     siteName: 'טבע בייק',
     type: 'website',
     locale: 'he_IL',
-    images: [{ url: HERO, width: 1073, height: 1466 }],
+    images: [{ url: HERO, width: 1086, height: 1448 }],
   },
   twitter: { card: 'summary_large_image', title: `${TITLE} — טבע בייק`, description: DESCRIPTION, images: [HERO] },
 }
@@ -48,7 +48,7 @@ const PLACES = ['שחרות', 'יוטבתה', 'נאות סמדר', 'הללויה
 
 const STATS: [string, string][] = [
   ['3', 'ימי רכיבה'],
-  ['30–40', 'ק״מ ביום'],
+  ['עד 40', 'ק״מ ביום'],
   ['2', 'לילות ביהל'],
 ]
 
@@ -138,8 +138,8 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
           <img
             src={HERO}
             alt="פלייר טיול הדרום של טבע בייק, 27–29.1.2027: רוכבים בשביל מדברי"
-            width={1073}
-            height={1466}
+            width={1086}
+            height={1448}
             className="w-full max-w-md mx-auto rounded-3xl shadow-2xl border"
             style={{ borderColor: `${C.sand}55`, boxShadow: `0 30px 80px -20px ${C.sand}44` }}
           />
@@ -162,7 +162,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
             <dl className="grid grid-cols-3 gap-3">
               {STATS.map(([v, k]) => (
                 <div key={k} className="rounded-2xl py-4 border" style={{ background: C.card, borderColor: C.line }}>
-                  <dt className="text-3xl font-black" style={{ color: C.yellow }} dir="ltr">{v}</dt>
+                  <dt className="text-3xl font-black" style={{ color: C.yellow }}>{v}</dt>
                   <dd className="text-sm mt-1" style={{ color: C.muted }}>{k}</dd>
                 </div>
               ))}
@@ -244,7 +244,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
 
           <Card title="💪 למי מתאים?" className="lg:col-span-2">
             <p className="leading-relaxed" style={{ color: C.muted }}>
-              טיול למבוגרים בכושר טוב, רגילים לרכיבות שטח ארוכות וטיפוסים: כ-30–40 ק״מ ביום. מוזמנים עם אופניים
+              טיול למבוגרים בכושר טוב, רגילים לרכיבות שטח ארוכות וטיפוסים: עד 40 ק״מ ביום, והמרחק משתנה מיום ליום. מוזמנים עם אופניים
               רגילים או חשמליים.
             </p>
           </Card>
