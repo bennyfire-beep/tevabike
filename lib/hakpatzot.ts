@@ -9,7 +9,8 @@
 // table as history (event_date null = the original Misgav-Yaad day).
 
 // Hard cap per date — vehicles are booked, not elastic.
-export const CAPACITY = 15
+// Currently 8 for this round (first-come-first-served); raise to 15 only when told to.
+export const CAPACITY = 8
 
 // Manual override to close registration early (e.g. the coordinator filled
 // the vehicles through other channels before the online count hit CAPACITY).
