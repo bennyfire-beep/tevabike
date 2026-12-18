@@ -67,7 +67,13 @@ export async function createPaymentUrl(
   forceMode?: ICreditMode,
 ): Promise<{ url: string; saleToken: string | null; mode: ICreditMode }> {
   const { mode, base, token } = config(forceMode)
-  if (!UUID.test(token)) throw new Error(`iCredit token missing or not a UUID (mode ${mode})`)
+  if (!UUID.test(token)) {
+    // Describe the shape only, never the value.
+    const shape = token
+      ? `length ${token.length}, dashes ${(token.match(/-/g) ?? []).length}, url ${/https?:|\//i.test(token)}, quotes ${/["']/.test(token)}`
+      : 'empty'
+    throw new Error(`iCredit token missing or not a UUID (mode ${mode}; ${shape}; env ${process.env.VERCEL_ENV ?? '-'})`)
+  }
 
   const docType = Number(process.env.ICREDIT_DOCUMENT_TYPE)
   const body: Record<string, unknown> = {
