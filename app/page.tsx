@@ -191,6 +191,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ════════════════════════════ SOUTH TRIP 27–29.1.2027 ════════════════════════════ */}
+      <DaromPromo />
+
       {/* ════════════════════════════ MORZINE YOUTH 2027 ════════════════════════════ */}
       <MorzineYouthPromo />
 
@@ -617,6 +620,46 @@ export default function Home() {
       </a>
 
     </main>
+  )
+}
+
+// ─── South trip 27–29.1.2027 promo (home page) ──────────────────────────────
+// Flyer on one side, the essentials on the other; the card links to /darom-2027.
+function DaromPromo() {
+  const NIGHT = '#0B1628', SAND = '#D9A25F', YELLOW = '#F5BF1A'
+  return (
+    <section style={{ background: DARK, padding: '48px 20px 0' }}>
+      <a
+        href="/darom-2027"
+        style={{
+          display: 'flex', flexWrap: 'wrap', alignItems: 'center', maxWidth: 960, margin: '0 auto',
+          textDecoration: 'none', color: '#fff', borderRadius: 18, overflow: 'hidden',
+          border: `1px solid ${SAND}88`, background: NIGHT, boxShadow: `0 0 32px ${SAND}33`,
+        }}
+      >
+        <img
+          src="/trips/darom-2027.jpg"
+          alt="פלייר טיול הדרום של טבע בייק, 27–29.1.2027"
+          style={{ flex: '1 1 260px', maxWidth: 380, width: '100%', aspectRatio: '1073 / 1466', objectFit: 'cover', display: 'block', margin: '0 auto' }}
+        />
+        <div style={{ flex: '1 1 300px', padding: '28px 24px 32px', textAlign: 'center' }}>
+          <div style={{ color: SAND, fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', marginBottom: 6 }}>
+            🏜️ חדש · טיול למבוגרים
+          </div>
+          <h2 style={{ margin: '0 0 6px', fontSize: 'clamp(1.8rem,4.5vw,2.6rem)', fontWeight: 900 }}>טיול הדרום</h2>
+          <div dir="ltr" style={{ color: YELLOW, fontSize: 'clamp(1.4rem,3.5vw,1.9rem)', fontWeight: 900, marginBottom: 12 }}>
+            27–29.1.2027
+          </div>
+          <p style={{ margin: '0 0 8px', color: 'rgba(255,255,255,0.75)', fontSize: 15 }}>
+            שחרות · יוטבתה · נאות סמדר · הללויה
+          </p>
+          <p style={{ margin: '0 0 20px', color: 'rgba(255,255,255,0.75)', fontSize: 15 }}>
+            3 ימי רכיבה · כ-30–40 ק״מ ביום · אופניים רגילים או חשמליים · מ-1,600 ₪
+          </p>
+          <span className="btn-primary" style={{ display: 'inline-block' }}>לפרטים והרשמה ←</span>
+        </div>
+      </a>
+    </section>
   )
 }
 

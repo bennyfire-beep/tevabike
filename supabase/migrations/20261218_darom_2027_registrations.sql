@@ -1,4 +1,4 @@
--- "ינואר בדרום" — 3 riding days, 27–29.1.2027 (/darom-2027).
+-- "טיול הדרום" — 3 riding days, 27–29.1.2027 (/darom-2027).
 -- The rider fills the form, a row is saved as 'pending', and they are sent to
 -- an iCredit payment page for the price of the room type they picked. iCredit
 -- calls app/api/darom-2027/ipn when the payment goes through; that route

@@ -8,7 +8,7 @@ import { FOOD_OPTIONS, HEALTH, ROOMS, type Room } from '@/lib/darom-2027'
 // returns an iCredit payment page for the chosen room's price; the rider is
 // sent straight there. The spot is held only once the payment goes through.
 
-const C = { brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', muted: '#D8E2DC' }
+const C = { brand: '#D4288A', greenMid: '#24406B', card: '#162A49', muted: '#C9D3E3' }
 
 type Form = {
   first_name: string; last_name: string; email: string; phone: string

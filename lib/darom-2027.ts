@@ -1,9 +1,9 @@
-// Shared config for "ינואר בדרום" — 3 riding days, 27–29.1.2027 (/darom-2027).
+// Shared config for "טיול הדרום" — 3 riding days, 27–29.1.2027 (/darom-2027).
 // Used by the page (app/darom-2027), the registration API (app/api/darom-2027)
 // and the iCredit IPN listener (app/api/darom-2027/ipn), so prices and option
 // lists can never drift between what the rider sees and what they are charged.
 
-export const TRIP_TITLE = 'ינואר בדרום'
+export const TRIP_TITLE = 'טיול הדרום'
 export const TRIP_DATES = 'רביעי–שישי, 27–29.1.2027'
 
 // Prices per person, VAT included. The room type picked on the form decides

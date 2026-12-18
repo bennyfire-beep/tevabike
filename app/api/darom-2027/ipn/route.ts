@@ -4,7 +4,7 @@ import { ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_TITLE, type Room } from '@/lib/d
 
 // ============================================================
 // נתיב: app/api/darom-2027/ipn/route.ts
-// iCredit IPN listener for "ינואר בדרום".
+// iCredit IPN listener for "טיול הדרום".
 //
 // iCredit POSTs a form-encoded message here when a payment goes through.
 // Nothing in it is trusted as is: the registration is found by Custom1 (our
