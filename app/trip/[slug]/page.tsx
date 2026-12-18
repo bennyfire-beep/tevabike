@@ -52,6 +52,12 @@ const SHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 const BIKE_SIZES = ['S', 'M', 'L', 'XL']
 const FLIGHT_SUBHEADINGS = ['מה לחפש:', 'אופניים']
 
+// morzine-2027-premium only: a flat per-person price chosen at signup,
+// instead of the headcount-tiered price_small_group/price_large_group
+const TRANSFER_CHOICE_SLUG = 'morzine-2027-premium'
+const NO_TRANSFER_PRICE = 1290
+const WITH_TRANSFER_PRICE = 1530
+
 const heDate = (iso: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('he-IL', {
     day: 'numeric',
@@ -86,6 +92,7 @@ export default function TripRegistrationPage() {
     wants_rental: false,
     rental_height_cm: '',
     rental_size: '',
+    transfer_choice: '',
     wants_insurance: false,
     dietary: '',
     notes: '',
@@ -126,9 +133,11 @@ export default function TripRegistrationPage() {
     if (!form.passport_expiry) m.push('תוקף דרכון')
     if (!form.shirt_size) m.push('מידת חולצה')
     if (form.wants_rental && !form.rental_size) m.push('מידת אופניים')
+    if (trip?.slug === TRANSFER_CHOICE_SLUG && !form.transfer_choice)
+      m.push('בחירת הגעה/הסעה')
     if (!form.terms_accepted) m.push('אישור תנאי הביטול')
     return m
-  }, [form])
+  }, [form, trip])
 
   // Passport must be valid 6 months past the return date
   const passportWarning = useMemo(() => {
@@ -401,59 +410,92 @@ export default function TripRegistrationPage() {
 
       {/* price */}
       <Section title="המחיר">
-        {(() => {
-          const atLowerTier = registered > trip.size_small
-          const toGo = trip.size_small + 1 - registered
-          return (
-            <>
-              <div className="grid sm:grid-cols-2 gap-px bg-line border border-line">
-                <PriceTier
-                  price={Number(trip.price_small_group)}
-                  label={`עד ${trip.size_small} נרשמים`}
-                  active={!atLowerTier}
-                />
-                <PriceTier
-                  price={Number(trip.price_large_group)}
-                  label={`מ־${trip.size_small + 1} נרשמים ומעלה`}
-                  active={atLowerTier}
-                />
-              </div>
+        {trip.slug === TRANSFER_CHOICE_SLUG ? (
+          <>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <TransferOption
+                selected={form.transfer_choice === 'none'}
+                onClick={() => set('transfer_choice', 'none')}
+                price={NO_TRANSFER_PRICE}
+                title="הגעה עצמאית / השכרת רכב"
+                note="לא כולל טיסה או הסעה"
+              />
+              <TransferOption
+                selected={form.transfer_choice === 'transfer'}
+                onClick={() => set('transfer_choice', 'transfer')}
+                price={WITH_TRANSFER_PRICE}
+                title="כולל הסעה ממילאנו (מלפנסה) למורזין, הלוך וחזור"
+                note="לא כולל טיסה"
+              >
+                <span className="block mt-2">
+                  ההסעה תצא לפועל במינימום 5 נרשמים להסעה. אם לא יהיו 5, נעדכן
+                  ונעזור בהשכרת רכב.
+                </span>
+              </TransferOption>
+            </div>
 
-              <div className="mt-6 border-r-2 border-brand pr-5">
-                <p className="text-stone-100">
-                  נרשמו עד עכשיו:{' '}
-                  <strong className="text-brand">{registered}</strong>
-                </p>
-                <p className="text-stone-300 mt-1">
-                  המחיר כרגע:{' '}
-                  <strong className="text-brand">
-                    €{(currentPrice ?? trip.price_small_group).toLocaleString()}
-                  </strong>{' '}
-                  לרוכב
-                </p>
-                {!atLowerTier && (
-                  <p className="text-base text-stone-400 mt-3 leading-relaxed">
-                    {toGo === 1 ? 'עוד נרשם אחד' : `עוד ${toGo} נרשמים`} והמחיר
-                    יורד ל־€{Number(trip.price_large_group).toLocaleString()}{' '}
-                    <strong className="text-stone-200">לכולם</strong>, כולל מי
-                    שכבר נרשם.
-                  </p>
-                )}
-                {atLowerTier && (
-                  <p className="text-base text-stone-400 mt-3 leading-relaxed">
-                    הגענו למחיר המוזל. הוא חל על כל הנרשמים, כולל הראשונים.
-                  </p>
-                )}
-              </div>
-            </>
-          )
-        })()}
+            <p className="mt-5 text-base text-stone-400 leading-relaxed">
+              נשמח לעזור בהשכרת רכב למי שמעוניין.
+            </p>
+          </>
+        ) : (
+          <>
+            {(() => {
+              const atLowerTier = registered > trip.size_small
+              const toGo = trip.size_small + 1 - registered
+              return (
+                <>
+                  <div className="grid sm:grid-cols-2 gap-px bg-line border border-line">
+                    <PriceTier
+                      price={Number(trip.price_small_group)}
+                      label={`עד ${trip.size_small} נרשמים`}
+                      active={!atLowerTier}
+                    />
+                    <PriceTier
+                      price={Number(trip.price_large_group)}
+                      label={`מ־${trip.size_small + 1} נרשמים ומעלה`}
+                      active={atLowerTier}
+                    />
+                  </div>
 
-        <p className="mt-5 text-base text-stone-400 leading-relaxed">
-          השאלה נשכרת במחיר קבוע לשבוע, לא לפי מספר אנשים — לכן ככל שנהיה יותר,
-          זול יותר לכל אחד. המחיר הסופי ייקבע במועד התשלום המלא לפי מספר
-          המשתתפים בפועל.
-        </p>
+                  <div className="mt-6 border-r-2 border-brand pr-5">
+                    <p className="text-stone-100">
+                      נרשמו עד עכשיו:{' '}
+                      <strong className="text-brand">{registered}</strong>
+                    </p>
+                    <p className="text-stone-300 mt-1">
+                      המחיר כרגע:{' '}
+                      <strong className="text-brand">
+                        €
+                        {(currentPrice ?? trip.price_small_group).toLocaleString()}
+                      </strong>{' '}
+                      לרוכב
+                    </p>
+                    {!atLowerTier && (
+                      <p className="text-base text-stone-400 mt-3 leading-relaxed">
+                        {toGo === 1 ? 'עוד נרשם אחד' : `עוד ${toGo} נרשמים`} והמחיר
+                        יורד ל־€{Number(trip.price_large_group).toLocaleString()}{' '}
+                        <strong className="text-stone-200">לכולם</strong>, כולל מי
+                        שכבר נרשם.
+                      </p>
+                    )}
+                    {atLowerTier && (
+                      <p className="text-base text-stone-400 mt-3 leading-relaxed">
+                        הגענו למחיר המוזל. הוא חל על כל הנרשמים, כולל הראשונים.
+                      </p>
+                    )}
+                  </div>
+                </>
+              )
+            })()}
+
+            <p className="mt-5 text-base text-stone-400 leading-relaxed">
+              השאלה נשכרת במחיר קבוע לשבוע, לא לפי מספר אנשים — לכן ככל שנהיה
+              יותר, זול יותר לכל אחד. המחיר הסופי ייקבע במועד התשלום המלא לפי
+              מספר המשתתפים בפועל.
+            </p>
+          </>
+        )}
 
         <div className="mt-8 border-r-2 border-brand pr-5 space-y-2">
           <p className="text-stone-200">
@@ -915,6 +957,47 @@ function PriceTier({
         €{price.toLocaleString()}
       </p>
     </div>
+  )
+}
+
+function TransferOption({
+  selected,
+  onClick,
+  price,
+  title,
+  note,
+  children,
+}: {
+  selected: boolean
+  onClick: () => void
+  price: number
+  title: string
+  note?: string
+  children?: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`text-right p-6 border transition-colors
+        focus-visible:outline focus-visible:outline-2
+        focus-visible:outline-offset-2 focus-visible:outline-brand
+        ${selected ? 'border-brand bg-panel' : 'border-line hover:border-stone-500'}`}
+    >
+      <p
+        className={`font-display text-4xl mb-3 ${
+          selected ? 'text-brand' : 'text-stone-200'
+        }`}
+      >
+        €{price.toLocaleString()}
+      </p>
+      <p className="text-base text-stone-200 leading-snug">{title}</p>
+      {note && <p className="text-sm text-stone-500 mt-2">{note}</p>}
+      {children && (
+        <p className="text-sm text-stone-500 leading-relaxed">{children}</p>
+      )}
+    </button>
   )
 }
 

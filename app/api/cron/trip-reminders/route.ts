@@ -106,7 +106,7 @@ export async function GET(req: NextRequest) {
       // live headcount → the price everyone actually pays
       const { data: regs } = await db
         .from('trip_registrations')
-        .select('id, name_he, email, payment_status, package_price_ils')
+        .select('id, name_he, email, payment_status, package_price_ils, package_price_eur')
         .eq('trip_id', trip.id)
         .neq('payment_status', 'cancelled')
 
@@ -222,10 +222,13 @@ function milestonesFor(trip: any): { days: number; kind: Kind }[] {
   })
 }
 
-// ILS trips lock each registrant's price at sign-up (early bird)
+// ILS trips lock each registrant's price at sign-up (early bird); EUR trips
+// with a priced choice at signup (e.g. morzine-2027-premium's transfer vs.
+// no-transfer option) lock it in package_price_eur the same way
 function riderPrice(trip: any, rider: any, groupPrice: number) {
   if (trip.price_currency === 'ILS' && rider.package_price_ils != null)
     return Number(rider.package_price_ils)
+  if (rider.package_price_eur != null) return Number(rider.package_price_eur)
   return groupPrice
 }
 

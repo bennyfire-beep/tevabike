@@ -79,6 +79,28 @@ export async function POST(req: NextRequest) {
 
     const wantsRental = s('wants_rental') === 'true'
 
+    // morzine-2027-premium only: a required flat-price transfer/no-transfer
+    // choice, replacing the headcount-tiered price for that trip alone
+    const TRANSFER_CHOICE_SLUG = 'morzine-2027-premium'
+    const NO_TRANSFER_PRICE = 1290
+    const WITH_TRANSFER_PRICE = 1530
+    const isTransferChoiceTrip = trip.slug === TRANSFER_CHOICE_SLUG
+    const transferChoice = s('transfer_choice')
+    if (isTransferChoiceTrip && !['none', 'transfer'].includes(transferChoice)) {
+      return NextResponse.json(
+        { error: 'חסרים פרטים בטופס' },
+        { status: 400 }
+      )
+    }
+    const wantsTransfer = isTransferChoiceTrip
+      ? transferChoice === 'transfer'
+      : null
+    const packagePriceEur = isTransferChoiceTrip
+      ? wantsTransfer
+        ? WITH_TRANSFER_PRICE
+        : NO_TRANSFER_PRICE
+      : null
+
     // ---- passport upload ----
     let passportPath: string | null = null
     const file = fd.get('passport')
@@ -148,6 +170,8 @@ export async function POST(req: NextRequest) {
           : null,
         rental_size: wantsRental ? s('rental_size') || null : null,
         wants_insurance: s('wants_insurance') === 'true',
+        wants_transfer: wantsTransfer,
+        package_price_eur: packagePriceEur,
         dietary: s('dietary') || null,
         notes: s('notes') || null,
         terms_accepted: true,
@@ -295,6 +319,12 @@ export async function POST(req: NextRequest) {
             s('wants_insurance') === 'true' ? 'כן' : 'לא'
           }`,
           ``,
+          ...(isTransferChoiceTrip
+            ? [
+                `הגעה: ${wantsTransfer ? 'הסעה ממילאנו (מלפנסה), הלוך וחזור' : 'עצמאית / השכרת רכב'} — €${packagePriceEur}`,
+                ``,
+              ]
+            : []),
           `תזונה: ${s('dietary') || '—'}`,
           `הערות: ${s('notes') || '—'}`,
           ``,
