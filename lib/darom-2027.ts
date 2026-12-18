@@ -6,11 +6,16 @@
 export const TRIP_TITLE = 'טיול הדרום'
 export const TRIP_DATES = 'רביעי–שישי, 27–29.1.2027'
 
-// Prices per person, VAT included. The room type picked on the form decides
-// the amount sent to iCredit, and the IPN is verified against that amount.
+// Row in `paid_events` (edited at /admin/coordinator/paid-events): the room
+// prices and the WhatsApp group link live there, not in code.
+export const EVENT_SLUG = 'darom-2027'
+
+// Room types the form offers. Their prices (VAT included) come from
+// paid_events.prices by these keys; the IPN verifies the amount stored on the
+// registration at the time it was made.
 export const ROOMS = {
-  double: { label: 'חדר זוגי', price: 1690 },
-  single: { label: 'חדר יחיד', price: 2060 },
+  double: { label: 'חדר זוגי' },
+  single: { label: 'חדר יחיד' },
 } as const
 export type Room = keyof typeof ROOMS
 export const isRoom = (v: unknown): v is Room => v === 'double' || v === 'single'

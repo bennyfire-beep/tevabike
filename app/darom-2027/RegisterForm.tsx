@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
 import { BIKES, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type Room } from '@/lib/darom-2027'
 
 // Sign-up for /darom-2027. On submit the API saves the registration and
@@ -21,10 +22,14 @@ const EMPTY: Form = {
   health: '', medical_notes: '', photo: '',
 }
 
-export default function RegisterForm({ testPayment = false }: { testPayment?: boolean }) {
+// Room prices come from paid_events (coordinator screen) via the page.
+export type RoomPrices = Record<Room, number>
+
+export default function RegisterForm({ testPayment = false, prices }: { testPayment?: boolean; prices: RoomPrices }) {
   const [f, setF] = useState<Form>(EMPTY)
   const [terms, setTerms] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
+  const [whatsappConsent, setWhatsappConsent] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
@@ -52,7 +57,7 @@ export default function RegisterForm({ testPayment = false }: { testPayment?: bo
       const res = await fetch('/api/darom-2027', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin, test: testPayment }),
+        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin, whatsapp_consent: whatsappConsent, test: testPayment }),
       })
       const data = await res.json()
       if (!res.ok || !data?.payUrl) {
@@ -112,7 +117,7 @@ export default function RegisterForm({ testPayment = false }: { testPayment?: bo
               className="rounded-2xl p-4 border-2 text-center" style={choice(f.room === k)}>
               <span className="block text-lg font-bold">{ROOMS[k].label}</span>
               <span className="block text-2xl font-black mt-1" style={{ color: C.brand }}>
-                {ROOMS[k].price.toLocaleString('he-IL')} ₪
+                {prices[k].toLocaleString('he-IL')} ₪
               </span>
             </button>
           ))}
@@ -179,6 +184,10 @@ export default function RegisterForm({ testPayment = false }: { testPayment?: bo
         <span>קראתי והבנתי את תנאי הביטול והאחריות *</span>
       </label>
       <label className="flex gap-3 items-start text-sm" style={{ color: C.muted }}>
+        <input type="checkbox" className="mt-1 accent-pink-600" checked={whatsappConsent} onChange={(e) => setWhatsappConsent(e.target.checked)} />
+        <span>{WHATSAPP_CONSENT_LABEL}</span>
+      </label>
+      <label className="flex gap-3 items-start text-sm" style={{ color: C.muted }}>
         <input type="checkbox" className="mt-1 accent-pink-600" checked={whatsappOptin} onChange={(e) => setWhatsappOptin(e.target.checked)} />
         <span>{WHATSAPP_OPTIN_LABEL}</span>
       </label>
@@ -187,7 +196,7 @@ export default function RegisterForm({ testPayment = false }: { testPayment?: bo
 
       <button type="button" onClick={submit} disabled={sending}
         className="w-full rounded-xl py-3.5 text-lg font-bold disabled:opacity-60" style={{ background: C.brand, color: '#fff' }}>
-        {sending ? 'מעבירים לתשלום…' : testPayment ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : f.room ? `להרשמה ותשלום ${ROOMS[f.room].price.toLocaleString('he-IL')} ₪ ←` : 'להרשמה ותשלום ←'}
+        {sending ? 'מעבירים לתשלום…' : testPayment ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : f.room ? `להרשמה ותשלום ${prices[f.room].toLocaleString('he-IL')} ₪ ←` : 'להרשמה ותשלום ←'}
       </button>
       <p className="text-xs text-center" style={{ color: '#7E948A' }}>
         התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
