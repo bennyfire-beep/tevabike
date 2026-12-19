@@ -12,7 +12,7 @@ import { clearAdminSession } from '@/lib/auth-actions'
 import { today as localToday, monthLabel as fmtMonth, currentMonth, monthBounds } from '@/lib/month'
 import { rowForRole } from '@/lib/roles'
 import { GEFEN_HOURLY_RATE } from '@/lib/attendance'
-import { isGefenUser, isGefenPaid, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
+import { isGefenUser, isGefenPaid, createGefenSession, notifyGefenSchool, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
 import { isBenny } from '@/lib/salary-access'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -530,8 +530,8 @@ const fmtClock = (iso: string) =>
 // false for Benny, who logs the same for the record but draws no Gefen wage.
 function GefenSection({
   payable, entries, loading, error,
-  school, setSchool, hours, setHours, date, setDate, kids, setKids,
-  saving, formError, onSave,
+  school, setSchool, hours, setHours, date, setDate, startTime, setStartTime, kids, setKids,
+  saving, formError, notice, onSave,
 }: {
   payable: boolean
   entries: GefenEntry[]
@@ -543,6 +543,9 @@ function GefenSection({
   setHours: (v: string) => void
   date: string
   setDate: (v: string) => void
+  startTime: string
+  setStartTime: (v: string) => void
+  notice: string
   kids: string
   setKids: (v: string) => void
   saving: boolean
@@ -552,7 +555,7 @@ function GefenSection({
   const names = parseChildrenNames(kids)
   const units = Number(hours)
   const preview = GEFEN_LESSON_OPTIONS.some(o => o.units === units) ? units * GEFEN_HOURLY_RATE : 0
-  const canSave = !saving && school.trim() !== '' && preview > 0 && names.length > 0
+  const canSave = !saving && school.trim() !== '' && preview > 0 && names.length > 0 && /^\d{2}:\d{2}$/.test(startTime)
 
   const monthTotal = payable
     ? entries.reduce((sum, e) => sum + (Number(e.duration) || 0) * GEFEN_HOURLY_RATE, 0)
@@ -592,6 +595,18 @@ function GefenSection({
           max={localToday()}
           onChange={e => setDate(e.target.value)}
           style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
+        />
+
+        <label htmlFor="gefen-time" style={{ display: 'block', color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
+          שעת התחלת השיעור *
+        </label>
+        <input
+          id="gefen-time"
+          type="time"
+          value={startTime}
+          required
+          onChange={e => setStartTime(e.target.value)}
+          style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${startTime ? C.border : C.unpaid}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
         />
 
         <div id="gefen-length-label" style={{ color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
@@ -635,6 +650,9 @@ function GefenSection({
 
         {formError && (
           <p role="alert" style={{ color: C.absent, fontSize: 15, margin: '12px 0 0' }}>{formError}</p>
+        )}
+        {notice && (
+          <p role="status" style={{ color: C.present, fontSize: 15, margin: '12px 0 0', fontWeight: 700 }}>{notice}</p>
         )}
 
         <button
@@ -1070,6 +1088,8 @@ export default function InstructorPage() {
   const [gefenSchool,  setGefenSchool]  = useState('')
   const [gefenHours,   setGefenHours]   = useState('')
   const [gefenDate,    setGefenDate]    = useState(() => localToday())
+  const [gefenTime,    setGefenTime]    = useState('')
+  const [gefenNotice,  setGefenNotice]  = useState('')
   const [gefenChildren, setGefenChildren] = useState('')
   const [gefenSaving,  setGefenSaving]  = useState(false)
   const [gefenFormError, setGefenFormError] = useState('')
@@ -1476,13 +1496,16 @@ export default function InstructorPage() {
     if (children.length === 0) { setGefenFormError('חובה למלא את שמות הילדים שהשתתפו'); return }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(gefenDate) || gefenDate > localToday()) { setGefenFormError('תאריך לא תקין'); return }
 
+    if (!/^\d{2}:\d{2}$/.test(gefenTime)) { setGefenFormError('צריך למלא את שעת השיעור'); return }
+
     setGefenFormError('')
+    setGefenNotice('')
     setGefenSaving(true)
     try {
       // Shared with the coordinator screen's "★ גפן" button (lib/gefen-access.ts)
       // so the two entry points can't drift apart on the session's shape.
       const { data, error } = await createGefenSession({
-        instructorId: account.id, school, hours: hrs, children, date: gefenDate,
+        instructorId: account.id, school, hours: hrs, children, startTime: gefenTime, date: gefenDate,
       })
       if (error) { setGefenFormError('השמירה נכשלה: ' + error); return }
       // Only list it here if it falls in this month — the list is this month's.
@@ -1495,6 +1518,14 @@ export default function InstructorPage() {
       setGefenHours('')
       setGefenChildren('')
       setGefenDate(localToday())
+      setGefenTime('')
+      setGefenNotice('✓ הדיווח נשמר')
+      // Schools with contacts (אסיף משגב) get the attendance by email.
+      const mail = await notifyGefenSchool(row.id, await accessToken())
+      if (mail.message) {
+        if (mail.sent) setGefenNotice('✓ הדיווח נשמר · ' + mail.message)
+        else setGefenFormError(mail.message)
+      }
     } catch (e) {
       setGefenFormError('השמירה נכשלה: ' + (e as Error).message)
     } finally {
@@ -1627,6 +1658,8 @@ export default function InstructorPage() {
             school={gefenSchool} setSchool={setGefenSchool}
             hours={gefenHours} setHours={setGefenHours}
             date={gefenDate} setDate={setGefenDate}
+            startTime={gefenTime} setStartTime={setGefenTime}
+            notice={gefenNotice}
             kids={gefenChildren} setKids={setGefenChildren}
             saving={gefenSaving}
             formError={gefenFormError}

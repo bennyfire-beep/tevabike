@@ -5,7 +5,7 @@ import { resolveGroupId, loadRegister } from '@/lib/rider-groups'
 import { saveAttendance as persistAttendance, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { isBenny } from '@/lib/salary-access'
-import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
+import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, notifyGefenSchool, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
 import RiderForm from '@/components/RiderForm'
 
 const BRANCH_COLOR: Record<string, string> = {
@@ -107,6 +107,7 @@ export default function AttendancePage() {
   const [gfHours, setGfHours]         = useState('1')
   const [gfInstructorId, setGfInst]   = useState('')
   const [gfChildren, setGfChildren]   = useState('')
+  const [gfTime, setGfTime]           = useState('')
   const [gfCreating, setGfCreating]   = useState(false)
 
   useEffect(() => {
@@ -255,11 +256,12 @@ export default function AttendancePage() {
     const children = parseChildrenNames(gfChildren)
     if (!school || !gfInstructorId || !GEFEN_LESSON_OPTIONS.some(o => o.units === hours)) return
     if (children.length === 0) { alert('חובה למלא את שמות הילדים שהשתתפו'); return }
+    if (!/^\d{2}:\d{2}$/.test(gfTime)) { alert('צריך למלא את שעת השיעור'); return }
     setGfCreating(true)
     // Shared with the instructor screen's "★ גפן" tab (lib/gefen-access.ts) so
     // the two entry points can't drift apart on the session's shape.
     const { data, error } = await createGefenSession({
-      instructorId: gfInstructorId, school, hours, children, date,
+      instructorId: gfInstructorId, school, hours, children, startTime: gfTime, date,
     })
     if (error) { alert(error); setGfCreating(false); return }
     // createGefenSession only selects the columns the ★ גפן tab's own list
@@ -275,8 +277,12 @@ export default function AttendancePage() {
     setSessions(p => [...p, s])
     loadAttendance(s)
     setShowGefen(false)
-    setGfSchool(''); setGfHours('1'); setGfChildren('')
+    setGfSchool(''); setGfHours('1'); setGfChildren(''); setGfTime('')
     setGfCreating(false)
+    // Schools with contacts (אסיף משגב) get the attendance by email.
+    const { data: sess } = await supabase.auth.getSession()
+    const mail = await notifyGefenSchool(s.id, sess?.session?.access_token ?? null)
+    if (mail.message) alert(mail.message)
   }
 
   async function saveAttendance() {
@@ -604,6 +610,10 @@ export default function AttendancePage() {
               </select>
             </div>
             <div>
+              <label htmlFor="gf-time" style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>שעת התחלה *</label>
+              <input id="gf-time" type="time" required value={gfTime} onChange={e => setGfTime(e.target.value)} style={{ ...inp, borderColor: gfTime ? '#2f4a3a' : '#f0b90b' }} />
+            </div>
+            <div>
               <label style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>תאריך</label>
               <div style={{ ...inp, borderColor: '#2f4a3a', color: '#7aa58f' }}>{new Date(date + 'T12:00:00').toLocaleDateString('he-IL')}</div>
             </div>
@@ -618,7 +628,7 @@ export default function AttendancePage() {
           </div>
 
           {(() => {
-            const gfBlocked = gfCreating || !gfInstructorId || !gfSchool.trim() || !GEFEN_LESSON_OPTIONS.some(o => o.units === Number(gfHours)) || parseChildrenNames(gfChildren).length === 0
+            const gfBlocked = gfCreating || !gfInstructorId || !gfSchool.trim() || !GEFEN_LESSON_OPTIONS.some(o => o.units === Number(gfHours)) || parseChildrenNames(gfChildren).length === 0 || !gfTime
             return (
           <button
             onClick={createGefen}
