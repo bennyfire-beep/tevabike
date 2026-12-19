@@ -608,6 +608,11 @@ function GefenSection({
           onChange={e => setStartTime(e.target.value)}
           style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${startTime ? C.border : C.unpaid}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
         />
+        {school === 'אסיף משגב' && (
+          <p style={{ color: C.muted, fontSize: 14, margin: '-8px 0 14px' }}>
+            באסיף הנוכחות נשלחת לרכז/ת השכבה לפי השעה: 08:00 ח׳ · 10:00 ז׳ · 11:40 ט׳
+          </p>
+        )}
 
         <div id="gefen-length-label" style={{ color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
           משך השיעור *
