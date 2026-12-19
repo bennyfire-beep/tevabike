@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   SESSIONS, isPast, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, MEMBER_PRICE, RENTAL_PRICE,
 } from '@/lib/ride-sessions'
+import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The dynamic half of the WhatsApp reply-suggestion context: prices/dates that
@@ -173,13 +174,27 @@ function rideTripsText(): string | null {
   return `${pricing}\n${list}`
 }
 
-/** Everything pulled live for the current suggestion — joined into one text block, or '' if everything came up empty. */
-export async function fetchDynamicSiteContent(admin: SupabaseClient): Promise<string> {
-  const [shop, workshops, trips, groups] = await Promise.all([
+/** The customer's last few messages as one string — what the site-knowledge lookup matches pages against. */
+export function recentCustomerText(history: { direction: 'inbound' | 'outbound'; body: string }[]): string {
+  return history
+    .filter((m) => m.direction === 'inbound')
+    .slice(-3)
+    .map((m) => m.body)
+    .join(' ')
+}
+
+/**
+ * Everything pulled live for the current suggestion — joined into one text
+ * block, or '' if everything came up empty. `query` is the customer's recent
+ * text (recentCustomerText), used to pick which website pages to quote.
+ */
+export async function fetchDynamicSiteContent(admin: SupabaseClient, query = ''): Promise<string> {
+  const [shop, workshops, trips, groups, site] = await Promise.all([
     fetchPageText('/shop'),
     fetchOpenWorkshops(admin),
     fetchOpenTrips(admin),
     fetchActiveGroups(admin),
+    siteKnowledgeForQuery(admin, query),
   ])
 
   const parts: string[] = []
@@ -189,5 +204,6 @@ export async function fetchDynamicSiteContent(admin: SupabaseClient): Promise<st
   const rides = rideTripsText()
   if (rides) parts.push(`טיולי רכיבה בארץ (פעמיים בחודש, טיולי בוקר מודרכים של כ־4 שעות):\n${rides}`)
   if (shop) parts.push(`חנות (tevabike.com/shop) — כרגע באתר:\n${shop}`)
+  if (site) parts.push(site)
   return parts.join('\n\n')
 }

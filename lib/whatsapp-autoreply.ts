@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { suggestWhatsAppReply } from '@/lib/gemini'
 import { WHATSAPP_KNOWLEDGE_BASE } from '@/lib/whatsapp-knowledge'
-import { fetchDynamicSiteContent } from '@/lib/site-content'
+import { fetchDynamicSiteContent, recentCustomerText } from '@/lib/site-content'
 import { formatReplyExamples } from '@/lib/whatsapp-reply-examples'
 import { sendWhatsAppText } from '@/lib/whatsapp-send'
 import { isReplyWindowOpen } from '@/lib/whatsapp'
@@ -72,7 +72,7 @@ export async function maybeAutoReply(
       .limit(EXAMPLES_LIMIT)
     if (examplesErr) console.error('[whatsapp-autoreply] examples read failed:', examplesErr.message)
 
-    const dynamicContext = await fetchDynamicSiteContent(admin)
+    const dynamicContext = await fetchDynamicSiteContent(admin, recentCustomerText(history))
     const styleExamples = formatReplyExamples(examples ?? [])
     const suggestion = await suggestWhatsAppReply(history, WHATSAPP_KNOWLEDGE_BASE, dynamicContext, styleExamples)
 
