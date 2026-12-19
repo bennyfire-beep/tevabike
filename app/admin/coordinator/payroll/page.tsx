@@ -2,7 +2,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
-import { DEFAULT_HOURLY_RATE, GEFEN_HOURLY_RATE } from '@/lib/attendance'
+import { DEFAULT_HOURLY_RATE } from '@/lib/attendance'
+import { gefenRateFor } from '@/lib/gefen-access'
 import { computeTravel, travelDetail } from '@/lib/travel'
 import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride } from '@/lib/lesson-pay'
 import { isSalaryAdmin, isBenny } from '@/lib/salary-access'
@@ -252,7 +253,8 @@ export default function PayrollPage() {
         // if his entries weren't filtered out above as unpaid) — the rate
         // comes from GEFEN_HOURLY_RATE, never from rateOf/DEFAULT_HOURLY_RATE.
         for (const iid of credited) {
-          const rate = s.is_gefen ? GEFEN_HOURLY_RATE : (rateOf[iid] ?? DEFAULT_HOURLY_RATE)
+          // Benny's גפן entries price at 0 (GEFEN_PEOPLE paid: false).
+          const rate = s.is_gefen ? gefenRateFor(nameOf[iid]) : (rateOf[iid] ?? DEFAULT_HOURLY_RATE)
           items.push({
             key: s.id + iid, name: nameOf[iid] ?? 'מדריך לא ידוע', kind: 'special',
             label: s.is_gefen ? `גפן · ${s.branch ?? '—'}` : (s.activity_name ?? s.class_name),

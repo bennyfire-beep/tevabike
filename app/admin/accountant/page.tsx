@@ -6,6 +6,7 @@ import { useAdminAuth } from '@/lib/use-admin-auth'
 import { DEFAULT_HOURLY_RATE, DEFAULT_RATE_PER_LESSON, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { computeTravel, travelConfigOf, TRAVEL_LABEL } from '@/lib/travel'
 import { lessonPayFor, lessonEntryFor, coTaughtPresent, type LessonEntry } from '@/lib/lesson-pay'
+import { gefenRateFor } from '@/lib/gefen-access'
 
 type InstructorSummary = {
   adminRoleId:   string
@@ -189,7 +190,7 @@ export default function AccountantPage() {
       // גפן is folded into specialPay (fixed ₪90/h, never hourlyRate) rather
       // than a separate field — this screen's table has no room for a sixth
       // column; the breakdown label below spells out the two rates separately.
-      const specialPay  = hours * hourlyRate + gHours * GEFEN_HOURLY_RATE
+      const specialPay  = hours * hourlyRate + gHours * gefenRateFor(r.name)
       const reportedKm  = reportedOf.has(r.id) ? Math.round(reportedOf.get(r.id)! * 100) / 100 : null
       const travelPay   = computeTravel(p, workingDays, overrideOf.has(r.id) ? overrideOf.get(r.id)! : null, reportedKm)
 
@@ -400,7 +401,7 @@ export default function AccountantPage() {
                         <div style={{ color: '#7a8f7d', fontSize: 11 }}>
                           {[
                             ins.specialHours > 0 ? `${ins.specialHours}ש' × ₪${ins.hourlyRate}` : '',
-                            ins.gefenHours > 0 ? `גפן ${ins.gefenHours}ש' × ₪${GEFEN_HOURLY_RATE}` : '',
+                            ins.gefenHours > 0 ? (gefenRateFor(ins.name) > 0 ? `גפן ${ins.gefenHours} ש' לימוד × ₪${GEFEN_HOURLY_RATE}` : `גפן ${ins.gefenHours} ש' לימוד (ללא תשלום)`) : '',
                           ].filter(Boolean).join(' + ') || '—'}
                         </div>
                       </div>

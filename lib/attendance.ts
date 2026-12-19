@@ -12,7 +12,9 @@ export const DEFAULT_RATE_PER_LESSON = 150
 // the instructor's own staff_pay.hourly_rate — the same person can also teach
 // ordinary special activities (camps) at a different rate, so this must never
 // be confused with DEFAULT_HOURLY_RATE above, even though the numbers
-// currently happen to match. class_sessions.is_gefen is what tells the payroll
+// currently happen to match. The unit is a 45-minute school lesson hour
+// (lib/gefen-access.ts) and unpaid people (Benny) are priced through
+// gefenRateFor, never this constant directly. class_sessions.is_gefen is what tells the payroll
 // code to price a session at this rate instead of the instructor's own.
 export const GEFEN_HOURLY_RATE = 90
 

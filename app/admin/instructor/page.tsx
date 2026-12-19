@@ -12,7 +12,7 @@ import { clearAdminSession } from '@/lib/auth-actions'
 import { today as localToday, monthLabel as fmtMonth, currentMonth, monthBounds } from '@/lib/month'
 import { rowForRole } from '@/lib/roles'
 import { GEFEN_HOURLY_RATE } from '@/lib/attendance'
-import { isGefenUser, createGefenSession } from '@/lib/gefen-access'
+import { isGefenUser, isGefenPaid, createGefenSession, parseChildrenNames, GEFEN_LESSON_MINUTES } from '@/lib/gefen-access'
 import { isBenny } from '@/lib/salary-access'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ import { isBenny } from '@/lib/salary-access'
 // aria-pressed on toggles, text+icon (not colour alone) to convey state, and
 // high-contrast colours on the dark background.
 //
-// Three tabs for everyone, plus a fourth for the two people on GEFEN_USERS:
+// Three tabs for everyone, plus a fourth for the people on GEFEN_USERS:
 //
 //   אימונים        — today's sessions first (mine, then everyone else's,
 //                    because instructors cover for each other), then my usual
@@ -40,14 +40,13 @@ import { isBenny } from '@/lib/salary-access'
 //                    /api/instructor/report-hours — see WorkHoursSection.
 //   התלמידים שלי   — the riders of the groups I teach.
 //   המשכורת שלי    — this month's pay, mine only.
-//   ★ גפן          — Benny and Tal only (lib/gefen-access.ts). Logs a special
-//                    activity session per school/date, exactly like the
-//                    coordinator's "★ פעילות מיוחדת" but with no roster to
-//                    pick and a fixed ₪90/h rate (class_sessions.is_gefen)
-//                    instead of the instructor's own staff_pay.hourly_rate.
-//                    Benny's own entries record the same way but are never
-//                    priced — he has no staff_pay row, so they fall into the
-//                    payroll report's "ללא שכר" list like any unpaid session.
+//   ★ גפן          — GEFEN_PEOPLE only (lib/gefen-access.ts): Benny, Tal,
+//                    Ofir. Logs a special activity session per school/date:
+//                    school, 45-minute lesson hours at a fixed ₪90 each
+//                    (class_sessions.is_gefen) and — required, no save
+//                    without them — the names of the children present
+//                    (class_sessions.gefen_children). Benny's entries record
+//                    the same way but are never priced (gefenRateFor → 0).
 //
 // The last two, plus opening a register, are served by service-role routes that
 // resolve the instructor from the access token rather than from anything this
@@ -139,7 +138,8 @@ type GefenEntry = {
   id: string
   session_date: string
   branch: string | null   // school name
-  duration: number | null // hours
+  duration: number | null // 45-minute school lesson hours
+  gefen_children: string[] | null
   created_at: string | null
 }
 
@@ -522,16 +522,16 @@ const fmtClock = (iso: string) =>
   new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
 
 // ── "★ גפן" ──────────────────────────────────────────────────────────────────
-// Benny and Tal only (lib/gefen-access.ts). No roster to pick, unlike the
-// coordinator's "★ פעילות מיוחדת": a school class isn't in `riders`, so this
-// just logs the session itself — school, hours, and (from the row) the day and
-// time it was filed. `payable` decides whether this signed-in person's own
-// entries show a computed wage: true for Tal (₪90/h, fixed — see
-// GEFEN_HOURLY_RATE), false for Benny, who logs the same hours for the record
-// but draws no salary from the club he owns.
+// GEFEN_PEOPLE only (lib/gefen-access.ts). A school class isn't in `riders`,
+// so attendance is the children's names typed in (one per line) and stored on
+// the session itself. Saving is blocked until at least one name is filled in.
+// `payable` decides whether this signed-in person's own entries show a
+// computed wage: true for Tal and Ofir (₪90 per 45-minute lesson hour),
+// false for Benny, who logs the same for the record but draws no Gefen wage.
 function GefenSection({
   payable, entries, loading, error,
-  school, setSchool, hours, setHours, saving, formError, onSave,
+  school, setSchool, hours, setHours, date, setDate, kids, setKids,
+  saving, formError, onSave,
 }: {
   payable: boolean
   entries: GefenEntry[]
@@ -541,10 +541,19 @@ function GefenSection({
   setSchool: (v: string) => void
   hours: string
   setHours: (v: string) => void
+  date: string
+  setDate: (v: string) => void
+  kids: string
+  setKids: (v: string) => void
   saving: boolean
   formError: string
   onSave: () => void
 }) {
+  const names = parseChildrenNames(kids)
+  const units = parseInt(hours, 10)
+  const preview = Number.isInteger(units) && units > 0 ? units * GEFEN_HOURLY_RATE : 0
+  const canSave = !saving && school.trim() !== '' && preview > 0 && names.length > 0
+
   const monthTotal = payable
     ? entries.reduce((sum, e) => sum + (Number(e.duration) || 0) * GEFEN_HOURLY_RATE, 0)
     : 0
@@ -554,8 +563,8 @@ function GefenSection({
       <h1 style={{ fontSize: 24, fontWeight: 900, margin: '0 0 4px' }}>★ גפן</h1>
       <p style={{ color: C.muted, fontSize: 15, margin: '0 0 20px', lineHeight: 1.7 }}>
         {payable
-          ? `דיווח שעות בבתי ספר בפרויקט גפן — כל שעה ₪${GEFEN_HOURLY_RATE}, נוסף כשורה נפרדת "גפן" לדוח השכר.`
-          : 'דיווח שעות בבתי ספר בפרויקט גפן, לרישום בלבד — ללא תשלום.'}
+          ? `דיווח נוכחות ושעות בבתי ספר בפרויקט גפן — כל שעת לימוד (${GEFEN_LESSON_MINUTES} דק׳) ₪${GEFEN_HOURLY_RATE}. למשל שעה וחצי = 2 שעות לימוד = ₪${2 * GEFEN_HOURLY_RATE}.`
+          : 'דיווח נוכחות ושעות בבתי ספר בפרויקט גפן, לרישום ולדוח החודשי — ללא תשלום.'}
       </p>
 
       <div style={{ background: C.surface, border: `1px solid ${C.purple}`, borderRadius: 20, padding: '20px 18px', marginBottom: 20 }}>
@@ -570,16 +579,51 @@ function GefenSection({
           style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
         />
 
+        <label htmlFor="gefen-date" style={{ display: 'block', color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
+          תאריך
+        </label>
+        <input
+          id="gefen-date"
+          type="date"
+          value={date}
+          max={localToday()}
+          onChange={e => setDate(e.target.value)}
+          style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
+        />
+
         <label htmlFor="gefen-hours" style={{ display: 'block', color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
-          שעות עבודה
+          שעות לימוד ({GEFEN_LESSON_MINUTES} דק׳ כל אחת)
         </label>
         <input
           id="gefen-hours"
           value={hours}
           onChange={e => setHours(e.target.value)}
-          type="number" inputMode="decimal" step="0.5" min="0.5" max="12" placeholder="0"
+          type="number" inputMode="numeric" step="1" min="1" max="12" placeholder="0"
+          aria-describedby="gefen-hours-hint"
           style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18 }}
         />
+        <p id="gefen-hours-hint" style={{ color: C.muted, fontSize: 14, margin: '6px 0 14px' }}>
+          {preview > 0
+            ? `${units} × ${GEFEN_LESSON_MINUTES} דק׳ = ${units * GEFEN_LESSON_MINUTES} דק׳${payable ? ` · ${units} × ₪${GEFEN_HOURLY_RATE} = ${fmtMoney(preview)}` : ''}`
+            : `שעה וחצי = 2 שעות לימוד`}
+        </p>
+
+        <label htmlFor="gefen-children" style={{ display: 'block', color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
+          שמות הילדים שהשתתפו * <span style={{ fontWeight: 400 }}>(שם בכל שורה)</span>
+        </label>
+        <textarea
+          id="gefen-children"
+          value={kids}
+          onChange={e => setKids(e.target.value)}
+          rows={6}
+          required
+          aria-required="true"
+          placeholder={'ישראל ישראלי\nנועה כהן\n...'}
+          style={{ width: '100%', boxSizing: 'border-box', background: C.surface2, border: `1px solid ${names.length ? C.border : C.unpaid}`, color: C.text, borderRadius: 14, padding: '12px 16px', fontFamily: FONT, fontSize: 17, lineHeight: 1.6, resize: 'vertical' }}
+        />
+        <p style={{ color: names.length ? C.present : C.unpaid, fontSize: 14, margin: '6px 0 0', fontWeight: 700 }}>
+          {names.length ? `✓ ${names.length} ילדים ברשימה` : '⚠ חובה למלא שמות ילדים — בלי שמות אי אפשר לשמור'}
+        </p>
 
         {formError && (
           <p role="alert" style={{ color: C.absent, fontSize: 15, margin: '12px 0 0' }}>{formError}</p>
@@ -587,8 +631,8 @@ function GefenSection({
 
         <button
           onClick={onSave}
-          disabled={saving}
-          style={{ width: '100%', marginTop: 16, minHeight: 56, background: saving ? C.surface2 : `linear-gradient(90deg, ${C.purple}, ${C.pink})`, color: saving ? C.muted : '#fff', border: 'none', borderRadius: 16, fontFamily: FONT, fontWeight: 900, fontSize: 18, cursor: saving ? 'default' : 'pointer' }}
+          disabled={!canSave}
+          style={{ width: '100%', marginTop: 16, minHeight: 56, background: !canSave ? C.surface2 : `linear-gradient(90deg, ${C.purple}, ${C.pink})`, color: !canSave ? C.muted : '#fff', border: 'none', borderRadius: 16, fontFamily: FONT, fontWeight: 900, fontSize: 18, cursor: !canSave ? 'default' : 'pointer' }}
         >
           {saving ? 'שומר...' : '💾 שמירת דיווח'}
         </button>
@@ -612,7 +656,10 @@ function GefenSection({
                 {fmtDay(e.session_date)}{e.created_at ? ` · ${fmtClock(e.created_at)}` : ''}
               </span>
               <span style={{ flex: 1, minWidth: 130, fontSize: 15.5, fontWeight: 700, color: C.text }}>{e.branch ?? '—'}</span>
-              <span style={{ fontSize: 14, color: C.muted }}>{e.duration ?? 0} ש׳</span>
+              <span style={{ fontSize: 14, color: C.muted }}>{e.duration ?? 0} ש׳ לימוד · {e.gefen_children?.length ?? 0} ילדים</span>
+              {e.gefen_children && e.gefen_children.length > 0 && (
+                <span style={{ flexBasis: '100%', fontSize: 13, color: C.muted, lineHeight: 1.6 }}>{e.gefen_children.join(' · ')}</span>
+              )}
               {payable && (
                 <span style={{ fontSize: 17, fontWeight: 900, color: C.present }}>
                   {fmtMoney((Number(e.duration) || 0) * GEFEN_HOURLY_RATE)}
@@ -1014,6 +1061,8 @@ export default function InstructorPage() {
   const [gefenError,   setGefenError]   = useState('')
   const [gefenSchool,  setGefenSchool]  = useState('')
   const [gefenHours,   setGefenHours]   = useState('')
+  const [gefenDate,    setGefenDate]    = useState(() => localToday())
+  const [gefenChildren, setGefenChildren] = useState('')
   const [gefenSaving,  setGefenSaving]  = useState(false)
   const [gefenFormError, setGefenFormError] = useState('')
 
@@ -1393,7 +1442,7 @@ export default function InstructorPage() {
       const { first, last } = monthBounds(currentMonth())
       const { data, error: err } = await supabase
         .from('class_sessions')
-        .select('id, session_date, branch, duration, created_at')
+        .select('id, session_date, branch, duration, gefen_children, created_at')
         .eq('instructor_id', account.id)
         .eq('is_gefen', true)
         .gte('session_date', first)
@@ -1412,9 +1461,12 @@ export default function InstructorPage() {
   async function saveGefen() {
     if (!account) return
     const school = gefenSchool.trim()
-    const hrs = parseFloat(gefenHours)
+    const hrs = Number(gefenHours)
+    const children = parseChildrenNames(gefenChildren)
     if (!school) { setGefenFormError('צריך למלא בית ספר'); return }
-    if (!Number.isFinite(hrs) || hrs <= 0 || hrs > 12) { setGefenFormError('מספר שעות לא תקין'); return }
+    if (!Number.isInteger(hrs) || hrs < 1 || hrs > 12) { setGefenFormError('מספר שעות לימוד לא תקין (מספר שלם)'); return }
+    if (children.length === 0) { setGefenFormError('חובה למלא את שמות הילדים שהשתתפו'); return }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(gefenDate) || gefenDate > localToday()) { setGefenFormError('תאריך לא תקין'); return }
 
     setGefenFormError('')
     setGefenSaving(true)
@@ -1422,12 +1474,19 @@ export default function InstructorPage() {
       // Shared with the coordinator screen's "★ גפן" button (lib/gefen-access.ts)
       // so the two entry points can't drift apart on the session's shape.
       const { data, error } = await createGefenSession({
-        instructorId: account.id, school, hours: hrs, date: localToday(),
+        instructorId: account.id, school, hours: hrs, children, date: gefenDate,
       })
       if (error) { setGefenFormError('השמירה נכשלה: ' + error); return }
-      setGefenEntries(p => [data as GefenEntry, ...(p ?? [])])
-      setGefenSchool('')
+      // Only list it here if it falls in this month — the list is this month's.
+      const { first, last } = monthBounds(currentMonth())
+      const row = data as GefenEntry
+      if (row.session_date >= first && row.session_date <= last) {
+        setGefenEntries(p => [row, ...(p ?? [])].sort((a, b) => b.session_date.localeCompare(a.session_date)))
+      }
+      // School is usually the same next time; hours, names and date reset.
       setGefenHours('')
+      setGefenChildren('')
+      setGefenDate(localToday())
     } catch (e) {
       setGefenFormError('השמירה נכשלה: ' + (e as Error).message)
     } finally {
@@ -1553,12 +1612,14 @@ export default function InstructorPage() {
 
         {tab === 'gefen' && (
           <GefenSection
-            payable={!isBenny(account.email)}
+            payable={!isBenny(account.email) && isGefenPaid(account.name)}
             entries={gefenEntries ?? []}
             loading={gefenLoading}
             error={gefenError}
             school={gefenSchool} setSchool={setGefenSchool}
             hours={gefenHours} setHours={setGefenHours}
+            date={gefenDate} setDate={setGefenDate}
+            kids={gefenChildren} setKids={setGefenChildren}
             saving={gefenSaving}
             formError={gefenFormError}
             onSave={saveGefen}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_HOURLY_RATE, DEFAULT_RATE_PER_LESSON, GEFEN_HOURLY_RATE } from '@/lib/attendance'
+import { gefenRateFor } from '@/lib/gefen-access'
 import {
   computeTravel, travelConfigOf, travelDetail, TRAVEL_LABEL, type TravelType,
 } from '@/lib/travel'
@@ -165,7 +166,7 @@ export default function SalariesClient() {
         const lessonPay   = lessonPayFor(p, presents)
         // גפן is folded in at its own fixed rate (GEFEN_HOURLY_RATE), never
         // hourlyRate — see the label built below for the two-rate breakdown.
-        const specialPay  = hours * hourlyRate + gHours * GEFEN_HOURLY_RATE
+        const specialPay  = hours * hourlyRate + gHours * gefenRateFor(i.name)
 
         const cfg       = travelConfigOf(p)
         const override  = overrideOf.get(i.id) ?? null
@@ -298,7 +299,7 @@ export default function SalariesClient() {
                         {r.specialCount > 0
                           ? ` · ${r.specialCount} · ${[
                               r.specialHours > 0 ? `${r.specialHours} ש׳ × ${ils(r.hourlyRate)}` : '',
-                              r.gefenHours > 0 ? `גפן ${r.gefenHours} ש׳ × ${ils(GEFEN_HOURLY_RATE)}` : '',
+                              r.gefenHours > 0 ? (gefenRateFor(r.name) > 0 ? `גפן ${r.gefenHours} ש׳ לימוד × ${ils(GEFEN_HOURLY_RATE)}` : `גפן ${r.gefenHours} ש׳ לימוד (ללא תשלום)`) : '',
                             ].filter(Boolean).join(' + ')}`
                           : ' · אין'}
                       </span>

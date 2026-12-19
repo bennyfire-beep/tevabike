@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { GEFEN_HOURLY_RATE } from './attendance'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Who may log hours for the "גפן" special activity, and how a session for it
+// Who may log hours and attendance for the "גפן" special activity, and how a session for it
 // gets created. Two entry points share this: the "★ גפן" tab on the instructor
 // screen (app/admin/instructor/page.tsx) and the "★ גפן" button next to
 // "★ פעילות מיוחדת" on the coordinator attendance screen
@@ -13,6 +14,13 @@ import { supabase } from './supabase'
 // all. Benny is on both lists for different reasons — here because he logs his
 // own (unpaid) Gefen hours, there because he is a salary admin.
 //
+// Billing unit: one גפן "hour" is a 45-minute school lesson hour, ₪90 each —
+// 2 lesson hours (1.5 clock hours) = ₪180, 5 lesson hours = ₪450. `duration`
+// on a גפן session holds that count of lesson hours.
+//
+// Attendance: every report must list the children present by name
+// (class_sessions.gefen_children); a report without names is refused.
+//
 // UI-only gating, same as the rest of this app's per-person screens (e.g.
 // isBenny) — the real payroll enforcement is that only a salary admin can ever
 // read staff_pay or the pay reports. A stray insert from someone not on this
@@ -21,9 +29,12 @@ import { supabase } from './supabase'
 // is_gefen unset from a screen these two are the only ones shown.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// `paid: false` = logs attendance and hours for the record and the monthly
+// report, but is never priced (Benny — the club's owner draws no Gefen wage).
 export const GEFEN_PEOPLE = [
-  { email: 'bennyfire@gmail.com', name: 'בני להט' },
-  { email: 'talmatoki@gmail.com', name: 'טל ברקן' },
+  { email: 'bennyfire@gmail.com', name: 'בני להט',   paid: false },
+  { email: 'talmatoki@gmail.com', name: 'טל ברקן',   paid: true  },
+  { email: 'ofiros396@gmail.com', name: 'אופיר כהן', paid: true  },
 ] as const
 
 export const GEFEN_USERS = GEFEN_PEOPLE.map(p => p.email)
@@ -34,6 +45,41 @@ export const GEFEN_USERS = GEFEN_PEOPLE.map(p => p.email)
 // (the button itself is already gated by isGefenUser); just which two names
 // the picker offers.
 export const GEFEN_INSTRUCTOR_NAMES = GEFEN_PEOPLE.map(p => p.name)
+
+const UNPAID_GEFEN_NAMES: readonly string[] =
+  GEFEN_PEOPLE.filter(p => !p.paid).map(p => p.name)
+
+/** Is this instructor (by admin_roles.name) paid for their גפן hours? */
+export function isGefenPaid(name: string | null | undefined): boolean {
+  return !UNPAID_GEFEN_NAMES.includes((name ?? '').trim())
+}
+
+/**
+ * Rate per גפן lesson-hour for this instructor: GEFEN_HOURLY_RATE (₪90 per
+ * 45-minute school hour), or 0 for someone on GEFEN_PEOPLE with paid: false.
+ * Every pay report prices גפן through this, never through the constant
+ * directly, so Benny's entries never turn into a wage anywhere.
+ */
+export function gefenRateFor(name: string | null | undefined): number {
+  return isGefenPaid(name) ? GEFEN_HOURLY_RATE : 0
+}
+
+/** Minutes in one גפן "hour" — a school lesson hour, priced as one unit. */
+export const GEFEN_LESSON_MINUTES = 45
+
+/**
+ * Split free text (one name per line, or comma-separated) into a clean list of
+ * children's names: trimmed, empties dropped, duplicates removed.
+ */
+export function parseChildrenNames(text: string): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const raw of text.split(/[\n,،;]+/)) {
+    const n = raw.replace(/\s+/g, ' ').trim()
+    if (n && !seen.has(n)) { seen.add(n); out.push(n) }
+  }
+  return out
+}
 
 export function isGefenUser(email: string | null | undefined): boolean {
   if (!email) return false
@@ -48,7 +94,11 @@ export interface CreateGefenSessionInput {
   /** School name — stored in `branch`, same free-text field a regular
    *  session's location lives in. */
   school: string
+  /** Number of 45-minute school lesson hours (whole numbers), each priced at
+   *  GEFEN_HOURLY_RATE — e.g. 2 lesson hours (= 1.5 clock hours) = ₪180. */
   hours: number
+  /** Names of the children who were present. Required — at least one. */
+  children: string[]
   /** yyyy-mm-dd, local — the day the activity happened. */
   date: string
 }
@@ -58,6 +108,7 @@ export interface GefenSessionRow {
   session_date: string
   branch: string | null
   duration: number | null
+  gefen_children: string[] | null
   created_at: string | null
 }
 
@@ -68,9 +119,18 @@ export interface GefenSessionRow {
  * instead of the credited instructor's own staff_pay.hourly_rate.
  */
 export async function createGefenSession(
-  { instructorId, school, hours, date }: CreateGefenSessionInput,
+  { instructorId, school, hours, children, date }: CreateGefenSessionInput,
   client: SupabaseClient = supabase,
 ): Promise<{ data: GefenSessionRow | null; error: string | null }> {
+  // No save without attendance — enforced here, the single path both screens
+  // use, rather than by a DB constraint (older rows predate the names).
+  const names = children.map(n => n.trim()).filter(Boolean)
+  if (names.length === 0) return { data: null, error: 'חובה למלא את שמות הילדים שהשתתפו' }
+  if (!school.trim()) return { data: null, error: 'חובה למלא שם בית ספר' }
+  if (!Number.isInteger(hours) || hours < 1 || hours > 12) {
+    return { data: null, error: 'מספר שעות לימוד לא תקין (מספר שלם, 1–12)' }
+  }
+
   const { data, error } = await client
     .from('class_sessions')
     .insert({
@@ -78,14 +138,16 @@ export async function createGefenSession(
       is_gefen: true,
       activity_name: 'גפן',
       class_name: 'גפן',   // keep class_name populated for pages that read it
-      branch: school,
+      branch: school.trim(),
       session_date: date,
       duration: hours,
+      gefen_children: names,
+      present_count: names.length,
       instructor_id: instructorId,
       instructor_ids: [instructorId],
       status: 'open',
     })
-    .select('id, session_date, branch, duration, created_at')
+    .select('id, session_date, branch, duration, gefen_children, created_at')
     .single()
 
   return { data: data as GefenSessionRow | null, error: error?.message ?? null }

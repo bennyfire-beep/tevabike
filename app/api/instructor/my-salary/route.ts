@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveCaller, currentMonth, monthBounds } from '@/lib/instructor-identity'
-import { DEFAULT_HOURLY_RATE, GEFEN_HOURLY_RATE } from '@/lib/attendance'
+import { DEFAULT_HOURLY_RATE } from '@/lib/attendance'
+import { gefenRateFor } from '@/lib/gefen-access'
 import { computeTravel, travelDetail } from '@/lib/travel'
 import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride } from '@/lib/lesson-pay'
 
@@ -155,9 +156,10 @@ export async function GET(req: NextRequest) {
       // "גפן" is priced at a fixed rate, unrelated to this instructor's own
       // hourly_rate — the same person can also teach ordinary special
       // activities (camps) at a different rate.
-      const rate  = s.is_gefen ? GEFEN_HOURLY_RATE : hourly
+      // ₪90 per 45-minute lesson hour; 0 for Benny (GEFEN_PEOPLE paid: false).
+      const rate  = s.is_gefen ? gefenRateFor(name) : hourly
       const label = s.is_gefen
-        ? `גפן · ${s.branch ?? '—'} · ${hours} ש׳ × ₪${rate}`
+        ? `גפן · ${s.branch ?? '—'} · ${hours} ש׳ לימוד × ₪${rate}`
         : `${s.activity_name ?? s.class_name ?? 'פעילות מיוחדת'} · ${hours} ש׳ × ₪${rate}`
       items.push({
         key: 'sp-' + s.id,
