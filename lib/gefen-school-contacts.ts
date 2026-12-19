@@ -10,5 +10,6 @@ export const GEFEN_SCHOOL_CONTACTS: Record<string, { email: string; label: strin
   'אסיף משגב': [
     { email: '1002846000@hityash.org.il', label: 'שחר — רכז שכבה ז' },
     { email: '1002466283@hityash.org.il', label: 'רעות — רכזת שכבה ח' },
+    { email: '1002234262@hityash.org.il', label: 'אילת — רכזת שכבה ט' },
   ],
 }
