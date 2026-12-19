@@ -10,7 +10,7 @@ export const SCHOOLS_MAX_GROUP = 15
 
 /** Hero image. Drop the file at public/schools-banner.png; until it exists the
  *  page shows a placeholder (checked at build time in app/schools/page.tsx). */
-export const SCHOOLS_BANNER = '/schools-banner.png'
+export const SCHOOLS_BANNER = '/schools-banner.jpg'
 
 /** Same number as the site's floating WhatsApp button (app/page.tsx). */
 export const SCHOOLS_WHATSAPP_URL =
