@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { BIKES, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_DATES, TRIP_TITLE, roomText, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
+import { BIKES, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_DATES, TRIP_TITLE, VAN_SEATS, roomText, transportText, type Bike, type DoubleWith, type Room, type Transport } from '@/lib/darom-2027'
+import { vanPosition } from '@/lib/darom-2027-server'
 import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 
 // ============================================================
@@ -40,14 +41,14 @@ const esc = (s: unknown) =>
 
 type Paid = {
   first_name: string; last_name: string; email: string; phone: string; bike: Bike; room: Room
-  double_with: DoubleWith | null; roommate: string | null; food: string[]; allergies: string; medical_notes: string
+  transport: Transport | null; pickup: string | null; double_with: DoubleWith | null; roommate: string | null; food: string[]; allergies: string; medical_notes: string
   photo_consent: boolean; amount: number; is_test: boolean; document_number: string | null; document_url: string | null
   whatsapp_consent: boolean
 }
 
 type Confirmation = 'sent' | 'no-document' | 'failed'
 
-async function notifyBenny(r: Paid, confirmation: Confirmation) {
+async function notifyBenny(r: Paid, confirmation: Confirmation, vanText: string) {
   const key = process.env.RESEND_API_KEY
   if (!key) return
   const rows: [string, string][] = [
@@ -55,6 +56,7 @@ async function notifyBenny(r: Paid, confirmation: Confirmation) {
     ['טלפון', r.phone],
     ['מייל', r.email],
     ['אופניים', BIKES[r.bike] ?? '—'],
+    ['הסעה', vanText],
     ['חדר', `${roomText(r.room, r.double_with, r.roommate)} · ${r.amount} ₪`],
     ['אוכל', r.food.join(', ')],
     ['אלרגיות', r.allergies],
@@ -105,7 +107,7 @@ export async function POST(req: NextRequest) {
   const db = admin()
   const { data: reg, error: readErr } = await db
     .from(TABLE)
-    .select('id, status, amount, first_name, last_name, email, phone, bike, room, double_with, roommate, food, allergies, medical_notes, photo_consent, is_test, whatsapp_consent')
+    .select('id, status, amount, first_name, last_name, email, phone, bike, transport, pickup, room, double_with, roommate, food, allergies, medical_notes, photo_consent, is_test, whatsapp_consent')
     .eq('id', id)
     .maybeSingle()
 
@@ -162,6 +164,19 @@ export async function POST(req: NextRequest) {
   if (updated && updated.length > 0) {
     const r = { ...(reg as unknown as Paid), document_number, document_url }
 
+    // Van seats go by payment time; past VAN_SEATS the rider is on a waiting list.
+    let vanText = transportText(r.transport, r.pickup)
+    let vanRider = vanText
+    if (r.transport === 'van' && !r.is_test) {
+      const pos = await vanPosition(id)
+      if (pos && pos > VAN_SEATS) {
+        vanText = `${vanText} · ההסעה מלאה (מקום ${pos}), רשימת המתנה: לתאם עם הרוכב`
+        vanRider = 'ההסעה התמלאה לפני התשלום שלך. ניצור איתך קשר כדי לתאם הגעה'
+      } else if (pos) {
+        vanText = `${vanText} · מקום ${pos} מתוך ${VAN_SEATS}`
+      }
+    }
+
     // Group link only after a verified payment AND an issued invoice.
     let confirmation: Confirmation = 'no-document'
     if (document_number) {
@@ -178,6 +193,7 @@ export async function POST(req: NextRequest) {
             summary: [
               ['חדר', roomText(r.room, r.double_with, r.roommate)],
               ['אופניים', BIKES[r.bike] ?? '—'],
+              ['הסעה', vanRider],
               ['יציאה', 'משגב, רביעי 27.1 בשעה 06:00'],
             ],
             isTest: r.is_test,
@@ -186,7 +202,7 @@ export async function POST(req: NextRequest) {
       confirmation = ok ? 'sent' : 'failed'
       if (ok) await db.from(TABLE).update({ confirmation_sent_at: new Date().toISOString() }).eq('id', id)
     }
-    await notifyBenny(r, confirmation)
+    await notifyBenny(r, confirmation, vanText)
   }
 
   return new NextResponse('ok')

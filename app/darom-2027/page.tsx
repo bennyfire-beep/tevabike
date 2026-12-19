@@ -11,7 +11,8 @@
 
 import type { Metadata } from 'next'
 import RegisterForm, { type RoomPrices } from './RegisterForm'
-import { EVENT_SLUG, MIN_RIDERS, REGISTRATION_OPEN, ROOMS, TEST_LINK_ENABLED, TEST_PRICE, TRIP_TITLE, type Room } from '@/lib/darom-2027'
+import { vanSeatsTaken } from '@/lib/darom-2027-server'
+import { EVENT_SLUG, MIN_RIDERS, VAN_SEATS, REGISTRATION_OPEN, ROOMS, TEST_LINK_ENABLED, TEST_PRICE, TRIP_TITLE, type Room } from '@/lib/darom-2027'
 import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events'
 
 export const dynamic = 'force-dynamic'
@@ -144,6 +145,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
   const testPayment = TEST_LINK_ENABLED && await isValidTestCode(EVENT_SLUG, test)
   const prices = roomPrices(await getPaidEvent(EVENT_SLUG))
   const open = configured && !!prices && (REGISTRATION_OPEN || testPayment)
+  const vanSeatsLeft = Math.max(0, VAN_SEATS - (await vanSeatsTaken()))
   const priceOf = (k: Room) => (prices ? shekel(prices[k]) : '—')
 
   return (
@@ -277,6 +279,15 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
               ))}
             </ul>
           </Card>
+
+          <Card title="🚐 הסעה" className="lg:col-span-5">
+            <p className="leading-relaxed" style={{ color: C.muted }}>
+              ההסעה שלנו יוצאת ממשגב ברביעי 27.1 בשעה 06:00, הלוך וחזור. אפשר להצטרף גם בכביש 6 או בנקודה בדרך.
+              יש {VAN_SEATS} מקומות בהסעה, לפי סדר התשלום: כל הקודם זוכה.{' '}
+              <strong style={{ color: C.yellow }}>{vanSeatsLeft > 0 ? `נשארו ${vanSeatsLeft} מקומות.` : 'ההסעה מלאה, אפשר להגיע עצמאית.'}</strong>{' '}
+              בטופס בוחרים אם מצטרפים להסעה או מגיעים עצמאית.
+            </p>
+          </Card>
         </div>
       </section>
 
@@ -294,7 +305,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
             </p>
           )}
           {open && prices ? (
-            <RegisterForm testCode={testPayment ? test : undefined} prices={prices} />
+            <RegisterForm testCode={testPayment ? test : undefined} prices={prices} vanSeatsLeft={vanSeatsLeft} />
           ) : (
             <div className="rounded-2xl border-2 p-8 text-center" style={{ borderColor: C.pink, background: `${C.pink}14` }}>
               <p className="text-3xl font-black mb-3">ההרשמה נפתחת בקרוב</p>
