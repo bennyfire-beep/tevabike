@@ -23,15 +23,15 @@ export const metadata: Metadata = {
   },
 }
 
-// Purple and white, with the site's brand pink as a small accent.
+// Colours taken from the Gefen 28999 flyer: magenta, near-black green and white.
 const C = {
-  purple: '#6B21A8',      // purple-800 — AA with white text, AA as text on white
-  purpleDeep: '#3B0F66',
-  lavender: '#F5F0FB',
-  line: '#E6DAF3',
-  ink: '#1F1033',
-  body: '#3F3354',
-  pink: '#D4288A',
+  purple: '#C2187F',      // flyer magenta, darkened for AA with white text and as text on white
+  purpleDeep: '#031813',  // flyer dark band
+  lavender: '#FDF2F8',
+  line: '#F6D3E6',
+  ink: '#0B1F1A',
+  body: '#33413D',
+  pink: '#CD2690',
 }
 
 // Checked at build time: until public/schools-banner.png is uploaded the hero
@@ -51,6 +51,13 @@ const STEPS = [
   { letter: 'א', title: 'תרגילי בסיס', text: 'שיווי משקל, קואורדינציה והיכרות עם האופניים' },
   { letter: 'ב', title: 'רכיבה מודרכת', text: 'תרגול מיומנויות והתמודדות עם מכשולים' },
   { letter: 'ג', title: 'פעילות קבוצתית', text: 'שיתוף פעולה, הובלה ושיח חברתי' },
+]
+
+const HOW_IT_WORKS = [
+  { icon: '🚵', title: 'מגיעים לבית הספר', text: 'אנחנו מגיעים אליכם עם אופניים, קסדות וצוות מדריכים, ומתחילים את השיעורים.' },
+  { icon: '🗺️', title: 'מיפוי רוכבים', text: 'יש ילדים שעוד לא יודעים לרכוב? אנחנו עושים מיפוי ויודעים בדיוק מאיפה כל ילד מתחיל.' },
+  { icon: '🎯', title: 'לימוד רכיבה פרטני', text: 'אפשר להקדיש כמה שעות וללמד את הילדים האלה לרכוב באופן פרטני.' },
+  { icon: '🔧', title: 'כל מה שקשור לאופניים', text: 'אנחנו יודעים לבנות כל פרויקט שקשור לאופניים, בהתאמה לבית הספר שלכם.' },
 ]
 
 const DETAILS = [
@@ -80,7 +87,7 @@ export default function SchoolsPage() {
   return (
     <main dir="rtl" style={{ background: '#fff', color: C.ink }}>
       {/* ═══════════════ Hero ═══════════════ */}
-      <section style={{ background: `linear-gradient(160deg, ${C.purpleDeep} 0%, ${C.purple} 70%)`, color: '#fff' }}>
+      <section style={{ background: `linear-gradient(170deg, ${C.purpleDeep} 0%, #0B2A22 100%)`, color: '#fff' }}>
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-12 md:grid-cols-2 md:py-20">
           <div>
             <span
@@ -90,8 +97,11 @@ export default function SchoolsPage() {
               {`תוכנית גפ"ן מספר ${SCHOOLS_GEFEN_PROGRAM}`}
             </span>
             <h1 className="mb-4 text-4xl font-black leading-tight md:text-6xl">אנחנו מגיעים עד אליכם</h1>
-            <p className="mb-8 max-w-xl text-lg leading-relaxed md:text-xl" style={{ color: '#EDE4F7' }}>
+            <p className="mb-8 max-w-xl text-lg leading-relaxed md:text-xl" style={{ color: '#F3ECEF' }}>
               רכיבת אופני שטח בבית הספר. חוויה שנשארת עם הילדים הרבה אחרי השיעור.
+            </p>
+            <p className="mb-8 -mt-4 max-w-xl text-lg font-extrabold md:text-xl" style={{ color: C.pink }}>
+              אנחנו נמצאים כבר ב-10 בתי ספר, רוצים שנגיע גם אליכם?
             </p>
             <div className="flex flex-wrap gap-3">
               <a
@@ -116,7 +126,7 @@ export default function SchoolsPage() {
               role="img"
               aria-label="מקום לתמונה של התוכנית"
               className="flex w-full flex-col items-center justify-center rounded-3xl text-center"
-              style={{ aspectRatio: '4 / 3', border: '2px dashed rgba(255,255,255,.45)', background: 'rgba(255,255,255,.08)', color: '#EDE4F7' }}
+              style={{ aspectRatio: '4 / 3', border: '2px dashed rgba(255,255,255,.45)', background: 'rgba(255,255,255,.08)', color: '#F3ECEF' }}
             >
               <span aria-hidden="true" style={{ fontSize: 64 }}>🚵‍♀️</span>
               <span className="mt-2 text-base font-bold">כאן תופיע תמונה</span>
@@ -188,8 +198,39 @@ export default function SchoolsPage() {
         </div>
       </section>
 
+      {/* ═══════════════ איך זה עובד ═══════════════ */}
+      <section className="px-5 py-12 md:py-16" style={{ background: C.lavender }} aria-labelledby="how-title">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="how-title" className="mb-8 text-center text-3xl font-black md:text-4xl" style={{ color: C.purple }}>
+            איך זה עובד
+          </h2>
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {HOW_IT_WORKS.map((h, i) => (
+              <li key={h.title} className="rounded-2xl bg-white p-6" style={{ border: `1px solid ${C.line}` }}>
+                <div className="mb-3 flex items-center gap-3">
+                  <span aria-hidden="true" className="text-3xl">{h.icon}</span>
+                  <span className="text-sm font-black" style={{ color: C.purple }}>{`שלב ${i + 1}`}</span>
+                </div>
+                <h3 className="mb-2 text-xl font-extrabold" style={{ color: C.ink }}>{h.title}</h3>
+                <p className="text-base leading-relaxed" style={{ color: C.body }}>{h.text}</p>
+              </li>
+            ))}
+          </ol>
+          <div
+            className="mx-auto mt-8 max-w-3xl rounded-2xl p-6 text-center"
+            style={{ background: C.purpleDeep, color: '#fff' }}
+          >
+            <p className="mb-2 text-xl font-black md:text-2xl">כל מה שאנחנו צריכים זה את ההסכמה שלכם.</p>
+            <p className="text-base leading-relaxed md:text-lg" style={{ color: '#F3ECEF' }}>
+              <span aria-hidden="true">🛡️ </span>
+              הפעילות כפופה למשרד החינוך ולהנחיות חוזר המנכ״ל.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* ═══════════════ פרטי הפעילות ═══════════════ */}
-      <section className="px-5 py-12 md:py-16" style={{ background: C.lavender }} aria-labelledby="details-title">
+      <section className="px-5 py-12 md:py-16" aria-labelledby="details-title">
         <div className="mx-auto max-w-5xl">
           <h2 id="details-title" className="mb-8 text-center text-3xl font-black md:text-4xl" style={{ color: C.purple }}>
             פרטי הפעילות
@@ -212,7 +253,7 @@ export default function SchoolsPage() {
       <section
         id="contact"
         className="px-5 py-14 md:py-20"
-        style={{ background: `linear-gradient(160deg, ${C.purple} 0%, ${C.purpleDeep} 100%)`, color: '#fff', scrollMarginTop: 72 }}
+        style={{ background: `linear-gradient(170deg, #0B2A22 0%, ${C.purpleDeep} 100%)`, color: '#fff', scrollMarginTop: 72 }}
         aria-labelledby="cta-title"
       >
         <div className="mx-auto max-w-2xl">
@@ -220,7 +261,7 @@ export default function SchoolsPage() {
           <div className="mb-8 flex justify-center">
             <WhatsAppButton />
           </div>
-          <p className="mb-4 text-center text-base" style={{ color: '#EDE4F7' }}>או השאירו פרטים ונחזור אליכם:</p>
+          <p className="mb-4 text-center text-base" style={{ color: '#F3ECEF' }}>או השאירו פרטים ונחזור אליכם:</p>
           <SchoolLeadForm />
         </div>
       </section>

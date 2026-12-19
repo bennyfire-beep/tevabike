@@ -5,8 +5,8 @@ import { SCHOOLS_ROLE_SUGGESTIONS } from '@/lib/schools'
 // Short enquiry form for /schools: name, school, role, phone, message.
 // Posts to /api/school-leads (service role → school_leads).
 
-const PURPLE = '#6B21A8'   // purple-800, AA on white for text and on it for white text
-const INK = '#1F1033'
+const PURPLE = '#C2187F'   // flyer magenta, AA on white for text and on it for white text
+const INK = '#0B1F1A'
 
 export default function SchoolLeadForm() {
   const [fullName, setFullName] = useState('')
@@ -52,14 +52,14 @@ export default function SchoolLeadForm() {
       <div role="status" style={{ background: '#fff', borderRadius: 20, padding: '36px 24px', textAlign: 'center', color: INK }}>
         <div aria-hidden="true" style={{ fontSize: 44, marginBottom: 8 }}>🚵</div>
         <p style={{ fontSize: 20, fontWeight: 800, margin: '0 0 6px' }}>תודה, קיבלנו!</p>
-        <p style={{ fontSize: 16, margin: 0, color: '#4B3B63' }}>נחזור אליכם בהקדם.</p>
+        <p style={{ fontSize: 16, margin: 0, color: '#33413D' }}>נחזור אליכם בהקדם.</p>
       </div>
     )
   }
 
   const field: React.CSSProperties = {
     width: '100%', boxSizing: 'border-box', minHeight: 50,
-    border: '1.5px solid #D8CBEA', borderRadius: 12, padding: '10px 14px',
+    border: '1.5px solid #F0C6DC', borderRadius: 12, padding: '10px 14px',
     fontFamily: 'inherit', fontSize: 16, color: INK, background: '#fff',
   }
   const label: React.CSSProperties = { display: 'block', fontSize: 15, fontWeight: 700, color: INK, marginBottom: 6 }
@@ -104,7 +104,7 @@ export default function SchoolLeadForm() {
       <button
         type="submit"
         disabled={sending}
-        style={{ marginTop: 18, width: '100%', minHeight: 54, border: 'none', borderRadius: 14, background: sending ? '#A78BCA' : PURPLE, color: '#fff', fontFamily: 'inherit', fontWeight: 800, fontSize: 18, cursor: sending ? 'default' : 'pointer' }}
+        style={{ marginTop: 18, width: '100%', minHeight: 54, border: 'none', borderRadius: 14, background: sending ? '#E59BC4' : PURPLE, color: '#fff', fontFamily: 'inherit', fontWeight: 800, fontSize: 18, cursor: sending ? 'default' : 'pointer' }}
       >
         {sending ? 'שולח...' : 'שליחה'}
       </button>
