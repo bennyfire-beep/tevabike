@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { DEFAULT_HOURLY_RATE, DEFAULT_RATE_PER_LESSON, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { computeTravel, TRAVEL_LABEL, travelConfigOf } from '@/lib/travel'
 import { lessonPayFor, lessonEntryFor, coTaughtPresent, type LessonEntry } from '@/lib/lesson-pay'
+import { gefenRateFor } from '@/lib/gefen-access'
 
 // ─── Vercel Cron: runs at 08:00 on the 1st of every month ────────────────────
 // Add to vercel.json:  { "crons": [{ "path": "/api/salary/report", "schedule": "0 6 1 * *" }] }
@@ -44,7 +45,7 @@ function buildHtml(report: ReportRow[], ym: string, totalHours: number, totalSal
       <td style="padding:8px 12px;border-bottom:1px solid #ddd">${r.name}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.lessons} × ₪${r.ratePerLesson}<br><b>₪${r.lessonPay.toLocaleString()}</b></td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.totalHours > 0 ? `${r.totalHours}ש' × ₪${r.hourlyRate}<br><b>₪${r.specialPay.toLocaleString()}</b>` : '—'}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.gefenHours > 0 ? `${r.gefenHours}ש' × ₪${GEFEN_HOURLY_RATE}<br><b>₪${r.gefenPay.toLocaleString()}</b>` : '—'}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.gefenHours > 0 ? (r.gefenPay > 0 ? `${r.gefenHours} × 45 דק' × ₪${GEFEN_HOURLY_RATE}<br><b>₪${r.gefenPay.toLocaleString()}</b>` : `${r.gefenHours} × 45 דק'<br>ללא תשלום`) : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.travelPay > 0 ? `₪${r.travelPay.toLocaleString()}<br><span style="font-size:11px;color:#6b7a72">${r.travelLabel}</span>` : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;font-weight:700;color:#16A34A;text-align:center">₪${r.totalSalary.toLocaleString()}</td>
     </tr>`).join('')
@@ -208,7 +209,8 @@ export async function GET(request: NextRequest) {
     const workingDays = workDays.get(inst.id)?.size ?? 0
     const lessonPay   = lessonPayFor(p, presents)
     const specialPay  = hours * hourlyRate
-    const gefenPay    = gHours * GEFEN_HOURLY_RATE
+    // ₪90 per 45-minute lesson hour; 0 for Benny (GEFEN_PEOPLE paid: false).
+    const gefenPay    = gHours * gefenRateFor(inst.name)
     const reportedKm  = reportedOf.has(inst.id) ? Math.round(reportedOf.get(inst.id)! * 100) / 100 : null
     const travelPay   = computeTravel(p, workingDays, overrideOf.has(inst.id) ? overrideOf.get(inst.id)! : null, reportedKm)
 
