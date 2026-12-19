@@ -501,6 +501,7 @@ export default function Home() {
                 { label: 'טבע בייק אקדמי', href: '/instructors-course' },
                 { label: 'חוגים',    href: '#classes'  },
                 { label: 'לוח שנה',  href: '/calendar' },
+                { label: 'בתי ספר',  href: '/schools'  },
                 { label: 'תקנון',    href: '/terms'    },
                 { label: 'הרשמה',   href: '/register' },
                 { label: 'למה אנחנו', href: '#why'    },
