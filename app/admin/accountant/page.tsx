@@ -401,7 +401,7 @@ export default function AccountantPage() {
                         <div style={{ color: '#7a8f7d', fontSize: 11 }}>
                           {[
                             ins.specialHours > 0 ? `${ins.specialHours}ש' × ₪${ins.hourlyRate}` : '',
-                            ins.gefenHours > 0 ? (gefenRateFor(ins.name) > 0 ? `גפן ${ins.gefenHours} ש' לימוד × ₪${GEFEN_HOURLY_RATE}` : `גפן ${ins.gefenHours} ש' לימוד (ללא תשלום)`) : '',
+                            ins.gefenHours > 0 ? (gefenRateFor(ins.name) > 0 ? `גפן ${ins.gefenHours} × 45 דק' × ₪${GEFEN_HOURLY_RATE}` : `גפן ${ins.gefenHours} × 45 דק' (ללא תשלום)`) : '',
                           ].filter(Boolean).join(' + ') || '—'}
                         </div>
                       </div>

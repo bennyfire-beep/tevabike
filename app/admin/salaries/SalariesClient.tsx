@@ -299,7 +299,7 @@ export default function SalariesClient() {
                         {r.specialCount > 0
                           ? ` · ${r.specialCount} · ${[
                               r.specialHours > 0 ? `${r.specialHours} ש׳ × ${ils(r.hourlyRate)}` : '',
-                              r.gefenHours > 0 ? (gefenRateFor(r.name) > 0 ? `גפן ${r.gefenHours} ש׳ לימוד × ${ils(GEFEN_HOURLY_RATE)}` : `גפן ${r.gefenHours} ש׳ לימוד (ללא תשלום)`) : '',
+                              r.gefenHours > 0 ? (gefenRateFor(r.name) > 0 ? `גפן ${r.gefenHours} × 45 דק׳ × ${ils(GEFEN_HOURLY_RATE)}` : `גפן ${r.gefenHours} × 45 דק׳ (ללא תשלום)`) : '',
                             ].filter(Boolean).join(' + ')}`
                           : ' · אין'}
                       </span>

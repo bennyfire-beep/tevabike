@@ -2,10 +2,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { resolveGroupId, loadRegister } from '@/lib/rider-groups'
-import { saveAttendance as persistAttendance } from '@/lib/attendance'
+import { saveAttendance as persistAttendance, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { isBenny } from '@/lib/salary-access'
-import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, parseChildrenNames, GEFEN_LESSON_MINUTES } from '@/lib/gefen-access'
+import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, gefenLessonLabel } from '@/lib/gefen-access'
 import RiderForm from '@/components/RiderForm'
 
 const BRANCH_COLOR: Record<string, string> = {
@@ -253,7 +253,7 @@ export default function AttendancePage() {
     const school = gfSchool.trim()
     const hours = Number(gfHours)
     const children = parseChildrenNames(gfChildren)
-    if (!school || !gfInstructorId || !Number.isInteger(hours) || hours < 1) return
+    if (!school || !gfInstructorId || !GEFEN_LESSON_OPTIONS.some(o => o.units === hours)) return
     if (children.length === 0) { alert('חובה למלא את שמות הילדים שהשתתפו'); return }
     setGfCreating(true)
     // Shared with the instructor screen's "★ גפן" tab (lib/gefen-access.ts) so
@@ -578,7 +578,7 @@ export default function AttendancePage() {
       {showGefen && (
         <div style={{ background: '#0f1f16', border: '1px solid #4cdb7a44', borderRadius: 12, padding: 20, marginBottom: 20 }}>
           <h3 style={{ margin: '0 0 4px', fontSize: 15, color: '#4cdb7a' }}>★ גפן — דיווח שעות</h3>
-          <p style={{ margin: '0 0 16px', fontSize: 12, color: '#7aa58f' }}>בית ספר + שעות לימוד ({GEFEN_LESSON_MINUTES} דק׳ כל אחת) + שמות הילדים — ₪90 לשעת לימוד (שעה וחצי = 2 שעות לימוד = ₪180). בני — ללא תשלום.</p>
+          <p style={{ margin: '0 0 16px', fontSize: 12, color: '#7aa58f' }}>דיווח אחד לכל שיעור: בית ספר + משך (45 דקות = ₪90 / שעה וחצי = ₪180) + שמות הילדים. בני — ללא תשלום.</p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
             <div>
@@ -595,8 +595,10 @@ export default function AttendancePage() {
               <input id="gf-school" value={gfSchool} onChange={e => setGfSchool(e.target.value)} placeholder="לדוגמה: בית הספר כברי" style={{ ...inp, borderColor: '#2f4a3a' }} />
             </div>
             <div>
-              <label htmlFor="gf-hours" style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>שעות לימוד ({GEFEN_LESSON_MINUTES} דק׳) *</label>
-              <input id="gf-hours" type="number" step="1" min="1" max="12" value={gfHours} onChange={e => setGfHours(e.target.value)} style={{ ...inp, borderColor: '#2f4a3a' }} />
+              <label htmlFor="gf-hours" style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>משך השיעור *</label>
+              <select id="gf-hours" value={gfHours} onChange={e => setGfHours(e.target.value)} style={{ ...inp, borderColor: '#2f4a3a' }}>
+                {GEFEN_LESSON_OPTIONS.map(o => <option key={o.units} value={String(o.units)}>{o.label} — ₪{o.units * GEFEN_HOURLY_RATE}</option>)}
+              </select>
             </div>
             <div>
               <label style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>תאריך</label>
@@ -613,7 +615,7 @@ export default function AttendancePage() {
           </div>
 
           {(() => {
-            const gfBlocked = gfCreating || !gfInstructorId || !gfSchool.trim() || !(Number.isInteger(Number(gfHours)) && Number(gfHours) >= 1) || parseChildrenNames(gfChildren).length === 0
+            const gfBlocked = gfCreating || !gfInstructorId || !gfSchool.trim() || !GEFEN_LESSON_OPTIONS.some(o => o.units === Number(gfHours)) || parseChildrenNames(gfChildren).length === 0
             return (
           <button
             onClick={createGefen}
@@ -678,7 +680,7 @@ export default function AttendancePage() {
               {selected.is_gefen && (
                 <div style={{ padding: '12px 20px', borderBottom: '1px solid #252b27', background: '#0f1f16' }}>
                   <div style={{ fontSize: 12, color: '#7aa58f', marginBottom: 6 }}>
-                    ★ גפן — נוכחות ילדים ({selected.gefen_children?.length ?? 0}) · {selected.duration ?? 0} שעות לימוד
+                    ★ גפן — נוכחות ילדים ({selected.gefen_children?.length ?? 0}) · {gefenLessonLabel(selected.duration)}
                   </div>
                   {selected.gefen_children && selected.gefen_children.length > 0
                     ? <div style={{ fontSize: 13, color: '#e8efe9', lineHeight: 1.8 }}>{selected.gefen_children.join(' · ')}</div>
@@ -690,7 +692,7 @@ export default function AttendancePage() {
                 <span style={{ fontWeight: 800, fontSize: 16 }}>{selected.class_name}</span>
                 <span style={{ color: selected.is_gefen ? '#4cdb7a' : selected.type === 'special' ? '#c084fc' : '#b5e853', fontSize: 13, fontWeight: 600 }}>📅 {new Date(selected.session_date + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
                 {selected.is_gefen
-                  ? <span style={{ background: '#4cdb7a22', color: '#4cdb7a', borderRadius: 10, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>★ גפן · {selected.branch} · {selected.duration}ש׳</span>
+                  ? <span style={{ background: '#4cdb7a22', color: '#4cdb7a', borderRadius: 10, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>★ גפן · {selected.branch} · {gefenLessonLabel(selected.duration)}</span>
                   : selected.type === 'special'
                   ? <span style={{ background: '#c084fc22', color: '#c084fc', borderRadius: 10, padding: '2px 10px', fontSize: 12, fontWeight: 700 }}>★ מיוחדת · {selected.duration}ש׳</span>
                   : <span style={{ color: '#7a8f7d', fontSize: 13 }}>📍 {selected.branch}</span>}

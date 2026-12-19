@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { BENNY_EMAIL, sendEmail } from '@/lib/shop-order-email'
 import { GEFEN_HOURLY_RATE } from '@/lib/attendance'
-import { gefenRateFor, GEFEN_LESSON_MINUTES } from '@/lib/gefen-access'
+import { gefenRateFor, gefenLessonLabel, GEFEN_LESSON_MINUTES } from '@/lib/gefen-access'
 
 // דוח גפן חודשי — רץ ב-1 לכל חודש דרך Vercel Cron (vercel.json) ושולח לבני
 // את כל דיווחי הגפן של החודש שעבר, מקובצים לפי בית ספר: תאריך, מדריך, שעות
@@ -27,6 +27,12 @@ type Row = {
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const ils = (n: number) => `₪${n.toLocaleString('he-IL')}`
 const fmtDate = (d: string) => d.split('-').reverse().join('/')
+/** 45-minute units → "6 ש׳ 45 דק׳" */
+const fmtMinutes = (units: number) => {
+  const mins = Math.round(units * GEFEN_LESSON_MINUTES)
+  const h = Math.floor(mins / 60), m = mins % 60
+  return [h ? `${h} ש׳` : '', m ? `${m} דק׳` : ''].filter(Boolean).join(' ') || '0'
+}
 
 /** Previous calendar month in Israel time, as YYYY-MM. */
 function lastMonth() {
@@ -103,34 +109,34 @@ export async function GET(req: NextRequest) {
       const body = lines.map(l => `<tr>
         <td style="${td};white-space:nowrap">${fmtDate(l.session_date)}</td>
         <td style="${td};white-space:nowrap">${esc(l.instructor)}</td>
-        <td style="${td};text-align:center">${l.units}</td>
+        <td style="${td};text-align:center;white-space:nowrap">${gefenLessonLabel(l.units)}</td>
         <td style="${td}">${l.kids.length ? `<b>${l.kids.length}:</b> ${l.kids.map(esc).join(', ')}` : '<span style="color:#c77">— לא נרשמו שמות (דיווח ישן)</span>'}</td>
         <td style="${td};text-align:left;white-space:nowrap">${l.pay > 0 ? ils(l.pay) : 'ללא תשלום'}</td>
       </tr>`).join('')
       return `<h3 style="margin:22px 0 6px">🏫 ${esc(name)}</h3>
       <table style="border-collapse:collapse;width:100%;font-size:13px">
-        <thead><tr><th style="${th}">תאריך</th><th style="${th}">מדריך</th><th style="${th};text-align:center">שעות לימוד</th><th style="${th}">ילדים שנכחו</th><th style="${th};text-align:left">סכום</th></tr></thead>
+        <thead><tr><th style="${th}">תאריך</th><th style="${th}">מדריך</th><th style="${th};text-align:center">משך</th><th style="${th}">ילדים שנכחו</th><th style="${th};text-align:left">סכום</th></tr></thead>
         <tbody>${body}
-          <tr style="background:#eef7e0"><td style="${td}" colspan="2"><b>סה״כ ${esc(name)}</b> · ${lines.length} מפגשים</td><td style="${td};text-align:center"><b>${sUnits}</b></td><td style="${td}">${sUnits * GEFEN_LESSON_MINUTES} דק׳</td><td style="${td};text-align:left"><b>${ils(sPay)}</b></td></tr>
+          <tr style="background:#eef7e0"><td style="${td}" colspan="2"><b>סה״כ ${esc(name)}</b> · ${lines.length} מפגשים</td><td style="${td};text-align:center"><b>${fmtMinutes(sUnits)}</b></td><td style="${td}"></td><td style="${td};text-align:left"><b>${ils(sPay)}</b></td></tr>
         </tbody>
       </table>`
     }).join('')
 
   const instructorRows = [...byInstructor.entries()]
     .sort((a, b) => b[1].pay - a[1].pay)
-    .map(([name, t]) => `<tr><td style="${td}">${esc(name)}</td><td style="${td};text-align:center">${t.sessions}</td><td style="${td};text-align:center">${t.units}</td><td style="${td};text-align:left">${t.pay > 0 ? `<b>${ils(t.pay)}</b>` : 'ללא תשלום'}</td></tr>`)
+    .map(([name, t]) => `<tr><td style="${td}">${esc(name)}</td><td style="${td};text-align:center">${t.sessions}</td><td style="${td};text-align:center">${fmtMinutes(t.units)}</td><td style="${td};text-align:left">${t.pay > 0 ? `<b>${ils(t.pay)}</b>` : 'ללא תשלום'}</td></tr>`)
     .join('')
 
   const html = `<div dir="rtl" style="font-family:Heebo,Arial,sans-serif;padding:20px;max-width:780px">
   <h2 style="margin:0 0 4px">🌱 דוח גפן — ${monthLabel}</h2>
-  <p style="color:#555;font-size:13px;margin:0 0 6px">${schools.size} בתי ספר · ${rows.length} מפגשים · ${totalUnits} שעות לימוד (${totalUnits * GEFEN_LESSON_MINUTES} דק׳) · ${totalKidVisits} נוכחויות ילדים · לתשלום ${ils(totalPay)}</p>
-  <p style="color:#888;font-size:12px;margin:0 0 10px">שעת לימוד = ${GEFEN_LESSON_MINUTES} דק׳ = ₪${GEFEN_HOURLY_RATE}. בני להט — ללא תשלום.</p>
+  <p style="color:#555;font-size:13px;margin:0 0 6px">${schools.size} בתי ספר · ${rows.length} שיעורים · ${fmtMinutes(totalUnits)} · ${totalKidVisits} נוכחויות ילדים · לתשלום ${ils(totalPay)}</p>
+  <p style="color:#888;font-size:12px;margin:0 0 10px">כל שיעור: 45 דקות = ₪${GEFEN_HOURLY_RATE}, שעה וחצי = ₪${2 * GEFEN_HOURLY_RATE}. בני להט — ללא תשלום.</p>
   ${rows.length ? schoolBlocks : '<p>לא היו דיווחי גפן בחודש הזה.</p>'}
   ${rows.length ? `<h3 style="margin:26px 0 6px">סיכום לפי מדריך</h3>
   <table style="border-collapse:collapse;font-size:13px;min-width:380px">
-    <thead><tr><th style="${th}">מדריך</th><th style="${th};text-align:center">מפגשים</th><th style="${th};text-align:center">שעות לימוד</th><th style="${th};text-align:left">לתשלום</th></tr></thead>
+    <thead><tr><th style="${th}">מדריך</th><th style="${th};text-align:center">שיעורים</th><th style="${th};text-align:center">זמן עבודה</th><th style="${th};text-align:left">לתשלום</th></tr></thead>
     <tbody>${instructorRows}
-      <tr style="background:#eef7e0"><td style="${td}"><b>סה״כ</b></td><td style="${td};text-align:center"><b>${rows.length}</b></td><td style="${td};text-align:center"><b>${totalUnits}</b></td><td style="${td};text-align:left"><b>${ils(totalPay)}</b></td></tr>
+      <tr style="background:#eef7e0"><td style="${td}"><b>סה״כ</b></td><td style="${td};text-align:center"><b>${rows.length}</b></td><td style="${td};text-align:center"><b>${fmtMinutes(totalUnits)}</b></td><td style="${td};text-align:left"><b>${ils(totalPay)}</b></td></tr>
     </tbody>
   </table>` : ''}
 </div>`

@@ -45,7 +45,7 @@ function buildHtml(report: ReportRow[], ym: string, totalHours: number, totalSal
       <td style="padding:8px 12px;border-bottom:1px solid #ddd">${r.name}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.lessons} × ₪${r.ratePerLesson}<br><b>₪${r.lessonPay.toLocaleString()}</b></td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.totalHours > 0 ? `${r.totalHours}ש' × ₪${r.hourlyRate}<br><b>₪${r.specialPay.toLocaleString()}</b>` : '—'}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.gefenHours > 0 ? (r.gefenPay > 0 ? `${r.gefenHours} ש' לימוד × ₪${GEFEN_HOURLY_RATE}<br><b>₪${r.gefenPay.toLocaleString()}</b>` : `${r.gefenHours} ש' לימוד<br>ללא תשלום`) : '—'}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.gefenHours > 0 ? (r.gefenPay > 0 ? `${r.gefenHours} × 45 דק' × ₪${GEFEN_HOURLY_RATE}<br><b>₪${r.gefenPay.toLocaleString()}</b>` : `${r.gefenHours} × 45 דק'<br>ללא תשלום`) : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.travelPay > 0 ? `₪${r.travelPay.toLocaleString()}<br><span style="font-size:11px;color:#6b7a72">${r.travelLabel}</span>` : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;font-weight:700;color:#16A34A;text-align:center">₪${r.totalSalary.toLocaleString()}</td>
     </tr>`).join('')

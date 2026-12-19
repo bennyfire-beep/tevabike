@@ -14,9 +14,9 @@ import { GEFEN_HOURLY_RATE } from './attendance'
 // all. Benny is on both lists for different reasons — here because he logs his
 // own (unpaid) Gefen hours, there because he is a salary admin.
 //
-// Billing unit: one גפן "hour" is a 45-minute school lesson hour, ₪90 each —
-// 2 lesson hours (1.5 clock hours) = ₪180, 5 lesson hours = ₪450. `duration`
-// on a גפן session holds that count of lesson hours.
+// Billing: one report = one lesson, either 45 minutes (₪90) or an hour and a
+// half (₪180). `duration` on a גפן session holds the lesson's length in
+// 45-minute units (1 or 2), so pay is always duration × ₪90.
 //
 // Attendance: every report must list the children present by name
 // (class_sessions.gefen_children); a report without names is refused.
@@ -68,6 +68,22 @@ export function gefenRateFor(name: string | null | undefined): number {
 export const GEFEN_LESSON_MINUTES = 45
 
 /**
+ * Each גפן report is ONE lesson, and a lesson is either 45 minutes (1 unit,
+ * ₪90) or an hour and a half (2 units, ₪180) — the reporter picks one of
+ * these two, nothing else. `units` is what goes into class_sessions.duration.
+ */
+export const GEFEN_LESSON_OPTIONS = [
+  { units: 1, label: '45 דקות' },
+  { units: 2, label: 'שעה וחצי' },
+] as const
+
+export function gefenLessonLabel(units: number | null | undefined): string {
+  const u = Number(units) || 0
+  const opt = GEFEN_LESSON_OPTIONS.find(o => o.units === u)
+  return opt ? opt.label : `${u * GEFEN_LESSON_MINUTES} דק׳`
+}
+
+/**
  * Split free text (one name per line, or comma-separated) into a clean list of
  * children's names: trimmed, empties dropped, duplicates removed.
  */
@@ -94,8 +110,8 @@ export interface CreateGefenSessionInput {
   /** School name — stored in `branch`, same free-text field a regular
    *  session's location lives in. */
   school: string
-  /** Number of 45-minute school lesson hours (whole numbers), each priced at
-   *  GEFEN_HOURLY_RATE — e.g. 2 lesson hours (= 1.5 clock hours) = ₪180. */
+  /** Length of this one lesson in 45-minute units: 1 (45 min, ₪90) or
+   *  2 (1.5 hours, ₪180) — see GEFEN_LESSON_OPTIONS. */
   hours: number
   /** Names of the children who were present. Required — at least one. */
   children: string[]
@@ -127,8 +143,8 @@ export async function createGefenSession(
   const names = children.map(n => n.trim()).filter(Boolean)
   if (names.length === 0) return { data: null, error: 'חובה למלא את שמות הילדים שהשתתפו' }
   if (!school.trim()) return { data: null, error: 'חובה למלא שם בית ספר' }
-  if (!Number.isInteger(hours) || hours < 1 || hours > 12) {
-    return { data: null, error: 'מספר שעות לימוד לא תקין (מספר שלם, 1–12)' }
+  if (!GEFEN_LESSON_OPTIONS.some(o => o.units === hours)) {
+    return { data: null, error: 'צריך לבחור משך שיעור: 45 דקות או שעה וחצי' }
   }
 
   const { data, error } = await client
