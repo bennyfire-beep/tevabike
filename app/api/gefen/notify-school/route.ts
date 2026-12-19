@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { FROM, BENNY_EMAIL } from '@/lib/shop-order-email'
-import { isGefenUser, canonicalGefenSchool, gefenLessonLabel } from '@/lib/gefen-access'
+import { isGefenUser, canonicalGefenSchool } from '@/lib/gefen-access'
 import { GEFEN_SCHOOL_CONTACTS } from '@/lib/gefen-school-contacts'
 
 // POST { sessionId } — called right after a גפן lesson is saved (instructor
 // tab and coordinator form, via notifyGefenSchool in lib/gefen-access.ts).
 // If the lesson's school has contacts in lib/gefen-school-contacts.ts
 // (currently only אסיף משגב), emails them the attendance: date, time and the
-// names of the children present — nothing about pay. Benny gets a bcc.
+// names of the children present, in a short plain note — nothing about pay. Benny gets a bcc.
 //
 // Once per session: gefen_school_notified_at is claimed atomically before
 // sending, so a double click or retry can never email the school twice.
@@ -64,18 +64,13 @@ export async function POST(req: NextRequest) {
   const dateLabel = d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Jerusalem' })
   const time = s.start_time ? `${hhmm(s.start_time)}${s.end_time ? `–${hhmm(s.end_time)}` : ''}` : ''
 
-  const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;max-width:560px">
-  <h2 style="margin:0 0 6px">נוכחות — חוג אופניים גפן, טבע בייק</h2>
-  <p style="margin:0 0 16px;color:#444;line-height:1.7">
-    בית הספר: <b>${esc(school)}</b><br>
-    תאריך: <b>${esc(dateLabel)}</b><br>
-    ${time ? `שעה: <b>${esc(time)}</b> (${esc(gefenLessonLabel(s.duration))})<br>` : ''}
-    נכחו: <b>${kids.length} ילדים</b>
-  </p>
-  <ol style="margin:0 0 18px;padding-right:22px;line-height:1.9;font-size:15px">
+  const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;max-width:560px;font-size:15px;line-height:1.8">
+  <p style="margin:0 0 8px">שלום,</p>
+  <p style="margin:0 0 4px">להלן נוכחות גפן אופניים</p>
+  <p style="margin:0 0 12px;color:#555">${esc(dateLabel)}${time ? ` · ${esc(time)}` : ''}</p>
+  <ol style="margin:0;padding-right:22px">
     ${kids.map(k => `<li>${esc(k)}</li>`).join('')}
   </ol>
-  <p style="margin-top:22px;color:#666;font-size:13px">נשלח אוטומטית לפי דיווח המדריך · שאלות: בני להט 052-5708084 · טבע בייק</p>
 </div>`
 
   const resendKey = process.env.RESEND_API_KEY
@@ -90,7 +85,7 @@ export async function POST(req: NextRequest) {
           to: contacts.map(c => c.email),
           bcc: [BENNY_EMAIL],
           reply_to: BENNY_EMAIL,
-          subject: `נוכחות גפן אופניים — ${school} — ${s.session_date.split('-').reverse().join('/')}${time ? ` ${hhmm(s.start_time)}` : ''}`,
+          subject: `נוכחות גפן אופניים — ${s.session_date.split('-').reverse().join('/')}`,
           html,
         }),
       })
