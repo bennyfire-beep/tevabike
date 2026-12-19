@@ -64,6 +64,45 @@ export function gefenRateFor(name: string | null | undefined): number {
   return isGefenPaid(name) ? GEFEN_HOURLY_RATE : 0
 }
 
+/**
+ * The schools a גפן lesson can be reported for — the form offers only these
+ * (no free text), so the monthly report groups cleanly per school. To add a
+ * school, add it here.
+ */
+export const GEFEN_SCHOOLS = [
+  'קציר משגב',
+  'אסיף משגב',
+  'כברי',
+  'גשר זיו',
+  'רגבה',
+  'הר וגיא',
+  'יגור זבולון',
+  'קריות',
+  'נטעים',
+] as const
+
+// Older reports were typed in free text ("בית ספר מעיינות כברי", "קציר",
+// "בית ספר חופי הגליל גשר הזיו"...). A distinctive word per school maps those
+// onto the list for the monthly report.
+const SCHOOL_ALIASES: [RegExp, (typeof GEFEN_SCHOOLS)[number]][] = [
+  [/קציר/, 'קציר משגב'],
+  [/אסיף/, 'אסיף משגב'],
+  [/כברי/, 'כברי'],
+  [/גשר/, 'גשר זיו'],
+  [/רגבה/, 'רגבה'],
+  [/הר\s*ו?גיא/, 'הר וגיא'],
+  [/יגור|זבולון/, 'יגור זבולון'],
+  [/קריות/, 'קריות'],
+  [/נטעים/, 'נטעים'],
+]
+
+/** The list name for a stored school string, or the string itself if unknown. */
+export function canonicalGefenSchool(raw: string | null | undefined): string {
+  const s = (raw ?? '').trim()
+  if ((GEFEN_SCHOOLS as readonly string[]).includes(s)) return s
+  return SCHOOL_ALIASES.find(([re]) => re.test(s))?.[1] ?? s
+}
+
 /** Minutes in one גפן "hour" — a school lesson hour, priced as one unit. */
 export const GEFEN_LESSON_MINUTES = 45
 
@@ -142,7 +181,9 @@ export async function createGefenSession(
   // use, rather than by a DB constraint (older rows predate the names).
   const names = children.map(n => n.trim()).filter(Boolean)
   if (names.length === 0) return { data: null, error: 'חובה למלא את שמות הילדים שהשתתפו' }
-  if (!school.trim()) return { data: null, error: 'חובה למלא שם בית ספר' }
+  if (!(GEFEN_SCHOOLS as readonly string[]).includes(school.trim())) {
+    return { data: null, error: 'צריך לבחור בית ספר מהרשימה' }
+  }
   if (!GEFEN_LESSON_OPTIONS.some(o => o.units === hours)) {
     return { data: null, error: 'צריך לבחור משך שיעור: 45 דקות או שעה וחצי' }
   }

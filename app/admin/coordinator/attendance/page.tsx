@@ -5,7 +5,7 @@ import { resolveGroupId, loadRegister } from '@/lib/rider-groups'
 import { saveAttendance as persistAttendance, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { isBenny } from '@/lib/salary-access'
-import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, gefenLessonLabel } from '@/lib/gefen-access'
+import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
 import RiderForm from '@/components/RiderForm'
 
 const BRANCH_COLOR: Record<string, string> = {
@@ -592,7 +592,10 @@ export default function AttendancePage() {
             </div>
             <div>
               <label htmlFor="gf-school" style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>בית ספר *</label>
-              <input id="gf-school" value={gfSchool} onChange={e => setGfSchool(e.target.value)} placeholder="לדוגמה: בית הספר כברי" style={{ ...inp, borderColor: '#2f4a3a' }} />
+              <select id="gf-school" value={gfSchool} onChange={e => setGfSchool(e.target.value)} style={{ ...inp, borderColor: '#2f4a3a' }}>
+                <option value="">בחר...</option>
+                {GEFEN_SCHOOLS.map(sc => <option key={sc} value={sc}>{sc}</option>)}
+              </select>
             </div>
             <div>
               <label htmlFor="gf-hours" style={{ fontSize: 11, color: '#7aa58f', display: 'block', marginBottom: 4 }}>משך השיעור *</label>

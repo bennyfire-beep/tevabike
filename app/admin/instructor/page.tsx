@@ -12,7 +12,7 @@ import { clearAdminSession } from '@/lib/auth-actions'
 import { today as localToday, monthLabel as fmtMonth, currentMonth, monthBounds } from '@/lib/month'
 import { rowForRole } from '@/lib/roles'
 import { GEFEN_HOURLY_RATE } from '@/lib/attendance'
-import { isGefenUser, isGefenPaid, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, gefenLessonLabel } from '@/lib/gefen-access'
+import { isGefenUser, isGefenPaid, createGefenSession, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
 import { isBenny } from '@/lib/salary-access'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -571,13 +571,16 @@ function GefenSection({
         <label htmlFor="gefen-school" style={{ display: 'block', color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
           בית ספר
         </label>
-        <input
+        <select
           id="gefen-school"
           value={school}
           onChange={e => setSchool(e.target.value)}
-          placeholder="למשל: בית הספר כברי"
-          style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${C.border}`, color: C.text, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
-        />
+          required
+          style={{ width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${school ? C.border : C.unpaid}`, color: school ? C.text : C.muted, borderRadius: 14, padding: '0 16px', fontFamily: FONT, fontSize: 18, marginBottom: 14 }}
+        >
+          <option value="">בחר בית ספר...</option>
+          {GEFEN_SCHOOLS.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
 
         <label htmlFor="gefen-date" style={{ display: 'block', color: C.muted, fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
           תאריך

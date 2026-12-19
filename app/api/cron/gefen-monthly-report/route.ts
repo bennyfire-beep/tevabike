@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { BENNY_EMAIL, sendEmail } from '@/lib/shop-order-email'
 import { GEFEN_HOURLY_RATE } from '@/lib/attendance'
-import { gefenRateFor, gefenLessonLabel, GEFEN_LESSON_MINUTES } from '@/lib/gefen-access'
+import { gefenRateFor, gefenLessonLabel, canonicalGefenSchool, GEFEN_SCHOOLS, GEFEN_LESSON_MINUTES } from '@/lib/gefen-access'
 
 // דוח גפן חודשי — רץ ב-1 לכל חודש דרך Vercel Cron (vercel.json) ושולח לבני
 // את כל דיווחי הגפן של החודש שעבר, מקובצים לפי בית ספר: תאריך, מדריך, שעות
@@ -82,12 +82,11 @@ export async function GET(req: NextRequest) {
     const units = Number(r.duration) || 0
     const pay = units * gefenRateFor(instructor)
     const kids = r.gefen_children ?? []
-    const school = (r.branch ?? '').trim() || 'ללא שם בית ספר'
-    // "בית ספר מעיינות כברי" and "מעיינות כברי" are the same school.
-    const key = school.replace(/["'״׳]/g, '').replace(/^(בית\s*ה?ספר|ביס)\s+/, '').replace(/\s+/g, ' ').trim().toLowerCase()
-    const existing = schools.get(key)
-    if (!existing) schools.set(key, { name: school, lines: [] })
-    else if (school.length > existing.name.length) existing.name = school   // keep the fuller spelling
+    // New reports carry a name from GEFEN_SCHOOLS; older free-text ones
+    // ("בית ספר מעיינות כברי") are mapped onto the list.
+    const school = canonicalGefenSchool(r.branch) || 'ללא שם בית ספר'
+    const key = school
+    if (!schools.has(key)) schools.set(key, { name: school, lines: [] })
     schools.get(key)!.lines.push({ ...r, instructor, units, pay, kids })
     const t = byInstructor.get(instructor) ?? { units: 0, pay: 0, sessions: 0 }
     t.units += units; t.pay += pay; t.sessions += 1
@@ -102,7 +101,11 @@ export async function GET(req: NextRequest) {
   const td = 'padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top'
   const th = `${td};text-align:right;background:#f5f5f5`
   const schoolBlocks = [...schools.values()]
-    .sort((a, b) => a.name.localeCompare(b.name, 'he'))
+    // Same order as the school list; anything unrecognised goes last.
+    .sort((a, b) => {
+      const ia = (GEFEN_SCHOOLS as readonly string[]).indexOf(a.name), ib = (GEFEN_SCHOOLS as readonly string[]).indexOf(b.name)
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name, 'he')
+    })
     .map(({ name, lines }) => {
       const sUnits = lines.reduce((s, l) => s + l.units, 0)
       const sPay = lines.reduce((s, l) => s + l.pay, 0)
