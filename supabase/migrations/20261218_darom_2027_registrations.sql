@@ -68,3 +68,10 @@ alter table darom_2027_registrations
 
 -- Double room: 'known' = partner named in roommate, 'open' = pair me with anyone.
 alter table darom_2027_registrations add column if not exists double_with text check (double_with in ('known','open'));
+
+-- Transport: 'van' = joins Teva Bike's van (from Misgav, or picked up on Route 6 /
+-- along the way; where in `pickup`), 'self' = arrives independently.
+-- VAN_SEATS (lib/darom-2027.ts) seats, first come first served by payment time.
+alter table darom_2027_registrations
+  add column if not exists transport text check (transport in ('van','self')),
+  add column if not exists pickup text;

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
-import { BIKES, DOUBLE_WITH, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
+import { BIKES, DOUBLE_WITH, TRANSPORT, VAN_SEATS, type Transport, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
 
 // Sign-up for /darom-2027. On submit the API saves the registration and
 // returns an iCredit payment page for the chosen room's price; the rider is
@@ -13,19 +13,19 @@ const C = { brand: '#D4288A', greenMid: '#24406B', card: '#162A49', muted: '#C9D
 
 type Form = {
   first_name: string; last_name: string; email: string; phone: string
-  bike: Bike | ''; room: Room | ''; double_with: DoubleWith | ''; roommate: string; food: string[]; allergies: string
+  bike: Bike | ''; transport: Transport | ''; pickup_at: 'misgav' | 'route' | ''; pickup: string; room: Room | ''; double_with: DoubleWith | ''; roommate: string; food: string[]; allergies: string
   health: 'fit' | 'unfit' | ''; medical_notes: string; photo: 'yes' | 'no' | ''
 }
 
 const EMPTY: Form = {
-  first_name: '', last_name: '', email: '', phone: '', bike: '', room: '', double_with: '', roommate: '', food: [], allergies: '',
+  first_name: '', last_name: '', email: '', phone: '', bike: '', transport: '', pickup_at: '', pickup: '', room: '', double_with: '', roommate: '', food: [], allergies: '',
   health: '', medical_notes: '', photo: '',
 }
 
 // Room prices come from paid_events (coordinator screen) via the page.
 export type RoomPrices = Record<Room, number>
 
-export default function RegisterForm({ testCode, prices }: { testCode?: string; prices: RoomPrices }) {
+export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testCode?: string; prices: RoomPrices; vanSeatsLeft: number }) {
   const testPayment = !!testCode
   const [f, setF] = useState<Form>(EMPTY)
   const [terms, setTerms] = useState(false)
@@ -44,6 +44,9 @@ export default function RegisterForm({ testCode, prices }: { testCode?: string; 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setError('כתובת מייל לא תקינה')
     if (f.phone.replace(/\D/g, '').length < 9) return setError('מספר נייד לא תקין')
     if (!f.bike) return setError('יש לבחור איזה אופניים')
+    if (!f.transport) return setError('יש לבחור הסעה או הגעה עצמאית')
+    if (f.transport === 'van' && !f.pickup_at) return setError('יש לבחור מאיפה מצטרפים להסעה')
+    if (f.transport === 'van' && f.pickup_at === 'route' && !f.pickup.trim()) return setError('יש לכתוב איפה מצטרפים להסעה')
     if (!f.room) return setError('יש לבחור סוג חדר')
     if (f.room === 'double' && !f.double_with) return setError('בחדר זוגי: יש לבחור עם מי בחדר')
     if (f.room === 'double' && f.double_with === 'known' && !f.roommate.trim()) return setError('יש לכתוב את שם השותף/ה לחדר')
@@ -60,7 +63,7 @@ export default function RegisterForm({ testCode, prices }: { testCode?: string; 
       const res = await fetch('/api/darom-2027', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, terms: true, whatsapp_optin: whatsappOptin, whatsapp_consent: whatsappConsent, test: testCode }),
+        body: JSON.stringify({ ...f, pickup: f.pickup_at === 'misgav' ? 'משגב' : f.pickup, terms: true, whatsapp_optin: whatsappOptin, whatsapp_consent: whatsappConsent, test: testCode }),
       })
       const data = await res.json()
       if (!res.ok || !data?.payUrl) {
@@ -109,6 +112,45 @@ export default function RegisterForm({ testCode, prices }: { testCode?: string; 
             </button>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className={label}>הסעה *</legend>
+        <p className="text-sm" style={{ color: C.muted }}>
+          ההסעה שלנו יוצאת ממשגב ברביעי 27.1 בשעה 06:00, הלוך וחזור. אפשר להצטרף גם בכביש 6 או בנקודה בדרך.
+          יש {VAN_SEATS} מקומות, לפי סדר התשלום: כל הקודם זוכה.{' '}
+          <strong style={{ color: '#F5BF1A' }}>{vanSeatsLeft > 0 ? `נשארו ${vanSeatsLeft} מקומות בהסעה.` : 'ההסעה מלאה.'}</strong>
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {(Object.keys(TRANSPORT) as Transport[]).map((k) => {
+            const full = k === 'van' && vanSeatsLeft <= 0
+            return (
+              <button key={k} type="button" disabled={full} onClick={() => set('transport', k)} aria-pressed={f.transport === k}
+                className="rounded-2xl p-4 border-2 text-center font-bold disabled:opacity-40" style={choice(f.transport === k)}>
+                <span className="block text-2xl mb-1">{k === 'van' ? '🚐' : '🚗'}</span>
+                {TRANSPORT[k]}{full ? ' (מלא)' : ''}
+              </button>
+            )
+          })}
+        </div>
+        {f.transport === 'van' && (
+          <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: C.greenMid }}>
+            <p className={label}>מאיפה מצטרפים? *</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <button type="button" onClick={() => set('pickup_at', 'misgav')} aria-pressed={f.pickup_at === 'misgav'}
+                className="rounded-xl p-3 border-2 font-bold" style={choice(f.pickup_at === 'misgav')}>ממשגב</button>
+              <button type="button" onClick={() => set('pickup_at', 'route')} aria-pressed={f.pickup_at === 'route'}
+                className="rounded-xl p-3 border-2 font-bold" style={choice(f.pickup_at === 'route')}>בכביש 6 או בדרך</button>
+            </div>
+            {f.pickup_at === 'route' && (
+              <input className={input} style={{ borderColor: C.greenMid }} placeholder="איפה? למשל מחלף על כביש 6 *"
+                value={f.pickup} onChange={(e) => set('pickup', e.target.value)} />
+            )}
+            <p className="text-xs" style={{ color: C.muted }}>
+              המקום בהסעה נשמר רק אחרי התשלום. את נקודת האיסוף והשעה המדויקת נתאם בקבוצת הוואטסאפ של הטיול.
+            </p>
+          </div>
+        )}
       </fieldset>
 
       {/* לינה ואוכל */}

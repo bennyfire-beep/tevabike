@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { downloadCsv } from '@/lib/csv-export'
-import { BIKES, TRIP_DATES, TRIP_TITLE, roomText, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
+import { BIKES, TRIP_DATES, TRIP_TITLE, VAN_SEATS, roomText, transportText, type Transport, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
 
 // ============================================================
 // טיול הדרום — הנרשמים, ושליחת הודעות במייל או בוואטסאפ
@@ -24,6 +24,8 @@ type Reg = {
   phone: string
   bike: Bike | null
   room: Room
+  transport: Transport | null
+  pickup: string | null
   double_with: DoubleWith | null
   roommate: string | null
   food: string[]
@@ -73,7 +75,7 @@ export default function Darom2027AdminPage() {
   const load = useCallback(() => {
     supabase
       .from('darom_2027_registrations')
-      .select('id, created_at, first_name, last_name, email, phone, bike, room, double_with, roommate, food, allergies, medical_notes, photo_consent, amount, status, paid_at, document_number, document_url, whatsapp_consent, is_test')
+      .select('id, created_at, first_name, last_name, email, phone, bike, transport, pickup, room, double_with, roommate, food, allergies, medical_notes, photo_consent, amount, status, paid_at, document_number, document_url, whatsapp_consent, is_test')
       .order('created_at', { ascending: true })
       .then(({ data }) => {
         setRegs((data ?? []) as Reg[])
@@ -99,6 +101,7 @@ export default function Darom2027AdminPage() {
   const revenue = paid.reduce((s, r) => s + Number(r.amount), 0)
   const count = (pred: (r: Reg) => boolean) => paid.filter(pred).length
 
+  const van = paid.filter((r) => r.transport === 'van').sort((a, b) => (a.paid_at ?? '').localeCompare(b.paid_at ?? ''))
   const recipients = visible.filter((r) => selected.has(r.id))
   const allSelected = visible.length > 0 && visible.every((r) => selected.has(r.id))
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
@@ -133,10 +136,10 @@ export default function Darom2027AdminPage() {
   }
 
   const csv = () => {
-    const head = ['נרשם', 'סטטוס', 'שם', 'טלפון', 'מייל', 'אופניים', 'חדר', 'עם מי', 'אוכל', 'אלרגיות', 'רפואי', 'צילום', 'וואטסאפ', 'סכום', 'חשבונית']
+    const head = ['נרשם', 'סטטוס', 'שם', 'טלפון', 'מייל', 'אופניים', 'הסעה', 'חדר', 'עם מי', 'אוכל', 'אלרגיות', 'רפואי', 'צילום', 'וואטסאפ', 'סכום', 'חשבונית']
     downloadCsv('טיול-הדרום-נרשמים.csv', head, visible.map((r) => [
       fmt(r.created_at), STATUS[r.status].label, `${r.first_name} ${r.last_name}`, r.phone, r.email,
-      r.bike ? BIKES[r.bike] : '', roomText(r.room, r.double_with, r.roommate), r.roommate ?? '', (r.food ?? []).join(', '),
+      r.bike ? BIKES[r.bike] : '', transportText(r.transport, r.pickup), roomText(r.room, r.double_with, r.roommate), r.roommate ?? '', (r.food ?? []).join(', '),
       r.allergies, r.medical_notes, r.photo_consent ? 'מאשר' : 'לא', r.whatsapp_consent ? 'מאשר' : 'מייל בלבד',
       Number(r.amount), r.document_number ?? '',
     ]))
@@ -182,8 +185,23 @@ export default function Darom2027AdminPage() {
         {stat('חדרים', `${count((r) => r.room === 'double')} זוגי · ${count((r) => r.room === 'single')} יחיד`,
           `בזוגי: ${count((r) => r.room === 'double' && r.double_with !== 'open')} עם שותף · ${count((r) => r.double_with === 'open')} חדר פתוח`)}
         {stat('אופניים', `${count((r) => r.bike === 'electric')} חשמליים · ${count((r) => r.bike === 'regular')} רגילים`)}
+        {stat('הסעה', `${Math.min(van.length, VAN_SEATS)} / ${VAN_SEATS}`, `${count((r) => r.transport === 'self')} מגיעים עצמאית${van.length > VAN_SEATS ? ` · ${van.length - VAN_SEATS} בהמתנה` : ''}`)}
         {stat('לא השלימו תשלום', String(pending.length), 'מילאו טופס ולא שילמו')}
       </div>
+
+      {/* ── Van: seats by payment order ── */}
+      {van.length > 0 && (
+        <div style={{ ...box, marginBottom: 20 }}>
+          <b style={{ display: 'block', marginBottom: 10 }}>🚐 הסעה, לפי סדר התשלום ({VAN_SEATS} מקומות)</b>
+          <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+            {van.map((r, i) => (
+              <div key={r.id} style={{ color: i < VAN_SEATS ? '#e8efe9' : '#f5bf1a' }}>
+                {i + 1}. {r.first_name} {r.last_name} · {r.pickup || 'משגב'} · {r.phone}{i >= VAN_SEATS ? ' · רשימת המתנה' : ''}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Rooming: doubles with a named partner, and open doubles to pair up ── */}
       {paid.some((r) => r.room === 'double') && (
@@ -258,7 +276,7 @@ export default function Darom2027AdminPage() {
               </button>
               <span style={{ fontSize: 12, color: STATUS[r.status].color, border: `1px solid ${STATUS[r.status].color}66`, borderRadius: 999, padding: '2px 10px' }}>{STATUS[r.status].label}</span>
               {r.is_test && <span style={{ fontSize: 12, color: '#f87171' }}>בדיקה</span>}
-              <span style={{ fontSize: 13, color: '#aebfb1' }}>{roomText(r.room, r.double_with, r.roommate)} · {r.bike ? BIKES[r.bike] : '—'}</span>
+              <span style={{ fontSize: 13, color: '#aebfb1' }}>{roomText(r.room, r.double_with, r.roommate)} · {r.bike ? BIKES[r.bike] : '—'} · {transportText(r.transport, r.pickup)}</span>
               <span style={{ marginRight: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <a href={`tel:${r.phone}`} style={btn}>{r.phone}</a>
                 <a href={`mailto:${r.email}`} style={btn}>מייל</a>

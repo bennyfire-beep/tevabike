@@ -53,6 +53,26 @@ export const isBike = (v: unknown): v is Bike => v === 'regular' || v === 'elect
 
 export const MIN_RIDERS = 8
 
+// ── Transport ───────────────────────────────────────────────────────────────
+// Teva Bike's van leaves Misgav; riders can join on Route 6 or along the way,
+// there and back. VAN_SEATS seats, first come first served by PAYMENT time:
+// a seat is held only once paid. When the van is full the form offers only
+// "arriving independently".
+export const VAN_SEATS = 8
+export const TRANSPORT = {
+  van: 'מצטרף/ת להסעה',
+  self: 'מגיע/ה עצמאית',
+} as const
+export type Transport = keyof typeof TRANSPORT
+export const isTransport = (v: unknown): v is Transport => v === 'van' || v === 'self'
+
+/** Short transport description for lists and emails. */
+export function transportText(t: Transport | null, pickup: string | null) {
+  if (t === 'van') return `הסעה · ${pickup || 'משגב'}`
+  if (t === 'self') return TRANSPORT.self
+  return '—'
+}
+
 // ── iCredit (Rivhit's payment page) ─────────────────────────────────────────
 // ICREDIT_PRIVATE_TOKEN (Vercel, Production) is the live payment page's token.
 // 'test' would send riders to iCredit's test environment instead, which needs

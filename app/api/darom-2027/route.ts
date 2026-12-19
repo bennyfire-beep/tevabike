@@ -3,8 +3,9 @@ import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
 import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
+import { vanSeatsTaken } from '@/lib/darom-2027-server'
 import {
-  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, TEST_LINK_ENABLED, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, isBike, isDoubleWith, isRoom,
+  EVENT_SLUG, FOOD_OPTIONS, ICREDIT_API, REGISTRATION_OPEN, TEST_LINK_ENABLED, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, TRIP_TITLE, VAN_SEATS, isBike, isDoubleWith, isRoom, isTransport,
 } from '@/lib/darom-2027'
 
 // ============================================================
@@ -45,6 +46,8 @@ export async function POST(req: NextRequest) {
   const email = str(body.email, 120).toLowerCase()
   const phone = str(body.phone, 20)
   const room = body.room
+  const transport = isTransport(body.transport) ? body.transport : null
+  const pickup = transport === 'van' ? str(body.pickup, 120) || null : null
   const double_with = body.room === 'double' && isDoubleWith(body.double_with) ? body.double_with : null
   const roommate = double_with === 'known' ? str(body.roommate, 120) || null : null
   const food = Array.isArray(body.food)
@@ -57,6 +60,10 @@ export async function POST(req: NextRequest) {
   if (!EMAIL.test(email)) return bad('כתובת מייל לא תקינה')
   if (phone.replace(/\D/g, '').length < 9) return bad('מספר נייד לא תקין')
   if (!isBike(body.bike)) return bad('יש לבחור איזה אופניים')
+  if (!transport) return bad('יש לבחור הסעה או הגעה עצמאית')
+  if (transport === 'van' && !pickup) return bad('יש לכתוב מאיפה מצטרפים להסעה')
+  if (transport === 'van' && (await vanSeatsTaken()) >= VAN_SEATS)
+    return bad('ההסעה התמלאה. אפשר להירשם עם הגעה עצמאית, או להתקשר לבני 052-5708084')
   if (!isRoom(room)) return bad('יש לבחור סוג חדר')
   if (room === 'double' && !double_with) return bad('בחדר זוגי: יש לבחור עם מי בחדר')
   if (double_with === 'known' && !roommate) return bad('יש לכתוב את שם השותף/ה לחדר')
@@ -86,7 +93,7 @@ export async function POST(req: NextRequest) {
   const { data: reg, error: insErr } = await db
     .from(TABLE)
     .insert({
-      first_name, last_name, email, phone, bike: body.bike, room, double_with, roommate, food, allergies,
+      first_name, last_name, email, phone, bike: body.bike, transport, pickup, room, double_with, roommate, food, allergies,
       health_fit: true, medical_notes, photo_consent: body.photo === 'yes',
       terms_consent: true, amount: price, is_test,
       ...whatsappOptinFields(body.whatsapp_optin === true, 'darom_2027'),
