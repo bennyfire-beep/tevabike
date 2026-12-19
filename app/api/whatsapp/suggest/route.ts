@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { whatsappServiceClient, requireCoordinator, canAccessConversation } from '@/lib/whatsapp-server'
 import { suggestWhatsAppReply } from '@/lib/gemini'
 import { WHATSAPP_KNOWLEDGE_BASE } from '@/lib/whatsapp-knowledge'
-import { fetchDynamicSiteContent } from '@/lib/site-content'
+import { fetchDynamicSiteContent, recentCustomerText } from '@/lib/site-content'
 import { formatReplyExamples } from '@/lib/whatsapp-reply-examples'
 
 // POST /api/whatsapp/suggest — { conversation_id }.
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
 
   let suggestion
   try {
-    const dynamicContext = await fetchDynamicSiteContent(admin)
+    const dynamicContext = await fetchDynamicSiteContent(admin, recentCustomerText(history))
     const styleExamples = formatReplyExamples(examples ?? [])
     suggestion = await suggestWhatsAppReply(history, WHATSAPP_KNOWLEDGE_BASE, dynamicContext, styleExamples)
   } catch (e) {

@@ -39,6 +39,10 @@
     {
       "path": "/api/cron/gefen-monthly-report",
       "schedule": "15 7 1 * *"
+    },
+    {
+      "path": "/api/cron/site-knowledge-sync",
+      "schedule": "0 3 * * *"
     }
   ]
 }
