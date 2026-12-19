@@ -116,6 +116,39 @@ export const GEFEN_LESSON_OPTIONS = [
   { units: 2, label: 'שעה וחצי' },
 ] as const
 
+/** "HH:MM" + minutes → "HH:MM" (wraps past midnight, which a lesson never does). */
+export function addMinutes(hhmm: string, minutes: number): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  const t = (h * 60 + m + minutes) % (24 * 60)
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+
+/**
+ * After a גפן report is saved, ask the server to email the school its
+ * attendance (only schools listed in lib/gefen-school-contacts.ts get one —
+ * currently אסיף משגב). Never throws: the report is already saved, so a mail
+ * problem is returned as a message to show, not an error to undo with.
+ */
+export async function notifyGefenSchool(
+  sessionId: string,
+  accessToken: string | null,
+): Promise<{ sent: boolean; message: string | null }> {
+  if (!accessToken) return { sent: false, message: null }
+  try {
+    const r = await fetch('/api/gefen/notify-school', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ sessionId }),
+    })
+    const j = await r.json().catch(() => ({})) as { sent?: boolean; skipped?: string; error?: string }
+    if (j.sent) return { sent: true, message: '✉️ הנוכחות נשלחה במייל לבית הספר' }
+    if (j.skipped) return { sent: false, message: null }
+    return { sent: false, message: 'הדיווח נשמר, אבל שליחת המייל לבית הספר נכשלה' + (j.error ? `: ${j.error}` : '') }
+  } catch {
+    return { sent: false, message: 'הדיווח נשמר, אבל שליחת המייל לבית הספר נכשלה' }
+  }
+}
+
 export function gefenLessonLabel(units: number | null | undefined): string {
   const u = Number(units) || 0
   const opt = GEFEN_LESSON_OPTIONS.find(o => o.units === u)
@@ -154,6 +187,9 @@ export interface CreateGefenSessionInput {
   hours: number
   /** Names of the children who were present. Required — at least one. */
   children: string[]
+  /** "HH:MM" — when the lesson started. Required; end_time is derived from
+   *  the lesson length. Goes into the school's attendance email. */
+  startTime: string
   /** yyyy-mm-dd, local — the day the activity happened. */
   date: string
 }
@@ -174,7 +210,7 @@ export interface GefenSessionRow {
  * instead of the credited instructor's own staff_pay.hourly_rate.
  */
 export async function createGefenSession(
-  { instructorId, school, hours, children, date }: CreateGefenSessionInput,
+  { instructorId, school, hours, children, startTime, date }: CreateGefenSessionInput,
   client: SupabaseClient = supabase,
 ): Promise<{ data: GefenSessionRow | null; error: string | null }> {
   // No save without attendance — enforced here, the single path both screens
@@ -183,6 +219,9 @@ export async function createGefenSession(
   if (names.length === 0) return { data: null, error: 'חובה למלא את שמות הילדים שהשתתפו' }
   if (!(GEFEN_SCHOOLS as readonly string[]).includes(school.trim())) {
     return { data: null, error: 'צריך לבחור בית ספר מהרשימה' }
+  }
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
+    return { data: null, error: 'צריך למלא את שעת השיעור' }
   }
   if (!GEFEN_LESSON_OPTIONS.some(o => o.units === hours)) {
     return { data: null, error: 'צריך לבחור משך שיעור: 45 דקות או שעה וחצי' }
@@ -197,6 +236,8 @@ export async function createGefenSession(
       class_name: 'גפן',   // keep class_name populated for pages that read it
       branch: school.trim(),
       session_date: date,
+      start_time: startTime,
+      end_time: addMinutes(startTime, hours * GEFEN_LESSON_MINUTES),
       duration: hours,
       gefen_children: names,
       present_count: names.length,
