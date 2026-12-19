@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { FROM, BENNY_EMAIL } from '@/lib/shop-order-email'
 import { isGefenUser, canonicalGefenSchool } from '@/lib/gefen-access'
-import { GEFEN_SCHOOL_CONTACTS } from '@/lib/gefen-school-contacts'
+import { gefenRecipientsFor } from '@/lib/gefen-school-contacts'
 
 // POST { sessionId } — called right after a גפן lesson is saved (instructor
 // tab and coordinator form, via notifyGefenSchool in lib/gefen-access.ts).
@@ -45,8 +45,9 @@ export async function POST(req: NextRequest) {
   if (!s.is_gefen) return NextResponse.json({ skipped: 'not_gefen' })
 
   const school = canonicalGefenSchool(s.branch)
-  const contacts = GEFEN_SCHOOL_CONTACTS[school] ?? []
-  if (contacts.length === 0) return NextResponse.json({ skipped: 'no_contacts' })
+  // At אסיף the grade (and so the coordinator) follows the lesson's start time.
+  const { grade, emails } = gefenRecipientsFor(school, s.start_time)
+  if (emails.length === 0) return NextResponse.json({ skipped: 'no_contacts' })
   const kids = (s.gefen_children ?? []) as string[]
   if (kids.length === 0) return NextResponse.json({ skipped: 'no_children' })
   if (s.gefen_school_notified_at) return NextResponse.json({ skipped: 'already_sent' })
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
 
   const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;max-width:560px;font-size:15px;line-height:1.8">
   <p style="margin:0 0 8px">שלום,</p>
-  <p style="margin:0 0 4px">להלן נוכחות גפן אופניים</p>
+  <p style="margin:0 0 4px">להלן נוכחות גפן אופניים${grade ? ` — כיתות ${esc(grade)}` : ''}</p>
   <p style="margin:0 0 12px;color:#555">${esc(dateLabel)}${time ? ` · ${esc(time)}` : ''}</p>
   <ol style="margin:0;padding-right:22px">
     ${kids.map(k => `<li>${esc(k)}</li>`).join('')}
@@ -82,10 +83,10 @@ export async function POST(req: NextRequest) {
         headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from: FROM,
-          to: contacts.map(c => c.email),
+          to: emails,
           bcc: [BENNY_EMAIL],
           reply_to: BENNY_EMAIL,
-          subject: `נוכחות גפן אופניים — ${s.session_date.split('-').reverse().join('/')}`,
+          subject: `נוכחות גפן אופניים${grade ? ` — כיתות ${grade}` : ''} — ${s.session_date.split('-').reverse().join('/')}`,
           html,
         }),
       })
@@ -101,5 +102,5 @@ export async function POST(req: NextRequest) {
     await db.from('class_sessions').update({ gefen_school_notified_at: null }).eq('id', sessionId)
     return NextResponse.json({ sent: false, error: 'mail_failed' }, { status: 502 })
   }
-  return NextResponse.json({ sent: true, to: contacts.length })
+  return NextResponse.json({ sent: true, to: emails.length, grade })
 }
