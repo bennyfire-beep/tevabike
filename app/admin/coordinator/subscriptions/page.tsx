@@ -2,15 +2,15 @@
 import { useState, useEffect, useCallback, Fragment } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
-import { isBenny } from '@/lib/salary-access'
+import { isBillingAdmin } from '@/lib/salary-access'
 import { downloadCsv } from '@/lib/csv-export'
 
 // ============================================================
 // הוראות קבע — חוגים (iCredit)
 // נתיב: app/admin/coordinator/subscriptions/page.tsx
 // כל הוראת קבע שנפתחה מטופס ההרשמה (/register), עם כל החיובים והחשבוניות
-// שהגיעו מ-iCredit (club_subscription_events). כפתור עצירה/חידוש של החיוב —
-// לבני בלבד (app/api/admin/club-subscription-pause). ביטול סופי — ידנית ב-iCredit.
+// שהגיעו מ-iCredit (club_subscription_events). כפתורי עצירה/חידוש/יום חיוב —
+// לבני, שיר וטל בלבד (app/api/admin/club-subscription-pause). ביטול סופי — ידנית ב-iCredit.
 // ============================================================
 
 type Sub = {
@@ -73,7 +73,7 @@ const fmtDate = (iso: string | null) =>
 
 export default function SubscriptionsAdminPage() {
   const user = useCoordinator()
-  const benny = isBenny(user?.email)
+  const canBill = isBillingAdmin(user?.email)
   const [subs, setSubs] = useState<Sub[]>([])
   const [events, setEvents] = useState<Ev[]>([])
   const [loading, setLoading] = useState(true)
@@ -236,19 +236,19 @@ export default function SubscriptionsAdminPage() {
                       <button onClick={() => setOpen(open === s.id ? null : s.id)} style={{ ...btnStyle, padding: '5px 10px', fontSize: 12 }}>
                         חשבוניות ({evs.filter(e => e.document_number).length})
                       </button>
-                      {benny && s.status === 'active' && (
+                      {canBill && s.status === 'active' && (
                         <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'pause')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6, background: '#1e2a3a', color: '#7cc4fa', borderColor: '#2b4560' }}>
                           ⏸ עצירת חיוב
                         </button>
                       )}
-                      {benny && (s.status === 'active' || s.status === 'paused') && (
+                      {canBill && (s.status === 'active' || s.status === 'paused') && (
                         <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'day')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
                           📅 יום חיוב
                         </button>
                       )}
-                      {benny && s.status === 'paused' && (
+                      {canBill && s.status === 'paused' && (
                         <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'resume')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
                           ▶ חידוש חיוב

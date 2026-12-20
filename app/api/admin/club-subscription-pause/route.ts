@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/admin-api'
-import { isBenny } from '@/lib/salary-access'
+import { isBillingAdmin } from '@/lib/salary-access'
 import { ICREDIT_API } from '@/lib/club-payment-server'
 
 // ============================================================
 // נתיב: app/api/admin/club-subscription-pause/route.ts
-// עצירה / חידוש של חיוב בהוראת קבע של חוג — לבני בלבד.
+// עצירה / חידוש / שינוי יום חיוב בהוראת קבע של חוג — לבני, שיר וטל בלבד
+// (BILLING_ADMINS ב-lib/salary-access.ts).
 //
 // POST { id, action: 'pause' | 'resume' }
 // POST { id, action: 'day', day: 1–28 } — move the monthly charge to another
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!auth) return NextResponse.json({ ok: false, error: 'לא מחובר' }, { status: 401 })
   const { data: caller, error: authErr } = await db.auth.getUser(auth)
   if (authErr || !caller?.user) return NextResponse.json({ ok: false, error: 'ההזדהות נכשלה, התחבר מחדש' }, { status: 401 })
-  if (!isBenny(caller.user.email)) return NextResponse.json({ ok: false, error: 'רק בני יכול לעצור או לחדש חיוב' }, { status: 403 })
+  if (!isBillingAdmin(caller.user.email)) return NextResponse.json({ ok: false, error: 'רק בני, שיר וטל יכולים לשנות חיוב' }, { status: 403 })
 
   const token = process.env.ICREDIT_RECURRING_TOKEN
   if (!token) return NextResponse.json({ ok: false, error: 'ICREDIT_RECURRING_TOKEN לא מוגדר' }, { status: 503 })
