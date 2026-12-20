@@ -3,6 +3,7 @@ import {
   SESSIONS, isPast, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, MEMBER_PRICE, RENTAL_PRICE,
 } from '@/lib/ride-sessions'
 import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
+import { TRIP_TITLE, TRIP_DATES, EVENT_SLUG as DAROM_SLUG, MIN_RIDERS as DAROM_MIN_RIDERS } from '@/lib/darom-2027'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The dynamic half of the WhatsApp reply-suggestion context: prices/dates that
@@ -71,6 +72,38 @@ async function fetchOpenTrips(admin: SupabaseClient): Promise<string | null> {
       `(או €${t.price_large_group} בקבוצה גדולה), מקדמה ₪${t.deposit_ils}.`
     )
     .join('\n')
+}
+
+/** Last riding day of טיול הדרום — after it the trip drops out of the bot's context. */
+const DAROM_LAST_DAY = '2027-01-29'
+
+/**
+ * טיול הדרום (adults, Israel) — dates and rules from lib/darom-2027.ts, room
+ * prices from paid_events (the same row the /darom-2027 page and the payment
+ * use), so the bot quotes exactly what the page charges.
+ */
+async function fetchDaromTrip(admin: SupabaseClient): Promise<string | null> {
+  const today = new Date().toISOString().slice(0, 10)
+  if (today > DAROM_LAST_DAY) return null
+
+  const { data, error } = await admin.from('paid_events').select('prices').eq('slug', DAROM_SLUG).maybeSingle()
+  if (error) console.error('[site-content] paid_events query failed:', error.message)
+  const prices = ((data?.prices ?? []) as { label: string; price: number }[])
+    .filter((p) => p && typeof p.price === 'number')
+    .map((p) => `${p.label} ${p.price.toLocaleString('he-IL')} ₪`)
+    .join(', ')
+
+  return [
+    `${TRIP_TITLE} — טיול רכיבה למבוגרים בארץ, ${TRIP_DATES}.`,
+    'שלושה ימי רכיבה במדבר: שחרות, יוטבתה, נאות סמדר והללויה (יום אחרון: לופ אבטיח והללויה, יציאה לשדה בוקר). עד 40 ק״מ ביום, אופניים רגילים או חשמליים.',
+    'לינה: שני לילות ביהל.',
+    prices ? `מחיר לאדם, כולל מע״מ: ${prices}.` : 'מחיר: לפי דף הטיול באתר.',
+    'כולל: הסעות ותמיכה במסלולים, שני לילות לינה ביהל, 2 ארוחות בוקר, כריכים לרכיבה. ארוחות צהריים וערב לא כלולות.',
+    `הטיול יוצא במינימום ${DAROM_MIN_RIDERS} נרשמים.`,
+    'הסעה של טבע בייק יוצאת ממשגב ביום רביעי 27.1 בשעה 06:00, הלוך וחזור (אפשר להצטרף בכביש 6 או בדרך, או להגיע עצמאית). מקומות בהסעה לפי סדר התשלום.',
+    'מתאים למבוגרים בכושר טוב, רגילים לרכיבות שטח ארוכות וטיפוסים.',
+    'הרשמה ותשלום מאובטח באתר: https://www.tevabike.com/darom-2027 — המקום נשמר רק אחרי תשלום. לפרטים: בני להט 052-5708084.',
+  ].join('\n')
 }
 
 function fmtSessionDate(iso: string): string {
@@ -189,10 +222,11 @@ export function recentCustomerText(history: { direction: 'inbound' | 'outbound';
  * text (recentCustomerText), used to pick which website pages to quote.
  */
 export async function fetchDynamicSiteContent(admin: SupabaseClient, query = ''): Promise<string> {
-  const [shop, workshops, trips, groups, site] = await Promise.all([
+  const [shop, workshops, trips, darom, groups, site] = await Promise.all([
     fetchPageText('/shop'),
     fetchOpenWorkshops(admin),
     fetchOpenTrips(admin),
+    fetchDaromTrip(admin),
     fetchActiveGroups(admin),
     siteKnowledgeForQuery(admin, query),
   ])
@@ -200,7 +234,8 @@ export async function fetchDynamicSiteContent(admin: SupabaseClient, query = '')
   const parts: string[] = []
   if (groups) parts.push(`חוגים פעילים כרגע (ללוח זמנים בלבד — למחיר תמיד לפי המידע הסטטי למעלה, לא להמציא כאן):\n${groups}`)
   if (workshops) parts.push(`סדנאות פתוחות כרגע:\n${workshops}`)
-  if (trips) parts.push(`טיולים פתוחים כרגע:\n${trips}`)
+  if (darom) parts.push(`טיול בארץ פתוח להרשמה כרגע:\n${darom}`)
+  if (trips) parts.push(`טיולי חו״ל (מורזין) פתוחים כרגע:\n${trips}`)
   const rides = rideTripsText()
   if (rides) parts.push(`טיולי רכיבה בארץ (פעמיים בחודש, טיולי בוקר מודרכים של כ־4 שעות):\n${rides}`)
   if (shop) parts.push(`חנות (tevabike.com/shop) — כרגע באתר:\n${shop}`)
