@@ -546,13 +546,13 @@ export default function Home() {
                   WhatsApp
                 </a>
                 <a
-                  href="mailto:info@tevbike.com"
+                  href="mailto:info@tevabike.com"
                   style={{ color: 'rgba(255,255,255,0.42)', fontSize: 14, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, transition: 'color .2s' }}
                   onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = PINK}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.42)'}
                 >
                   <span style={{ width: 30, height: 30, borderRadius: 8, background: `${PINK}22`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>✉️</span>
-                  info@tevbike.com
+                  info@tevabike.com
                 </a>
                 <a
                   href="https://waze.com/ul/hsvc4fmkzh"
