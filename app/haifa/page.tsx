@@ -141,7 +141,7 @@ export default function HaifaPage() {
             <ul className="space-y-2 text-lg">
               <li>👧👦 ילדות וילדים בגילאי {HAIFA_AGES}</li>
               <li>🚵 רכיבת שטח ואנדורו</li>
-              <li>🗓️ פתיחה: {HAIFA_OPENING}</li>
+              <li>🗓️ החוג ייפתח {HAIFA_OPENING}</li>
               <li>📅 יום {HAIFA_DAY_LABEL}, <span dir="ltr">{HAIFA_TIME}</span></li>
               <li>📍 {HAIFA_MEETING_POINT}</li>
               <li>💰 ₪{HAIFA_PRICE} לחודש</li>
