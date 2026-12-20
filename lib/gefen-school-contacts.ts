@@ -27,6 +27,11 @@ export const GEFEN_SCHOOL_CONTACTS: Record<string, GefenGradeContact[]> = {
     { grade: 'ז׳', from: '09:40', to: '11:30', email: '1002846000@hityash.org.il', label: 'שחר — רכז שכבה ז' },
     { grade: 'ט׳', from: '11:30', to: '15:00', email: '1002234262@hityash.org.il', label: 'אילת — רכזת שכבה ט' },
   ],
+  // קציר משגב — כל השיעורים, בכל שעה, לשירן בן שיטרית. בלי חלוקה לשכבות
+  // (grade ריק, כך שבמייל לא מופיעה שכבה).
+  'קציר משגב': [
+    { grade: '', from: '00:00', to: '24:00', email: '1002644325@hityash.org.il', label: 'שירן בן שיטרית' },
+  ],
 }
 
 /**
