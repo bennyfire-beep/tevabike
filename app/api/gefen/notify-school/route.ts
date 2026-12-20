@@ -7,7 +7,7 @@ import { gefenRecipientsFor } from '@/lib/gefen-school-contacts'
 // POST { sessionId } — called right after a גפן lesson is saved (instructor
 // tab and coordinator form, via notifyGefenSchool in lib/gefen-access.ts).
 // If the lesson's school has contacts in lib/gefen-school-contacts.ts
-// (currently only אסיף משגב), emails them the attendance: date, time and the
+// (אסיף משגב, קציר משגב), emails them the attendance: date, time and the
 // names of the children present, in a short plain note — nothing about pay. Benny gets a bcc.
 //
 // Once per session: gefen_school_notified_at is claimed atomically before
