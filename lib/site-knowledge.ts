@@ -49,7 +49,8 @@ const STALE_AFTER_MS = 12 * 60 * 60 * 1000
 /** Prompt budget — see the header comment. */
 const CATALOG_TITLE_MAX = 60
 const EXCERPT_PAGES = 2
-const EXCERPT_CHARS_PER_PAGE = 1500
+/** The best-matching page gets more room than the second one. */
+const EXCERPT_CHARS = [2200, 1000]
 
 type CrawledPage = { path: string; title: string; lines: string[]; links: string[] }
 
@@ -89,7 +90,7 @@ function decodeEntities(s: string): string {
 function parsePage(html: string, path: string): CrawledPage {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)
   const rawTitle = titleMatch ? decodeEntities(titleMatch[1]).trim() : ''
-  const title = rawTitle.replace(/\s*[|·–-]\s*טבע בייק\s*$/u, '').trim() || path
+  const title = rawTitle.replace(/\s*[|·–—-]\s*טבע בייק\s*$/u, '').trim() || path
 
   const links: string[] = []
   for (const m of html.matchAll(/href\s*=\s*["']([^"'#]+)["']/gi)) {
@@ -191,18 +192,23 @@ export async function syncSiteKnowledge(admin: SupabaseClient): Promise<SiteKnow
     const oldHash = new Map((existing ?? []).map((r: { path: string; content_hash: string }) => [r.path, r.content_hash]))
 
     const now = new Date().toISOString()
+    const homeTitle = pages.find((p) => p.path === '/')?.title ?? null
     let changed = 0
     const rows = pages.map((p) => {
       const content = p.lines
         .filter((l) => l.length > 80 || (lineCount.get(l) ?? 0) < boilerplateMin)
         .join('\n')
         .slice(0, MAX_PAGE_CHARS)
-      const hash = createHash('sha256').update(`${p.title}\n${content}`).digest('hex')
+      // Pages without their own <title> inherit the site's default one; name
+      // them by their first line instead, so the page list tells them apart.
+      const firstLine = content.split('\n')[0] ?? ''
+      const title = p.path !== '/' && p.title === homeTitle && firstLine ? firstLine.slice(0, 80) : p.title
+      const hash = createHash('sha256').update(`${title}\n${content}`).digest('hex')
       const isChanged = oldHash.get(p.path) !== hash
       if (isChanged) changed++
       return {
         path: p.path,
-        title: p.title.slice(0, 200),
+        title: title.slice(0, 200),
         content,
         content_hash: hash,
         is_active: true,
@@ -281,8 +287,16 @@ function scorePage(page: StoredPage, terms: string[]): number {
   return score
 }
 
-/** The page's opening lines plus the lines that match the query, in page order. */
-function excerpt(page: StoredPage, terms: string[]): string {
+/** A line that carries a hard fact: a price, a date, a time or an age range. */
+const FACT_LINE = /₪|\d{1,2}[./]\d{1,2}|\d{1,2}:\d{2}|\d+\s*[–-]\s*\d+|(ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)\s*\d{4}/
+
+/**
+ * The page's opening lines, its fact lines (prices, dates, times) and the
+ * lines that match the query, in page order. Fact lines are kept even when
+ * the customer's words don't appear in them — "כמה עולה?" never shares a word
+ * with "₪ 300 לחודש" — so the bot can quote the number instead of giving up.
+ */
+function excerpt(page: StoredPage, terms: string[], maxChars: number): string {
   const lines = page.content.split('\n')
   const keep = new Set<number>()
   for (let i = 0; i < Math.min(4, lines.length); i++) keep.add(i)
@@ -292,13 +306,14 @@ function excerpt(page: StoredPage, terms: string[]): string {
       keep.add(i)
       if (i + 1 < lines.length) keep.add(i + 1) // the value after a label ("מחיר" → "₪300")
     }
+    if (FACT_LINE.test(l)) keep.add(i)
   })
   let out = ''
   let prev = -2
   for (const i of [...keep].sort((a, b) => a - b)) {
     const sep = out ? (i === prev + 1 ? ' | ' : ' … ') : ''
     const piece = sep + lines[i]
-    if (out.length + piece.length > EXCERPT_CHARS_PER_PAGE) break
+    if (out.length + piece.length > maxChars) continue
     out += piece
     prev = i
   }
@@ -375,7 +390,9 @@ export async function siteKnowledgeForQuery(admin: SupabaseClient, query: string
     if (relevant.length > 0) {
       parts.push(
         `תוכן מהדפים הרלוונטיים לשאלה (ציטוט מהאתר; מחיר/תאריך מותר למסור רק אם הוא כתוב כאן במפורש):\n` +
-          relevant.map(({ p }) => `[${p.title} — ${SITE_ORIGIN}${p.path === '/' ? '' : p.path}]\n${excerpt(p, terms)}`).join('\n\n'),
+          relevant
+            .map(({ p }, i) => `[${p.title} — ${SITE_ORIGIN}${p.path === '/' ? '' : p.path}]\n${excerpt(p, terms, EXCERPT_CHARS[i] ?? 1000)}`)
+            .join('\n\n'),
       )
     }
     return parts.join('\n\n')
