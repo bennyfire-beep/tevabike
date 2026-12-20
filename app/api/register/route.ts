@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { sendRegistrationConfirmation } from '@/lib/whatsapp-templates'
-import { clubPrice } from '@/lib/club-pricing'
+import { chargeCount, clubPrice } from '@/lib/club-pricing'
 import {
   ICREDIT_API, PAYMENT_OPEN, RECURRING_TERMS, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, isTestCode,
 } from '@/lib/club-payment-server'
@@ -213,6 +213,7 @@ export async function POST(req: Request) {
 
     // ── iCredit standing-order page ──
     const amount = isTest ? TEST_PRICE : price.amount
+    const charges = chargeCount(isKids ? 'kids' : 'adults', isTest)
     const { data: sub, error: subErr } = await supabase
       .from('club_subscriptions')
       .insert({
@@ -225,6 +226,7 @@ export async function POST(req: Request) {
         branch: body.branch,
         plan_label: price.label,
         amount_monthly: amount,
+        planned_charges: charges,
         is_test: isTest,
       })
       .select('id')
@@ -248,6 +250,7 @@ export async function POST(req: Request) {
           Items: [{ UnitPrice: amount, Quantity: 1, Description: description }],
           PriceIncludeVAT: true,
           ...RECURRING_TERMS,
+          RecurringSaleCount: charges,
           RedirectURL: `${origin}/register/paid`,
           FailRedirectURL: `${origin}/register?payment=failed`,
           IPNURL: `${origin}/api/register/ipn`,

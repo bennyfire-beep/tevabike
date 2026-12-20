@@ -6,7 +6,7 @@ import {
   HAIFA_AGES, HAIFA_BRANCH, HAIFA_COORDINATOR, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_GEAR,
   HAIFA_MEETING_POINT, HAIFA_OPENING, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
 } from '@/lib/haifa'
-import { FIXED_BRANCHES, PAYMENT_OPEN, TEST_PRICE, TRACK_BRANCH_DAYS, TRACK_PRICES, clubPrice } from '@/lib/club-pricing'
+import { FIXED_BRANCHES, KIDS_LAST_CHARGE_LABEL, PAYMENT_OPEN, TEST_CHARGES, TEST_PRICE, TRACK_BRANCH_DAYS, TRACK_PRICES, clubPrice } from '@/lib/club-pricing'
 
 const MATNAS_URL = 'https://hugim.eprmuni.co.il/class-search-results?municipalityCode=41&classes=2181'
 
@@ -602,8 +602,13 @@ export default function RegisterPage({
                       </span>
                     </div>
                     <p className="text-xs text-stone-400 leading-relaxed">
-                      התשלום בכרטיס אשראי בהוראת קבע חודשית, בעמוד המאובטח של iCredit. חשבונית מס קבלה נשלחת במייל בכל חיוב.
-                      ביטול: הודעה 14 יום לפני החיוב הבא.
+                      התשלום בכרטיס אשראי בהוראת קבע חודשית, בעמוד המאובטח של iCredit, ב-1 בכל חודש עבור החודש הקרוב.{' '}
+                      {testCode
+                        ? `בדיקה: ${TEST_CHARGES} חיובים בלבד.`
+                        : isKids
+                          ? `החיוב האחרון ב${KIDS_LAST_CHARGE_LABEL}, סוף שנת הפעילות.`
+                          : 'החיוב נמשך עד שמבקשים לעצור (הודעה 14 יום מראש).'}{' '}
+                      חשבונית מס קבלה נשלחת במייל בכל חיוב. פרטים בתקנון.
                     </p>
                   </div>
                 )}

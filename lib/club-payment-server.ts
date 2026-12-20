@@ -33,19 +33,21 @@ export const RIVHIT_DOC_INVOICE_RECEIPT = 2
 
 // The public switch and the ₪1 test price live in lib/club-pricing.ts (the form reads them too).
 export { PAYMENT_OPEN, TEST_PRICE } from '@/lib/club-pricing'
+import { CHARGE_DAY } from '@/lib/club-pricing'
 
 // The standing order's terms, sent with every payment page. Field meanings
 // from Rivhit's API docs (rivhit-api.readme.io, CreateSale):
-//   Cycle 3 = monthly, Step 1 = every month, Count 0 = until cancelled,
-//   Day = day of the month to charge (1–28), AutoCharge = charge by itself.
+//   Cycle 3 = monthly, Step 1 = every month, Day = day of the month to charge
+//   (1–28), AutoCharge = charge by itself. RecurringSaleCount (how many
+//   charges; 0 = until cancelled) is added per registration from
+//   chargeCount() in lib/club-pricing.ts — kids end in June, adults don't.
 // What iCredit does with the FIRST month (charged now, or on Day) is one of
 // the things the ₪1 test is for — see club_subscription_events afterwards.
 export const RECURRING_TERMS = {
   CreateRecurringSale: true,
   RecurringSaleCycle: 3,
   RecurringSaleStep: 1,
-  RecurringSaleCount: 0,
-  RecurringSaleDay: 1,
+  RecurringSaleDay: CHARGE_DAY,
   RecurringSaleAutoCharge: true,
 } as const
 

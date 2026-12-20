@@ -6,7 +6,9 @@
 --   awaiting_payment → the iCredit page was opened, no verified IPN yet
 --   active           → iCredit verified the standing order
 --   failed           → the payment page could not be opened
---   cancelled        → the standing order was cancelled (by hand for now)
+--   paused           → Benny stopped the charges (iCredit IsActive=false);
+--                      can be resumed from /admin/coordinator/subscriptions
+--   cancelled        → the standing order was cancelled (by hand in iCredit)
 --
 -- Every IPN iCredit sends (creation + each monthly charge) is kept in
 -- club_subscription_events, so the ₪1 test shows exactly what iCredit sends
@@ -26,7 +28,9 @@ create table if not exists club_subscriptions (
   amount_monthly numeric(10, 2) not null,
   is_test boolean not null default false,
   status text not null default 'awaiting_payment'
-    check (status in ('awaiting_payment', 'active', 'failed', 'cancelled')),
+    check (status in ('awaiting_payment', 'active', 'paused', 'failed', 'cancelled')),
+  planned_charges int not null default 0, -- 0 = until cancelled (adults)
+  paused_at timestamptz,
   icredit_private_sale_token text,
   icredit_public_sale_token text unique,
   icredit_sale_id text,

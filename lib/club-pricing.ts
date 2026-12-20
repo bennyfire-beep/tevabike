@@ -22,6 +22,32 @@ import { HAIFA_BRANCH, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_PRICE, HAIFA_TIME
 export const PAYMENT_OPEN = false as boolean
 export const TEST_PRICE = 1
 
+// ── How long the standing order runs ────────────────────────────────────────
+// Kids: the activity year ends 20.6.2027 (app/terms, section א) and each
+// charge pays for the coming month in advance (section יג), so the last
+// charge is on 1.6.2027. July activity, if it happens, is charged separately.
+// Adults: until they ask to stop (RecurringSaleCount 0).
+// Update KIDS_LAST_CHARGE when the next activity year opens.
+export const KIDS_LAST_CHARGE = '2027-06-01'
+export const KIDS_LAST_CHARGE_LABEL = 'יוני 2027'
+export const CHARGE_DAY = 1 // day of the month iCredit charges on
+// The ₪1 test link runs a short standing order, so it shows a future charge.
+export const TEST_CHARGES = 3
+
+/**
+ * How many charges to tell iCredit about. 0 = until cancelled (adults).
+ * Kids: the first charge at signup, plus one on CHARGE_DAY of every month
+ * up to and including KIDS_LAST_CHARGE. (Whether iCredit really charges the
+ * first month at signup is checked by the ₪1 test.)
+ */
+export function chargeCount(type: 'kids' | 'adults', isTest: boolean, now = new Date()): number {
+  if (isTest) return TEST_CHARGES
+  if (type === 'adults') return 0
+  const [y, m] = KIDS_LAST_CHARGE.split('-').map(Number)
+  const monthsAhead = (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth())
+  return Math.max(1, 1 + monthsAhead)
+}
+
 export type ClubTrack = 'once_weekly' | 'twice_weekly'
 
 // Branches where the kid picks a track (once or twice a week).

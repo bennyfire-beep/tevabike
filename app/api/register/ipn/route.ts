@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
   // anything else that verifies = the standing order being created.
   const kind: 'created' | 'charge' | 'unverified' = !verified
     ? 'unverified'
-    : sub.status === 'active' && chargeNumber > 0 ? 'charge' : 'created'
+    : (sub.status === 'active' || sub.status === 'paused') && chargeNumber > 0 ? 'charge' : 'created'
 
   // Replays of the same charge are logged once (same sale + charge number).
   const { data: dup } = await db
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
       document_number,
       document_url,
       ...(chargeNumber > 0 ? { charge_count: chargeNumber, last_charge_at: now } : {}),
-    }).eq('id', sub.id).neq('status', 'active')
+    }).eq('id', sub.id).eq('status', 'awaiting_payment')
   } else {
     await db.from('club_subscriptions').update({
       charge_count: Math.max(sub.charge_count, chargeNumber),
