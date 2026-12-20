@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { sendRegistrationConfirmation } from '@/lib/whatsapp-templates'
+import { chargeCount, clubPrice } from '@/lib/club-pricing'
+import {
+  ICREDIT_API, PAYMENT_OPEN, RECURRING_TERMS, RIVHIT_DOC_INVOICE_RECEIPT, TEST_PRICE, isTestCode,
+} from '@/lib/club-payment-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -84,6 +88,8 @@ async function notifyRegistration(r: {
   }
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export async function POST(req: Request) {
   try {
     const body = await req.json()
@@ -91,6 +97,21 @@ export async function POST(req: Request) {
 
     if (!body.full_name || !body.phone || !body.branch || (isKids && !body.child_name)) {
       return NextResponse.json({ error: 'חסרים שדות חובה' }, { status: 400 })
+    }
+
+    // ── Is this registration paid on the site (iCredit standing order)? ──
+    // The price is recomputed here from lib/club-pricing — body.amount_monthly
+    // from the browser is never used for the charge.
+    const isTest = isTestCode(body.test_code)
+    const price = clubPrice({ type: isKids ? 'kids' : 'adults', branch: String(body.branch), track: body.track })
+    const recurringToken = process.env.ICREDIT_RECURRING_TOKEN
+    const pay = (PAYMENT_OPEN || isTest) && price !== null && !!recurringToken
+    if ((PAYMENT_OPEN || isTest) && price && !recurringToken) {
+      console.error('[register] ICREDIT_RECURRING_TOKEN is not set — registering without payment')
+    }
+    const email = String(body.email ?? '').trim().toLowerCase().slice(0, 120)
+    if (pay && !EMAIL.test(email)) {
+      return NextResponse.json({ error: 'צריך כתובת מייל תקינה: אליה תישלח החשבונית' }, { status: 400 })
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -118,7 +139,7 @@ export async function POST(req: Request) {
       .insert({
         full_name: body.full_name,
         phone: body.phone,
-        email: body.email || null,
+        email: email || null,
         branch: body.branch,
         city: body.city || null,
         class_type: body.class_type || null,
@@ -129,7 +150,7 @@ export async function POST(req: Request) {
           body.chosen_day === '' || body.chosen_day === null || body.chosen_day === undefined
             ? null
             : parseInt(String(body.chosen_day), 10),
-        amount_monthly: body.amount_monthly ?? null,
+        amount_monthly: price ? price.amount : body.amount_monthly ?? null,
         promo_code: body.promo_code || null,
         child_name: body.child_name || null,
         child_age: body.child_age ? parseInt(body.child_age, 10) : null,
@@ -188,7 +209,86 @@ export async function POST(req: Request) {
       utm_campaign,
     })
 
-    return NextResponse.json({ ok: true })
+    if (!pay || !price || !inserted) return NextResponse.json({ ok: true })
+
+    // ── iCredit standing-order page ──
+    const amount = isTest ? TEST_PRICE : price.amount
+    const charges = chargeCount(isKids ? 'kids' : 'adults', isTest)
+    const { data: sub, error: subErr } = await supabase
+      .from('club_subscriptions')
+      .insert({
+        registration_id: inserted.id,
+        registration_type: isKids ? 'kids' : 'adults',
+        full_name: body.full_name,
+        child_name: body.child_name || null,
+        phone: body.phone,
+        email,
+        branch: body.branch,
+        plan_label: price.label,
+        amount_monthly: amount,
+        planned_charges: charges,
+        is_test: isTest,
+      })
+      .select('id')
+      .single()
+    if (subErr || !sub) {
+      console.error('[register] club_subscriptions insert failed:', subErr)
+      // The registration is saved; the coordinator can still send a link by hand.
+      return NextResponse.json({ ok: true, paymentError: true })
+    }
+
+    const origin = new URL(req.url).origin
+    const [first, ...rest] = String(body.full_name).trim().split(/\s+/)
+    const description = `${isTest ? '[בדיקה] ' : ''}${price.label}${isKids && body.child_name ? ` · ${body.child_name}` : ''} · מנוי חודשי`
+    let page: { URL?: string; Status?: number; PrivateSaleToken?: string; PublicSaleToken?: string; DebugMessage?: string | null }
+    try {
+      const res = await fetch(`${ICREDIT_API}/GetUrl`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          GroupPrivateToken: recurringToken,
+          Items: [{ UnitPrice: amount, Quantity: 1, Description: description }],
+          PriceIncludeVAT: true,
+          ...RECURRING_TERMS,
+          RecurringSaleCount: charges,
+          RedirectURL: `${origin}/register/paid`,
+          FailRedirectURL: `${origin}/register?payment=failed`,
+          IPNURL: `${origin}/api/register/ipn`,
+          CustomerFirstName: first,
+          CustomerLastName: rest.join(' ') || first,
+          EmailAddress: email,
+          PhoneNumber: body.phone,
+          Custom1: sub.id,
+          Order: `club ${sub.id}`,
+          DocumentType: RIVHIT_DOC_INVOICE_RECEIPT,
+          DocumentLanguage: 'he',
+          SendMail: true,
+        }),
+        cache: 'no-store',
+      })
+      page = await res.json()
+    } catch (e) {
+      console.error('[register] iCredit GetUrl failed:', e)
+      page = {}
+    }
+
+    if (page.Status !== 0 || !page.URL) {
+      console.error('[register] iCredit GetUrl refused:', page.Status, page.DebugMessage)
+      await supabase.from('club_subscriptions').update({ status: 'failed' }).eq('id', sub.id)
+      return NextResponse.json({ ok: true, paymentError: true })
+    }
+
+    // iCredit appends ?Token=<public sale token> to RedirectURL.
+    let publicToken = page.PublicSaleToken ?? null
+    if (!publicToken) {
+      try { publicToken = new URL(page.URL).searchParams.get('Token') } catch { publicToken = null }
+    }
+    await supabase.from('club_subscriptions').update({
+      icredit_private_sale_token: page.PrivateSaleToken ?? null,
+      icredit_public_sale_token: publicToken,
+    }).eq('id', sub.id)
+
+    return NextResponse.json({ ok: true, payUrl: page.URL })
   } catch (e) {
     console.error(e)
     return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 })
