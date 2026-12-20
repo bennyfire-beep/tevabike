@@ -6,6 +6,7 @@ import {
   HAIFA_AGES, HAIFA_BRANCH, HAIFA_COORDINATOR, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_GEAR,
   HAIFA_MEETING_POINT, HAIFA_OPENING, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
 } from '@/lib/haifa'
+import { FIXED_BRANCHES, PAYMENT_OPEN, TEST_PRICE, TRACK_BRANCH_DAYS, TRACK_PRICES, clubPrice } from '@/lib/club-pricing'
 
 const MATNAS_URL = 'https://hugim.eprmuni.co.il/class-search-results?municipalityCode=41&classes=2181'
 
@@ -26,8 +27,7 @@ const BRANCHES = [
 
 // חוג בית-ספרי חד-מסלולי — יום, מחיר ומדריך קבועים, אין בחירת מסלול/יום.
 const GILON_BRANCH = 'צורית-גילון'
-const GILON_PRICE = 270
-const GILON_DAY_INDEX = '2' // שלישי (0=ראשון..6=שבת), תואם ל-groups.days_of_week/DAY_LABEL בשרת
+const GILON_PRICE = FIXED_BRANCHES[GILON_BRANCH].price
 const GILON_INSTRUCTOR = 'ארז דגן'
 
 // מבוגרים — כרגע פעיל רק משגב (ביריה, מטה אשר ופרוד-אמירים הן חוגי ילדים/נוער
@@ -56,23 +56,20 @@ const TRACKS = [
   {
     value: 'once_weekly',
     title: 'פעם בשבוע',
-    price: 300,
-    desc: 'אימון קבוע אחד בשבוע — בוחרים ראשון או חמישי',
+    price: TRACK_PRICES.once_weekly,
+    desc: 'אימון קבוע אחד בשבוע — בוחרים יום',
   },
   {
     value: 'twice_weekly',
     title: 'פעמיים בשבוע',
-    price: 550,
-    desc: 'ראשון וגם חמישי — אימון כפול בשבוע',
+    price: TRACK_PRICES.twice_weekly,
+    desc: 'שני הימים — אימון כפול בשבוע',
     best: true,
   },
 ]
 
-// 0 = Sunday .. 6 = Saturday, matching groups.days_of_week in Supabase.
-const TRACK_DAYS = [
-  { value: '0', label: "יום ראשון" },
-  { value: '4', label: "יום חמישי" },
-]
+// Fixed-price branches other than Gilon/Haifa (which have their own boxes).
+const PROD_BRANCH = 'פרוד-אמירים'
 
 export default function RegisterPage({
   searchParams,
@@ -86,6 +83,9 @@ export default function RegisterPage({
     qType === 'kids' && typeof sp.branch === 'string' && BRANCHES.some((b) => b.value === sp.branch)
       ? sp.branch
       : ''
+  // Hidden ₪1 test link: /register?test=<CLUB_PAYMENT_TEST_CODE> (checked on the server).
+  const testCode = typeof sp.test === 'string' ? sp.test : ''
+  const paymentFailed = sp.payment === 'failed'
   const [type, setType] = useState<'' | 'kids' | 'adults'>(qType)
   const [form, setForm] = useState({
     child_name: '',
@@ -139,7 +139,12 @@ export default function RegisterPage({
   const isGilon = form.branch === GILON_BRANCH
   // חיפה — כמו גילון: מסלול אחד קבוע (שני, ₪300), אין בחירת מסלול/יום.
   const isHaifa = isKids && form.branch === HAIFA_BRANCH
-  const noTrack = isGilon || isHaifa
+  const isProd = isKids && form.branch === PROD_BRANCH
+  const noTrack = isKids && !!FIXED_BRANCHES[form.branch]
+  const trackDays = TRACK_BRANCH_DAYS[form.branch] ?? []
+  // Paid on the site with an iCredit standing order (הוראת קבע)?
+  const price = type ? clubPrice({ type, branch: form.branch, track: isKids ? form.track : null }) : null
+  const payNow = (PAYMENT_OPEN || !!testCode) && !!price
   const promo = promoActive()
 
   async function submit() {
@@ -161,7 +166,11 @@ export default function RegisterPage({
       return
     }
     if (isKids && !noTrack && form.track === 'once_weekly' && !form.chosen_day) {
-      setError('בחרו יום קבוע — ראשון או חמישי')
+      setError('בחרו יום קבוע')
+      return
+    }
+    if (payNow && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('צריך כתובת מייל תקינה: אליה תישלח החשבונית החודשית')
       return
     }
     if (!isKids && form.branch === 'משגב' && !form.chosen_day) {
@@ -195,7 +204,8 @@ export default function RegisterPage({
           track: isHaifa ? 'once_weekly' : form.track || null,
           chosen_day: isHaifa ? HAIFA_DAY_INDEX : form.track === 'twice_weekly' ? null : form.chosen_day || null,
           class_type: misgavSession ? misgavSession.type : form.class_type,
-          amount_monthly: isGilon ? GILON_PRICE : isHaifa ? HAIFA_PRICE : (TRACKS.find((t) => t.value === form.track)?.price ?? null),
+          amount_monthly: price?.amount ?? (isHaifa ? HAIFA_PRICE : null),
+          test_code: testCode || undefined,
           registration_type: type,
           promo_code: promo ? 'BOOST5' : null,
           whatsapp_optin: whatsappOptin,
@@ -204,6 +214,11 @@ export default function RegisterPage({
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'שגיאה בשליחה')
+      if (data.payUrl) {
+        // On to iCredit's secure page to set up the standing order.
+        window.location.href = data.payUrl
+        return
+      }
       setDone(true)
     } catch (e: any) {
       setError(e.message)
@@ -243,6 +258,12 @@ export default function RegisterPage({
             <p className="text-sm text-fuchsia-100/80 mt-1">
               לחברים קיימים ולמצטרפים חדשים. ההנחה תקפה להרשמות עד 31.8 ותחושב בקישור התשלום.
             </p>
+          </div>
+        )}
+
+        {paymentFailed && (
+          <div className="bg-red-950 border border-red-800 text-red-200 rounded-xl p-4 mb-6 text-sm">
+            התשלום לא הושלם. אפשר למלא את הטופס שוב, או לפנות לטל ברקן (050-5358071) ונשלים את ההרשמה יחד.
           </div>
         )}
 
@@ -295,16 +316,18 @@ export default function RegisterPage({
                         set('branch', b.value)
                         // המסלול הישן שייך רק ל"משגב" אצל מבוגרים — סניף אחר מבטל אותו.
                         if (!isKids && b.value !== 'משגב') set('chosen_day', '')
-                        // צורית-גילון: מסלול, יום ומדריך קבועים — אין בחירה, נקבע אוטומטית.
-                        if (isKids && b.value === GILON_BRANCH) {
+                        // סניף במחיר קבוע (גילון, פרוד-אמירים, חיפה): מסלול ויום קבועים —
+                        // אין בחירה, נקבע אוטומטית. בגילון גם המדריך קבוע.
+                        const fixed = isKids ? FIXED_BRANCHES[b.value] : undefined
+                        if (fixed) {
                           set('track', 'once_weekly')
-                          set('chosen_day', GILON_DAY_INDEX)
-                          set('class_type', GILON_INSTRUCTOR)
-                        } else if (isKids && form.branch === GILON_BRANCH) {
-                          // יציאה מגילון חזרה לסניף אחר — מנקים כדי לא לגרור ערכים לא רלוונטיים.
+                          set('chosen_day', fixed.dayIndex)
+                          set('class_type', b.value === GILON_BRANCH ? GILON_INSTRUCTOR : '')
+                        } else if (isKids && (FIXED_BRANCHES[form.branch] || form.branch !== b.value)) {
+                          // מעבר סניף — מנקים כדי לא לגרור יום/מסלול של סניף אחר.
                           set('track', '')
                           set('chosen_day', '')
-                          set('class_type', '')
+                          if (form.branch === GILON_BRANCH) set('class_type', '')
                         }
                       }}
                       className={`py-3 px-2 rounded-lg border text-sm transition ${
@@ -393,6 +416,21 @@ export default function RegisterPage({
                   </Section>
                 )}
 
+                {isProd && (
+                  <Section title="פרטי החוג">
+                    <div className="rounded-lg border border-stone-700 bg-stone-950 p-4 space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-stone-400">יום ושעה</span>
+                        <span className="font-semibold">{FIXED_BRANCHES[PROD_BRANCH].dayLabel}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-stone-800 pt-2">
+                        <span className="text-stone-400">מחיר</span>
+                        <span className="font-bold text-lime-400">₪{FIXED_BRANCHES[PROD_BRANCH].price} לחודש</span>
+                      </div>
+                    </div>
+                  </Section>
+                )}
+
                 {isHaifa && (
                   <Section title="קבוצת חיפה">
                     <div className="rounded-lg border border-fuchsia-700 bg-fuchsia-950/40 p-4 space-y-2 text-sm leading-relaxed">
@@ -475,7 +513,7 @@ export default function RegisterPage({
                       <div className="pt-1">
                         <div className="text-xs text-stone-400 mb-2">איזה יום? *</div>
                         <div className="grid grid-cols-2 gap-2">
-                          {TRACK_DAYS.map((d) => {
+                          {trackDays.map((d) => {
                             const selected = form.chosen_day === d.value
                             return (
                               <button
@@ -497,7 +535,6 @@ export default function RegisterPage({
                     )}
 
                     <p className="text-xs text-stone-500 leading-relaxed">
-                      החוגים במשגב מתקיימים בימים ראשון וחמישי, 15:30–17:00.
                       במסלול פעם בשבוע בוחרים יום קבוע אחד ונשארים איתו לאורך השנה.
                     </p>
                   </Section>
@@ -519,7 +556,7 @@ export default function RegisterPage({
                 <Section title={isKids ? 'ההורה' : 'יצירת קשר'}>
                   {isKids && <Field label="שם ההורה *" value={form.full_name} onChange={(v) => set('full_name', v)} />}
                   <Field label="טלפון *" type="tel" value={form.phone} onChange={(v) => set('phone', v)} />
-                  <Field label="אימייל" type="email" value={form.email} onChange={(v) => set('email', v)} />
+                  <Field label={payNow ? 'אימייל * (לחשבונית)' : 'אימייל'} type="email" value={form.email} onChange={(v) => set('email', v)} />
                 </Section>
 
                 <Section title="הערות">
@@ -556,6 +593,21 @@ export default function RegisterPage({
                   </span>
                 </label>
 
+                {payNow && price && (
+                  <div className="rounded-xl border border-lime-700 bg-lime-950/30 p-4 text-sm space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-stone-300">{price.label}</span>
+                      <span className="font-bold text-lime-400">
+                        ₪{testCode ? TEST_PRICE : price.amount} לחודש{testCode ? ' (בדיקה)' : ''}
+                      </span>
+                    </div>
+                    <p className="text-xs text-stone-400 leading-relaxed">
+                      התשלום בכרטיס אשראי בהוראת קבע חודשית, בעמוד המאובטח של iCredit. חשבונית מס קבלה נשלחת במייל בכל חיוב.
+                      ביטול: הודעה 14 יום לפני החיוב הבא.
+                    </p>
+                  </div>
+                )}
+
                 {error && <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>}
 
                 <button
@@ -563,12 +615,14 @@ export default function RegisterPage({
                   disabled={sending}
                   className="w-full bg-lime-400 text-stone-950 font-bold py-4 rounded-xl text-lg disabled:opacity-50 hover:bg-lime-300 transition"
                 >
-                  {sending ? 'שולח…' : 'שליחת הרשמה'}
+                  {sending ? 'שולח…' : payNow ? 'הרשמה ומעבר לתשלום' : 'שליחת הרשמה'}
                 </button>
 
-                <p className="text-xs text-stone-500 text-center">
-                  שליחת הטופס אינה מהווה תשלום. קישור התשלום יישלח לאחר שיבוץ לקבוצה.
-                </p>
+                {!payNow && (
+                  <p className="text-xs text-stone-500 text-center">
+                    שליחת הטופס אינה מהווה תשלום. קישור התשלום יישלח לאחר שיבוץ לקבוצה.
+                  </p>
+                )}
               </>
             )}
           </div>
