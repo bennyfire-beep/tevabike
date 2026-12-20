@@ -8,6 +8,8 @@ import { ICREDIT_API } from '@/lib/club-payment-server'
 // עצירה / חידוש של חיוב בהוראת קבע של חוג — לבני בלבד.
 //
 // POST { id, action: 'pause' | 'resume' }
+// POST { id, action: 'day', day: 1–28 } — move the monthly charge to another
+//      day of the month (a customer asked to be charged on the 21st, say).
 // Calls iCredit's RecurringSaleUpdate with IsActive false/true on the
 // subscription's RecurringId, and only if iCredit answers Status 0 marks
 // the row 'paused' / 'active'. Cancelling for good (RecurringSaleCancel) is
@@ -31,8 +33,12 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}))
   const id = String(body.id ?? '')
-  const action = body.action === 'resume' ? 'resume' : body.action === 'pause' ? 'pause' : null
+  const action = body.action === 'resume' ? 'resume' : body.action === 'pause' ? 'pause' : body.action === 'day' ? 'day' : null
+  const day = Number(body.day)
   if (!id || !action) return NextResponse.json({ ok: false, error: 'בקשה לא תקינה' }, { status: 400 })
+  if (action === 'day' && !(Number.isInteger(day) && day >= 1 && day <= 28)) {
+    return NextResponse.json({ ok: false, error: 'יום החיוב חייב להיות בין 1 ל-28' }, { status: 400 })
+  }
 
   const { data: sub } = await db.from('club_subscriptions').select('id, status, icredit_recurring_id').eq('id', id).maybeSingle()
   if (!sub) return NextResponse.json({ ok: false, error: 'לא נמצא' }, { status: 404 })
@@ -41,6 +47,9 @@ export async function POST(req: NextRequest) {
   }
   if (action === 'pause' && sub.status !== 'active') return NextResponse.json({ ok: false, error: 'אפשר לעצור רק הוראת קבע פעילה' }, { status: 409 })
   if (action === 'resume' && sub.status !== 'paused') return NextResponse.json({ ok: false, error: 'אפשר לחדש רק הוראת קבע שנעצרה' }, { status: 409 })
+  if (action === 'day' && sub.status !== 'active' && sub.status !== 'paused') {
+    return NextResponse.json({ ok: false, error: 'אפשר לשנות יום חיוב רק להוראת קבע פעילה או עצורה' }, { status: 409 })
+  }
 
   let result: { Status?: number; client_message?: string | null; debug_message?: string | null } = {}
   try {
@@ -50,7 +59,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         GroupPrivateToken: token,
         RecurringSaleId: sub.icredit_recurring_id,
-        IsActive: action === 'resume',
+        ...(action === 'day' ? { RecurringDay: day } : { IsActive: action === 'resume' }),
       }),
       cache: 'no-store',
     })
@@ -67,9 +76,11 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const update = action === 'pause'
-    ? { status: 'paused', paused_at: new Date().toISOString() }
-    : { status: 'active', paused_at: null }
+  const update = action === 'day'
+    ? { charge_day: day }
+    : action === 'pause'
+      ? { status: 'paused', paused_at: new Date().toISOString() }
+      : { status: 'active', paused_at: null }
   await db.from('club_subscriptions').update(update).eq('id', sub.id)
-  return NextResponse.json({ ok: true, status: update.status })
+  return NextResponse.json({ ok: true })
 }

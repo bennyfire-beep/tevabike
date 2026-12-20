@@ -30,6 +30,7 @@ create table if not exists club_subscriptions (
   status text not null default 'awaiting_payment'
     check (status in ('awaiting_payment', 'active', 'paused', 'failed', 'cancelled')),
   planned_charges int not null default 0, -- 0 = until cancelled (adults)
+  charge_day int not null default 1,       -- day of the month iCredit charges
   paused_at timestamptz,
   icredit_private_sale_token text,
   icredit_public_sale_token text unique,

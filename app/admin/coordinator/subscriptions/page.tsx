@@ -25,6 +25,7 @@ type Sub = {
   plan_label: string
   amount_monthly: number
   planned_charges: number
+  charge_day: number
   is_test: boolean
   status: string
   activated_at: string | null
@@ -96,12 +97,20 @@ export default function SubscriptionsAdminPage() {
 
   useEffect(() => { if (user) load() }, [user, load])
 
-  async function pauseOrResume(sub: Sub, action: 'pause' | 'resume') {
+  async function pauseOrResume(sub: Sub, action: 'pause' | 'resume' | 'day') {
     const who = sub.child_name ?? sub.full_name
-    const q = action === 'pause'
-      ? `לעצור את החיוב החודשי של ${who}? iCredit יפסיק לחייב עד שתחדש.`
-      : `לחדש את החיוב החודשי של ${who}?`
-    if (!confirm(q)) return
+    let day: number | undefined
+    if (action === 'day') {
+      const v = prompt(`באיזה יום בחודש לחייב את ${who}? (1–28, היום: ${sub.charge_day})`, String(sub.charge_day))
+      if (v === null) return
+      day = Number(v)
+      if (!Number.isInteger(day) || day < 1 || day > 28) { alert('יום החיוב חייב להיות בין 1 ל-28'); return }
+    } else {
+      const q = action === 'pause'
+        ? `לעצור את החיוב החודשי של ${who}? iCredit יפסיק לחייב עד שתחדש.`
+        : `לחדש את החיוב החודשי של ${who}?`
+      if (!confirm(q)) return
+    }
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) { alert('פג תוקף ההתחברות, התחבר מחדש'); return }
     setBusy(sub.id)
@@ -109,7 +118,7 @@ export default function SubscriptionsAdminPage() {
       const res = await fetch('/api/admin/club-subscription-pause', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ id: sub.id, action }),
+        body: JSON.stringify({ id: sub.id, action, day }),
       })
       const d = await res.json()
       if (!d.ok) alert(d.error || 'הפעולה נכשלה')
@@ -192,6 +201,7 @@ export default function SubscriptionsAdminPage() {
               <th style={th}>חוג</th>
               <th style={th}>לחודש</th>
               <th style={th}>חיובים</th>
+              <th style={th}>יום חיוב</th>
               <th style={th}>חיוב אחרון</th>
               <th style={th}>סטטוס</th>
               <th style={th}></th>
@@ -215,6 +225,7 @@ export default function SubscriptionsAdminPage() {
                     <td style={{ ...td, color: '#c9d3cb' }}>{s.plan_label}</td>
                     <td style={td}>₪{Number(s.amount_monthly)}</td>
                     <td style={td}>{s.charge_count} / {s.planned_charges ? s.planned_charges : '∞'}</td>
+                    <td style={td}>{s.charge_day} לחודש</td>
                     <td style={{ ...td, color: '#7a8f7d', whiteSpace: 'nowrap' }}>{fmtDate(s.last_charge_at ?? s.activated_at)}</td>
                     <td style={td}>
                       <span style={{ background: color.bg, color: color.fg, borderRadius: 6, padding: '4px 10px', fontWeight: 700, fontSize: 12 }}>
@@ -231,6 +242,12 @@ export default function SubscriptionsAdminPage() {
                           ⏸ עצירת חיוב
                         </button>
                       )}
+                      {benny && (s.status === 'active' || s.status === 'paused') && (
+                        <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'day')}
+                          style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
+                          📅 יום חיוב
+                        </button>
+                      )}
                       {benny && s.status === 'paused' && (
                         <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'resume')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
@@ -241,7 +258,7 @@ export default function SubscriptionsAdminPage() {
                   </tr>
                   {open === s.id && (
                     <tr>
-                      <td colSpan={7} style={{ ...td, background: '#0f1211' }}>
+                      <td colSpan={8} style={{ ...td, background: '#0f1211' }}>
                         {evs.length === 0 ? (
                           <span style={{ color: '#7a8f7d' }}>עוד לא הגיע שום עדכון מ-iCredit.</span>
                         ) : (
