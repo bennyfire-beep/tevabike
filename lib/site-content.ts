@@ -55,10 +55,15 @@ async function fetchPageText(path: string, maxChars = 2500): Promise<string | nu
   }
 }
 
+/** Trips abroad that have a public page; any other open trip registers through Tal. */
+const TRIP_PAGE: Record<string, string> = {
+  'morzine-2027-youth': 'https://www.tevabike.com/morzine-2027',
+}
+
 async function fetchOpenTrips(admin: SupabaseClient): Promise<string | null> {
   const { data, error } = await admin
     .from('trips')
-    .select('title, destination, trip_start, trip_end, price_small_group, price_large_group, deposit_ils')
+    .select('slug, title, destination, trip_start, trip_end, price_small_group, price_large_group, deposit_ils')
     .eq('is_open', true)
 
   if (error || !data || data.length === 0) {
@@ -68,8 +73,13 @@ async function fetchOpenTrips(admin: SupabaseClient): Promise<string | null> {
 
   return data
     .map(t =>
-      `${t.title} (${t.destination}), ${t.trip_start}–${t.trip_end}: החל מ-€${t.price_small_group} לאדם ` +
-      `(או €${t.price_large_group} בקבוצה גדולה), מקדמה ₪${t.deposit_ils}.`
+      // A trip with its own page is quoted from that page (site knowledge);
+      // the table's price columns don't match it (e.g. the youth trip's page
+      // says 10,900 ₪, the table holds other numbers), so they're left out.
+      TRIP_PAGE[t.slug]
+        ? `${t.title} (${t.destination}), ${t.trip_start}–${t.trip_end}. מחיר, מה כלול והרשמה — רק לפי הדף: ${TRIP_PAGE[t.slug]}`
+        : `${t.title} (${t.destination}), ${t.trip_start}–${t.trip_end}: החל מ-€${t.price_small_group} לאדם ` +
+          `(או €${t.price_large_group} בקבוצה גדולה), מקדמה ₪${t.deposit_ils}. הרשמה אישית מול טל ברקן, 050-5358071 — בלי קישור.`
     )
     .join('\n')
 }
