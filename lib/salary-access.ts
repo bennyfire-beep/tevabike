@@ -31,9 +31,9 @@ export function isBenny(email: string | null | undefined): boolean {
   return email.trim().toLowerCase() === 'bennyfire@gmail.com'
 }
 
-// Who may change a club standing order (pause, resume, move the charge day)
+// Who may change a club standing order (pause, resume, charge day, amount, cancel)
 // on /admin/coordinator/subscriptions: Benny, Shir and Tal Barkan. The
-// server route (app/api/admin/club-subscription-pause) checks this same
+// server route (app/api/admin/club-subscription-action) checks this same
 // list, so hiding the buttons is not the only guard.
 export const BILLING_ADMINS = [
   'bennyfire@gmail.com',

@@ -10,7 +10,8 @@ import { downloadCsv } from '@/lib/csv-export'
 // נתיב: app/admin/coordinator/subscriptions/page.tsx
 // כל הוראת קבע שנפתחה מטופס ההרשמה (/register), עם כל החיובים והחשבוניות
 // שהגיעו מ-iCredit (club_subscription_events). כפתורי עצירה/חידוש/יום חיוב —
-// לבני, שיר וטל בלבד (app/api/admin/club-subscription-pause). ביטול סופי — ידנית ב-iCredit.
+// לבני, שיר וטל בלבד (app/api/admin/club-subscription-action): עצירה, חידוש, יום חיוב,
+// שינוי סכום וביטול. זיכוי (החזר כסף) — ידנית ב-iCredit, ראו ההסבר בתחתית המסך.
 // ============================================================
 
 type Sub = {
@@ -41,6 +42,8 @@ type Ev = {
   received_at: string
   subscription_id: string
   kind: string
+  sale_id: string | null
+  payload: Record<string, string> | null
   verified: boolean
   amount: number | null
   charge_number: number | null
@@ -66,6 +69,11 @@ const KIND_LABEL: Record<string, string> = {
   created: 'פתיחת הוראת קבע',
   charge: 'חיוב חודשי',
   unverified: 'לא אומת מול iCredit',
+  admin_pause: 'חיוב נעצר',
+  admin_resume: 'חיוב חודש',
+  admin_day: 'יום החיוב שונה',
+  admin_amount: 'הסכום שונה',
+  admin_cancel: 'הוראת הקבע בוטלה',
 }
 
 const fmtDate = (iso: string | null) =>
@@ -87,7 +95,7 @@ export default function SubscriptionsAdminPage() {
     const [s, e] = await Promise.all([
       supabase.from('club_subscriptions').select('*').order('created_at', { ascending: false }),
       supabase.from('club_subscription_events')
-        .select('id, received_at, subscription_id, kind, verified, amount, charge_number, document_number, document_url')
+        .select('id, received_at, subscription_id, kind, verified, sale_id, amount, charge_number, document_number, document_url, payload')
         .order('received_at', { ascending: true }),
     ])
     setSubs((s.data ?? []) as Sub[])
@@ -97,14 +105,29 @@ export default function SubscriptionsAdminPage() {
 
   useEffect(() => { if (user) load() }, [user, load])
 
-  async function pauseOrResume(sub: Sub, action: 'pause' | 'resume' | 'day') {
+  type Action = 'pause' | 'resume' | 'day' | 'amount' | 'cancel'
+
+  async function act(sub: Sub, action: Action) {
     const who = sub.child_name ?? sub.full_name
-    let day: number | undefined
+    const extra: Record<string, unknown> = {}
     if (action === 'day') {
-      const v = prompt(`באיזה יום בחודש לחייב את ${who}? (1–28, היום: ${sub.charge_day})`, String(sub.charge_day))
+      const v = prompt(`באיזה יום בחודש לחייב את ${who}? (1–28, עכשיו: ${sub.charge_day})`, String(sub.charge_day))
       if (v === null) return
-      day = Number(v)
+      const day = Number(v)
       if (!Number.isInteger(day) || day < 1 || day > 28) { alert('יום החיוב חייב להיות בין 1 ל-28'); return }
+      extra.day = day
+    } else if (action === 'amount') {
+      const v = prompt(`סכום חודשי חדש ל${who} (עכשיו ₪${Number(sub.amount_monthly)}). חל על החיובים הבאים בלבד.`, String(Number(sub.amount_monthly)))
+      if (v === null) return
+      const amount = Number(v)
+      if (!(amount > 0 && amount <= 5000)) { alert('סכום לא תקין'); return }
+      const label = prompt('תיאור שיופיע בחשבונית (אפשר להשאיר כמו שהוא):', sub.plan_label)
+      if (label === null) return
+      extra.amount = amount
+      extra.label = label
+    } else if (action === 'cancel') {
+      if (!confirm(`לבטל לגמרי את הוראת הקבע של ${who}? לא יהיו יותר חיובים, ואי אפשר לחדש אותה. ללקוח שירצה לחזור צריך הרשמה חדשה.`)) return
+      if (prompt(`לאישור הביטול, הקלד/י: בטל`) !== 'בטל') return
     } else {
       const q = action === 'pause'
         ? `לעצור את החיוב החודשי של ${who}? iCredit יפסיק לחייב עד שתחדש.`
@@ -115,10 +138,10 @@ export default function SubscriptionsAdminPage() {
     if (!session) { alert('פג תוקף ההתחברות, התחבר מחדש'); return }
     setBusy(sub.id)
     try {
-      const res = await fetch('/api/admin/club-subscription-pause', {
+      const res = await fetch('/api/admin/club-subscription-action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ id: sub.id, action, day }),
+        body: JSON.stringify({ id: sub.id, action, ...extra }),
       })
       const d = await res.json()
       if (!d.ok) alert(d.error || 'הפעולה נכשלה')
@@ -237,19 +260,31 @@ export default function SubscriptionsAdminPage() {
                         חשבוניות ({evs.filter(e => e.document_number).length})
                       </button>
                       {canBill && s.status === 'active' && (
-                        <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'pause')}
+                        <button disabled={busy === s.id} onClick={() => act(s, 'pause')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6, background: '#1e2a3a', color: '#7cc4fa', borderColor: '#2b4560' }}>
                           ⏸ עצירת חיוב
                         </button>
                       )}
                       {canBill && (s.status === 'active' || s.status === 'paused') && (
-                        <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'day')}
+                        <button disabled={busy === s.id} onClick={() => act(s, 'day')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
                           📅 יום חיוב
                         </button>
                       )}
+                      {canBill && (s.status === 'active' || s.status === 'paused') && (
+                        <button disabled={busy === s.id} onClick={() => act(s, 'amount')}
+                          style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
+                          ₪ סכום
+                        </button>
+                      )}
+                      {canBill && (s.status === 'active' || s.status === 'paused') && (
+                        <button disabled={busy === s.id} onClick={() => act(s, 'cancel')}
+                          style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6, background: '#3a1a1a', color: '#f87171', borderColor: '#7f2d2d' }}>
+                          ✕ ביטול
+                        </button>
+                      )}
                       {canBill && s.status === 'paused' && (
-                        <button disabled={busy === s.id} onClick={() => pauseOrResume(s, 'resume')}
+                        <button disabled={busy === s.id} onClick={() => act(s, 'resume')}
                           style={{ ...btnStyle, padding: '5px 10px', fontSize: 12, marginRight: 6 }}>
                           ▶ חידוש חיוב
                         </button>
@@ -269,6 +304,10 @@ export default function SubscriptionsAdminPage() {
                                   <td style={{ padding: '4px 8px', color: '#7a8f7d', whiteSpace: 'nowrap' }}>{fmtDate(e.received_at)}</td>
                                   <td style={{ padding: '4px 8px', color: e.verified ? '#c9d3cb' : '#f87171' }}>
                                     {KIND_LABEL[e.kind] ?? e.kind}{e.charge_number ? ` #${e.charge_number}` : ''}
+                                    {e.payload?.by && <span style={{ color: '#7a8f7d' }}> · {e.payload.by.split('@')[0]}</span>}
+                                  </td>
+                                  <td style={{ padding: '4px 8px', color: '#7a8f7d', fontSize: 11, direction: 'ltr' }}>
+                                    {e.sale_id && <span title="מזהה העסקה ב-iCredit — לחיפוש בזמן זיכוי">{e.sale_id.slice(0, 8)}</span>}
                                   </td>
                                   <td style={{ padding: '4px 8px' }}>{e.amount != null ? `₪${e.amount}` : ''}</td>
                                   <td style={{ padding: '4px 8px' }}>
@@ -292,6 +331,20 @@ export default function SubscriptionsAdminPage() {
           </tbody>
         </table>
       </div>
+
+      <details style={{ marginTop: 20, background: '#141716', border: '1px solid #252b27', borderRadius: 12, padding: 16 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>איך עושים זיכוי (החזר כסף) ללקוח?</summary>
+        <div style={{ color: '#c9d3cb', fontSize: 13, lineHeight: 1.8, marginTop: 10 }}>
+          <p style={{ margin: '0 0 8px' }}>זיכוי לא נעשה מהמסך הזה, רק ידנית ב-iCredit, כדי שאף לחיצה כאן לא תחזיר כסף בטעות.</p>
+          <ol style={{ margin: 0, paddingRight: 18 }}>
+            <li>כאן: פותחים &quot;חשבוניות&quot; ליד הלקוח ומעתיקים את מספר החשבונית ואת תאריך החיוב שרוצים לזכות.</li>
+            <li>נכנסים לממשק הניהול של iCredit (המשתמש bennyfire) ומחפשים את העסקה לפי שם הלקוח או התאריך.</li>
+            <li>מבצעים בעסקה זיכוי מלא או חלקי, ו-iCredit/ריווחית מפיקים חשבונית זיכוי.</li>
+            <li>אם הלקוח עוזב: אחרי הזיכוי לוחצים כאן ✕ ביטול, כדי שלא יהיו חיובים נוספים.</li>
+          </ol>
+          <p style={{ margin: '8px 0 0', color: '#7a8f7d' }}>שלבים 2–3 לפי ממשק iCredit. את המסלול המדויק שם כדאי לאשר מול ריווחית סליקה (iCredit): 03-7466300 שלוחה 5.</p>
+        </div>
+      </details>
     </div>
   )
 }
