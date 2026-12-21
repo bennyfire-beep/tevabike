@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import SleepRideCard from '@/components/SleepRideCard'
+import OpenSessionCard from '@/components/OpenSessionCard'
 
 // ─── Brand ───────────────────────────────────────────────────────────────────
 const PINK      = '#D4288A'
@@ -190,6 +191,11 @@ export default function Home() {
           <div style={{ width: 1, height: 36, background: `linear-gradient(to bottom, transparent, rgba(255,255,255,0.35))` }} />
           <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, letterSpacing: '0.1em' }}>SCROLL</span>
         </div>
+      </section>
+
+      {/* ════════════════════════════ OPEN SESSION & BURGER (monthly) ════════════════════════════ */}
+      <section style={{ background: DARK, padding: '48px 20px 0' }}>
+        <OpenSessionCard />
       </section>
 
       {/* ════════════════════════════ SLEEP & RIDE CAMP 21–22.1.2027 ════════════════════════════ */}
