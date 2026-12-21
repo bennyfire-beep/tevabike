@@ -106,8 +106,34 @@ export default function StudentsPage() {
       active:        true,
     })
 
+    if (err) { setSaving(false); setError('ההוספה נכשלה: ' + err.message); return }
+
+    // כמו בטופס החניך הראשי (RiderForm): פתיחת ליד ב"מתעניינים" ומייל לטל ולבני
+    // דרך /api/staff-lead. best-effort — החניך כבר נשמר בכל מקרה.
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess.session?.access_token
+      const g = groups.find(x => x.id === form.group_id)
+      if (token) {
+        const res = await fetch('/api/staff-lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            rider_name: form.full_name.trim(),
+            parent_name: form.parent_name.trim(),
+            parent_phone: form.phone.trim(),
+            rider_phone: '',
+            branch: g?.branch ?? null,
+            group_name: g?.name ?? null,
+          }),
+        })
+        if (!res.ok) console.error('[students] staff-lead failed:', res.status)
+      }
+    } catch (e) {
+      console.error('[students] staff-lead failed (rider was still saved):', e)
+    }
+
     setSaving(false)
-    if (err) { setError('ההוספה נכשלה: ' + err.message); return }
     setForm({ ...emptyForm })
     setAdding(false)
     load()

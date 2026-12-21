@@ -6,14 +6,14 @@ import { primaryRow } from '@/lib/roles'
 //
 // כשמדריך מזין חניך חדש במסך הנוכחות (או רכזת בעמוד תלמידים), החניך נשמר
 // בטבלת riders עם payment_status='unpaid', והמסלול הזה פותח לו במקביל שורה
-// ב"מתעניינים" (leads) כדי שהתהליך ימשיך, ושולח מייל לטל.
+// ב"מתעניינים" (leads) כדי שהתהליך ימשיך, ושולח מייל לטל ולבני.
 //
 // הכתיבה ל-leads נעשית עם ה-service role — אבל רק אחרי שאימתנו שהקורא הוא
 // באמת איש צוות מחובר (admin_roles). זה לא מסלול ציבורי.
 
 export const dynamic = 'force-dynamic'
 
-const LEAD_TO = 'talmatoki@gmail.com'          // טל ברקן
+const LEAD_TO = ['talmatoki@gmail.com', 'bennyfire@gmail.com']  // טל ברקן + בני
 const LEAD_INTEREST = 'חוג רכיבה — ילדים או מבוגרים'  // חייב להיות ערך חוקי מ-LEAD_INTERESTS
 
 const MAX_NAME = 100
@@ -26,7 +26,7 @@ const cut = (v: unknown, max: number) =>
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** שליחת המייל לטל. best-effort — הליד כבר נשמר בכל מקרה. */
+/** שליחת המייל לטל ולבני. best-effort — הליד כבר נשמר בכל מקרה. */
 async function notifyTal(v: {
   riderName: string; parentName: string; parentPhone: string; riderPhone: string
   branch: string | null; groupName: string | null; notes: string | null; addedBy: string
@@ -55,7 +55,7 @@ async function notifyTal(v: {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: 'Teva Bike <leads@mail.tevabike.com>',
-        to: [LEAD_TO],
+        to: LEAD_TO,
         reply_to: 'bennyfire@gmail.com',
         subject: `חניך חדש מהשטח — ${v.riderName}`,
         html: `<div dir="rtl" style="font-family:Arial,sans-serif">

@@ -60,7 +60,7 @@ async function notifyRegistration(r: {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: 'Teva Bike <leads@mail.tevabike.com>',
-        to: ['bennyfire@gmail.com'],
+        to: ['bennyfire@gmail.com', 'talmatoki@gmail.com'],
         subject: `הרשמה חדשה — ${r.branch} — ${isKids ? r.child_name ?? r.full_name : r.full_name}`,
         html: `<div dir="rtl" style="font-family:Arial,sans-serif">
           <h2 style="margin:0 0 12px">🎉 הרשמה שנתית חדשה</h2>
