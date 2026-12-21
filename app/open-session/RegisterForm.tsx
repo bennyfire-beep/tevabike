@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
-import { CAPACITY, PARENT_DECLARATION, PHOTO, TEST_PRICE } from '@/lib/open-session'
+import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, TEST_PRICE } from '@/lib/open-session'
 
 // Sign-up for /open-session, filled by a parent. The API saves the
 // registration and returns an iCredit payment page for the price (final, VAT
@@ -25,6 +25,8 @@ const EMPTY: Form = {
 export default function RegisterForm({ price, testCode }: { price: number; testCode?: string }) {
   const [f, setF] = useState<Form>(EMPTY)
   const [volunteer, setVolunteer] = useState(false)
+  const [food, setFood] = useState<string[]>([])
+  const [noAllergy, setNoAllergy] = useState(false)
   const [consent, setConsent] = useState(false)
   const [whatsappConsent, setWhatsappConsent] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
@@ -42,7 +44,11 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     if (!f.parent_name.trim()) return setError('חסר שם ההורה')
     if (!phoneOk(f.parent_phone)) return setError('מספר הנייד של ההורה לא תקין')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.parent_email.trim())) return setError('כתובת המייל לא תקינה')
-    if (!f.allergies.trim()) return setError('יש למלא אלרגיות ורגישויות למזון (אפשר לכתוב "אין")')
+    const extra = f.allergies.trim()
+    const allergens = food.filter((x) => !(FOOD_DIETS as readonly string[]).includes(x))
+    if (!noAllergy && allergens.length === 0 && !extra) return setError('יש לסמן אלרגיות ורגישויות למזון, או "אין אלרגיות"')
+    const diets = food.filter((x) => (FOOD_DIETS as readonly string[]).includes(x))
+    const allergies = [noAllergy ? 'אין אלרגיות' : allergens.join(', '), diets.join(', '), extra].filter(Boolean).join(' · ')
     if (!f.medical_notes.trim()) return setError('יש למלא צרכים רפואיים (אפשר לכתוב "אין")')
     if (!f.photo) return setError('יש לבחור אם מאשרים צילום ופרסום')
     if (!consent || !f.consent_parent_name.trim()) return setError('יש לאשר את הצהרת ההורה ולמלא את שם ההורה החותם')
@@ -52,7 +58,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       const res = await fetch('/api/open-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, volunteer, consent: true, whatsapp_consent: whatsappConsent, whatsapp_optin: whatsappOptin, test: testCode }),
+        body: JSON.stringify({ ...f, allergies, volunteer, consent: true, whatsapp_consent: whatsappConsent, whatsapp_optin: whatsappOptin, test: testCode }),
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.payUrl) {
@@ -70,6 +76,10 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
   const input = 'w-full rounded-xl px-4 py-3 bg-white border-2 border-[#C9C2B8] outline-none focus:border-[var(--brand)]'
   const label = 'block font-bold mb-1.5'
   const h3 = 'text-lg font-black mb-3'
+
+  const chip = 'flex gap-2 items-center rounded-xl border-2 border-[#C9C2B8] px-3 py-2.5 cursor-pointer min-h-11'
+  const chipOn = 'border-[var(--brand)] bg-[#D4288A12] font-bold'
+  const toggleFood = (a: string) => setFood((p) => (p.includes(a) ? p.filter((x) => x !== a) : [...p, a]))
 
   const field = (k: keyof Form, text: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
@@ -114,7 +124,33 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       <fieldset className="space-y-3">
         <legend className={h3}>בריאות ואוכל</legend>
         <p className="text-sm">הפרטים נשמרים אצל הצוות בלבד.</p>
-        {field('allergies', 'אלרגיות ורגישויות למזון *', { placeholder: 'למשל צמחוני/ת, ללא גלוטן. אם אין, כתבו "אין"' })}
+        <div>
+          <p className={label} id="os-food">אלרגיות ורגישויות למזון (לארוחת ההמבורגרים) *</p>
+          <div role="group" aria-labelledby="os-food" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <label className={`${chip} ${noAllergy ? chipOn : ''}`}>
+              <input type="checkbox" className="w-5 h-5 accent-[var(--brand)]" checked={noAllergy}
+                onChange={(e) => { setNoAllergy(e.target.checked); if (e.target.checked) setFood((p) => p.filter((x) => (FOOD_DIETS as readonly string[]).includes(x))) }} />
+              אין אלרגיות
+            </label>
+            {FOOD_ALLERGENS.map((a) => (
+              <label key={a} className={`${chip} ${food.includes(a) ? chipOn : ''}`}>
+                <input type="checkbox" className="w-5 h-5 accent-[var(--brand)]" checked={food.includes(a)}
+                  onChange={() => { toggleFood(a); setNoAllergy(false) }} />
+                {a}
+              </label>
+            ))}
+          </div>
+          <p className="font-bold mt-3 mb-1.5">העדפות אוכל</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {FOOD_DIETS.map((a) => (
+              <label key={a} className={`${chip} ${food.includes(a) ? chipOn : ''}`}>
+                <input type="checkbox" className="w-5 h-5 accent-[var(--brand)]" checked={food.includes(a)} onChange={() => toggleFood(a)} />
+                {a}
+              </label>
+            ))}
+          </div>
+        </div>
+        {field('allergies', 'אלרגיה אחרת או פרטים נוספים', { placeholder: 'למשל: אלרגיה חמורה, אפיפן, רגישות לרוטב מסוים' })}
         <div>
           <label className={label} htmlFor="os-medical_notes">צרכים רפואיים, תרופות או מגבלות *</label>
           <textarea id="os-medical_notes" rows={2} className={input} placeholder='אם אין, כתבו "אין"'

@@ -88,3 +88,10 @@ export const ICREDIT_API =
     ? 'https://icredit.rivhit.co.il/API/PaymentPageRequest.svc'
     : 'https://testicredit.rivhit.co.il/API/PaymentPageRequest.svc'
 export const RIVHIT_DOC_INVOICE_RECEIPT = 2
+
+// ── Food: the hamburger dinner ──────────────────────────────────────────────
+// Ticked in the form and saved, joined, in `allergies` (with any free text).
+export const FOOD_ALLERGENS = [
+  'גלוטן / צליאק', 'בוטנים', 'אגוזים', 'שומשום', 'ביצים', 'חלב / לקטוז', 'סויה', 'דגים',
+] as const
+export const FOOD_DIETS = ['צמחוני/ת', 'טבעוני/ת', 'כשרות מהדרין'] as const
