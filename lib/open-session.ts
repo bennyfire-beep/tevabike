@@ -56,10 +56,12 @@ export const PENDING_HOLD_MINUTES = 30
 // While false the page shows "ההרשמה נפתחת בקרוב", and both APIs (riders and
 // volunteer parents) refuse. On a Vercel preview the forms are shown for
 // review, but submitting is still refused.
-export const REGISTRATION_OPEN = false as boolean
+// Opened 21.12.2026 on Benny's approval.
+export const REGISTRATION_OPEN = true as boolean
 
 // ₪1 end-to-end test link (/open-session?test=<paid_events.test_code>).
-export const TEST_LINK_ENABLED = false as boolean
+// On for the first end-to-end check; turn off (false + clear test_code) after it passed.
+export const TEST_LINK_ENABLED = true as boolean
 export const TEST_PRICE = 1
 
 // ── Parent declaration ──────────────────────────────────────────────────────
