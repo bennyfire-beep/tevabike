@@ -729,8 +729,9 @@ type WorkEntry = {
   created_at: string | null
   self_reported: boolean
   editable: boolean
+  kind: 'hours' | 'training'
 }
-type WorkList = { today: string; minDate: string; monthStart: string; entries: WorkEntry[] }
+type WorkList = { today: string; minDate: string; monthStart: string; entries: WorkEntry[]; canReportTraining?: boolean }
 
 const WORK_SUGGESTIONS = ['עבודה מועדון', 'מחסן', 'בניה', 'הכנת ציוד']
 
@@ -744,6 +745,8 @@ function WorkHoursSection() {
   const [name, setName]       = useState('')
   const [hours, setHours]     = useState('')
   const [notes, setNotes]     = useState('')
+  // 'training' — an אימון paid as one lesson (only for TRAINING_SELF_REPORTERS).
+  const [kind, setKind]       = useState<'hours' | 'training'>('hours')
   const [saving, setSaving]   = useState(false)
   const [formError, setFormError] = useState('')
   const [busyId, setBusyId]   = useState<string | null>(null)
@@ -789,6 +792,7 @@ function WorkHoursSection() {
     setName('')
     setHours('')
     setNotes('')
+    setKind('hours')
     setFormError('')
     setSavedMsg('')
     setOpen(true)
@@ -800,15 +804,17 @@ function WorkHoursSection() {
     setName(e.activity_name)
     setHours(String(e.duration))
     setNotes(e.notes ?? '')
+    setKind(e.kind ?? 'hours')
     setFormError('')
     setSavedMsg('')
     setOpen(true)
   }
 
   async function submit() {
-    const hrs = parseFloat(hours)
-    if (!name.trim()) { setFormError('צריך למלא שם פעילות'); return }
-    if (!Number.isFinite(hrs) || hrs < 0.25 || hrs > 16) { setFormError('מספר השעות חייב להיות בין 0.25 ל-16'); return }
+    const training = kind === 'training'
+    const hrs = training ? 1.5 : parseFloat(hours)
+    if (!name.trim()) { setFormError(training ? 'צריך למלא שם האימון' : 'צריך למלא שם פעילות'); return }
+    if (!training && (!Number.isFinite(hrs) || hrs < 0.25 || hrs > 16)) { setFormError('מספר השעות חייב להיות בין 0.25 ל-16'); return }
     if (!date) { setFormError('צריך לבחור תאריך'); return }
 
     setFormError('')
@@ -821,14 +827,14 @@ function WorkHoursSection() {
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(editId ? { id: editId } : {}),
-          date, activity_name: name.trim(), hours: hrs, notes: notes.trim(),
+          date, activity_name: name.trim(), hours: hrs, notes: notes.trim(), kind,
         }),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setFormError(d.error ?? 'השמירה נכשלה'); return }
       setOpen(false)
       setEditId(null)
-      setSavedMsg(editId ? '✓ הדיווח עודכן' : `✓ נשמרו ${hrs} שעות`)
+      setSavedMsg(editId ? '✓ הדיווח עודכן' : training ? '✓ האימון נשמר' : `✓ נשמרו ${hrs} שעות`)
       await load()
     } catch (e) {
       setFormError('השמירה נכשלה: ' + (e as Error).message)
@@ -858,7 +864,8 @@ function WorkHoursSection() {
   const entries    = list?.entries ?? []
   const thisMonth  = entries.filter(e => e.session_date >= monthStart)
   const lastMonth  = entries.filter(e => e.session_date < monthStart)
-  const monthHours = thisMonth.reduce((sum, e) => sum + e.duration, 0)
+  const monthHours = thisMonth.filter(e => e.kind !== 'training').reduce((sum, e) => sum + e.duration, 0)
+  const canTraining = !!list?.canReportTraining
 
   const inputStyle: React.CSSProperties = {
     width: '100%', minHeight: 56, boxSizing: 'border-box', background: C.surface2, border: `1px solid ${C.border}`,
@@ -876,7 +883,7 @@ function WorkHoursSection() {
             {!e.self_reported && <span style={{ fontSize: 12, color: C.muted }}>נרשם ע״י רכז</span>}
             {e.notes && <span style={{ fontSize: 12.5, color: C.muted }}>{e.notes}</span>}
           </span>
-          <span style={{ fontSize: 15, fontWeight: 800, color: C.present }}>{e.duration} ש׳</span>
+          <span style={{ fontSize: 15, fontWeight: 800, color: C.present }}>{e.kind === 'training' ? 'אימון' : `${e.duration} ש׳`}</span>
           {e.editable && (
             <span style={{ display: 'flex', gap: 6 }}>
               <button
@@ -922,8 +929,25 @@ function WorkHoursSection() {
       {open && (
         <div style={{ background: C.surface, border: `1px solid ${C.purple}`, borderRadius: 20, padding: '18px 18px', marginBottom: 16 }}>
           <h3 style={{ fontSize: 18, fontWeight: 900, margin: '0 0 4px' }}>{editId ? '✎ תיקון דיווח' : '➕ דיווח שעות עבודה'}</h3>
+          {canTraining && (
+            <div role="group" aria-label="סוג הדיווח" style={{ display: 'flex', gap: 8, margin: '8px 0 10px' }}>
+              {([['training', '🚵 אימון'], ['hours', '⏱️ שעות עבודה']] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setKind(k)}
+                  aria-pressed={kind === k}
+                  style={{ flex: 1, minHeight: 48, background: kind === k ? C.purple : C.surface2, color: kind === k ? '#0d0b10' : C.purpleSoft, border: `1px solid ${kind === k ? C.purple : C.border}`, borderRadius: 14, fontFamily: FONT, fontSize: 16, fontWeight: 900, cursor: 'pointer' }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <p style={{ color: C.muted, fontSize: 13.5, margin: '0 0 14px' }}>
-            עבודה שאינה אימון קבוצתי — נרשמת על שמך ומחושבת לפי התעריף השעתי שלך.
+            {kind === 'training'
+              ? 'אימון בכל מקום — נרשם על שמך ומשולם כשיעור אחד בתעריף הקבוע שלך.'
+              : 'עבודה שאינה אימון קבוצתי — נרשמת על שמך ומחושבת לפי התעריף השעתי שלך.'}
           </p>
 
           <label htmlFor="wh-date" style={labelStyle}>תאריך</label>
@@ -933,13 +957,13 @@ function WorkHoursSection() {
             style={{ ...inputStyle, marginBottom: 14 }}
           />
 
-          <label htmlFor="wh-name" style={labelStyle}>שם הפעילות</label>
+          <label htmlFor="wh-name" style={labelStyle}>{kind === 'training' ? 'שם האימון / הקבוצה' : 'שם הפעילות'}</label>
           <input
             id="wh-name" value={name} onChange={e => setName(e.target.value)} maxLength={60}
-            placeholder="למשל: עבודה מועדון"
+            placeholder={kind === 'training' ? 'למשל: אימון נשים בוקר' : 'למשל: עבודה מועדון'}
             style={{ ...inputStyle, marginBottom: 8 }}
           />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          {kind === 'hours' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
             {WORK_SUGGESTIONS.map(s => (
               <button
                 key={s}
@@ -951,14 +975,17 @@ function WorkHoursSection() {
                 {s}
               </button>
             ))}
-          </div>
+          </div>}
+          {kind === 'training' && <div style={{ marginBottom: 14 }} />}
 
+          {kind === 'hours' && <>
           <label htmlFor="wh-hours" style={labelStyle}>מספר שעות</label>
           <input
             id="wh-hours" value={hours} onChange={e => setHours(e.target.value)}
             type="number" inputMode="decimal" step="0.25" min="0.25" max="16" placeholder="0" dir="ltr"
             style={{ ...inputStyle, marginBottom: 14 }}
           />
+          </>}
 
           <label htmlFor="wh-notes" style={labelStyle}>הערות (לא חובה)</label>
           <textarea
