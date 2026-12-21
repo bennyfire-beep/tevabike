@@ -267,7 +267,7 @@ function tabsFor(email: string): Array<{ id: Tab; label: string }> {
 
 function TabBar({ tabs, tab, onPick }: { tabs: Array<{ id: Tab; label: string }>; tab: Tab; onPick: (t: Tab) => void }) {
   return (
-    <nav aria-label="מסכי המדריך" style={{ display: 'flex', gap: 8, marginBottom: 20, overflowX: 'auto', paddingBottom: 4 }}>
+    <nav aria-label="מסכי המדריך" style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
       {tabs.map(t => {
         const on = t.id === tab
         return (
@@ -276,7 +276,7 @@ function TabBar({ tabs, tab, onPick }: { tabs: Array<{ id: Tab; label: string }>
             onClick={() => onPick(t.id)}
             aria-current={on ? 'page' : undefined}
             style={{
-              flex: '1 0 auto', minHeight: 48, whiteSpace: 'nowrap',
+              flex: '1 1 40%', minHeight: 48, whiteSpace: 'nowrap',
               background: on ? C.purple : C.surface,
               color: on ? '#0d0b10' : C.purpleSoft,
               border: `1px solid ${on ? C.purple : C.border}`,
