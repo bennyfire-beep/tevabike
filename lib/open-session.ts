@@ -29,14 +29,14 @@ export const START_ISO = '2027-01-01T10:00:00+02:00'
 export const END_ISO = '2027-01-01T14:00:00+02:00'
 export const WHEN = `${DATE_LABEL}, ${START} עד ${END}`
 
-export const FLYER = '/events/open-session-2027-01-v4.webp'
+export const FLYER = '/events/open-session-2027-01-v5.webp'
 export const FLYER_W = 1024
 export const FLYER_H = 1536
 export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
-export const OG_IMAGE = '/events/open-session-2027-01-v4-og.jpg'
+export const OG_IMAGE = '/events/open-session-2027-01-v5-og.jpg'
 
 export const SCHEDULE: { from: string; what: string }[] = [
-  { from: '10:00', what: 'מפגש וסשן קפיצות ותרגילים, עד 12:00' },
+  { from: '10:00', what: 'נפגשים במועדון, התארגנות וסשן קפיצות ותרגילים עד 12:00' },
   { from: '12:30', what: 'עולים למועדון לארוחת צהריים: המבורגרים על האש' },
   { from: '14:00', what: 'סיום והביתה' },
 ]
