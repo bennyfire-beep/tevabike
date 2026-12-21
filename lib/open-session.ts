@@ -15,7 +15,7 @@ export const TABLE = 'open_session_registrations'
 export const VOLUNTEERS_TABLE = 'open_session_volunteers'
 
 export const TITLE = 'Open Session & Burger'
-export const TITLE_HE = 'סשן קפיצות פתוח לכל הקבוצות, ואחריו המבורגרים על האש'
+export const TITLE_HE = 'סשן קפיצות על הטייבלים לקבוצות מיני גרביטי ומעלה, ואחריו המבורגרים על האש'
 export const PLACE = 'מועדון טבע בייק, רקפת, משגב'
 export const SLOGAN = 'מאתגרים את עצמנו דרך רכיבה'
 
@@ -29,14 +29,15 @@ export const START_ISO = '2027-01-01T10:00:00+02:00'
 export const END_ISO = '2027-01-01T14:00:00+02:00'
 export const WHEN = `${DATE_LABEL}, ${START} עד ${END}`
 
-export const FLYER = '/events/open-session-2027-01-v5.webp'
+export const FLYER = '/events/open-session-2027-01-v6.webp'
 export const FLYER_W = 1024
 export const FLYER_H = 1536
-export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
-export const OG_IMAGE = '/events/open-session-2027-01-v5-og.jpg'
+export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לקבוצות מיני גרביטי ומעלה והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
+export const OG_IMAGE = '/events/open-session-2027-01-v6-og.jpg'
 
 export const SCHEDULE: { from: string; what: string }[] = [
-  { from: '10:00', what: 'נפגשים במועדון, התארגנות וסשן קפיצות ותרגילים עד 12:00' },
+  { from: '10:00', what: 'נפגשים במועדון והתארגנות' },
+  { from: '10:20', what: 'תחילת הסשן על הטייבלים: קפיצות ותרגילים עד 12:00' },
   { from: '12:30', what: 'עולים למועדון לארוחת צהריים: המבורגרים על האש' },
   { from: '14:00', what: 'סיום והביתה' },
 ]
@@ -83,7 +84,7 @@ export const PHOTO = { yes: 'מאשר/ת', no: 'לא מאשר/ת' } as const
 // ── Sharing ─────────────────────────────────────────────────────────────────
 export const SHARE_TITLE = `Open Session & Burger | טבע בייק | ${DATE_SHORT}`
 export const SHARE_DESCRIPTION =
-  `סשן קהילתי לחברי טבע בייק: קפיצות ותרגילים לכל הקבוצות, ואחריו המבורגרים על האש במועדון ברקפת. ${FLYER_PRICE} ₪ כולל המבורגר.`
+  `סשן קהילתי לחברי טבע בייק: קפיצות ותרגילים לקבוצות מיני גרביטי ומעלה, ואחריו המבורגרים על האש במועדון ברקפת. ${FLYER_PRICE} ₪ כולל המבורגר.`
 
 // ── iCredit, same account as the other paid events ──────────────────────────
 export const ICREDIT_MODE = 'live' as 'test' | 'live'

@@ -96,7 +96,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
           <div className="md:col-start-1 md:row-start-1 space-y-4 text-center md:text-right">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="טבע בייק" className="h-14 rounded-xl mx-auto md:mx-0 bg-[var(--dark)] px-3 py-2 box-content" />
-            <p className="font-bold tracking-wide">פעם בחודש · כל הקבוצות רוכבות ביחד</p>
+            <p className="font-bold tracking-wide">פעם בחודש · לקבוצות מיני גרביטי ומעלה</p>
             <h1 className="text-5xl sm:text-6xl font-black leading-none" dir="ltr">
               OPEN SESSION <span className="text-[var(--brand)]">&amp;</span> BURGER
             </h1>
@@ -124,7 +124,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
           </div>
 
           <div className="md:col-start-1 md:row-start-2 space-y-4 text-lg leading-relaxed">
-            <p className="text-2xl font-black">פעם בחודש כל הקבוצות של טבע בייק נפגשות לסשן אחד גדול.</p>
+            <p className="text-2xl font-black">פעם בחודש כל הקבוצות של טבע בייק, ממיני גרביטי ומעלה, נפגשות לסשן אחד גדול.</p>
             <p>
               נעשה סשן קפיצות, נחדד את עצמנו בקפיצות לגובה ונעבוד על תרגילים עם המדריכים. אחר כך עולים למועדון,
               מתארגנים לארוחת צהריים ומעלים המבורגרים על האש. הזדמנות לפגוש רוכבות ורוכבים מקבוצות אחרות ולדבר על הרכיבה
@@ -197,7 +197,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
           ) : (
             <div className="rounded-3xl bg-white p-6 text-center shadow-sm border-2 border-[var(--brand)]">
               <p className="text-2xl font-black mb-2">🙌 הורים מתנדבים מוזמנים!</p>
-              <p className="mb-4">רוצים לעזור במנגל, בהתארגנות או בשטח? כתבו לנו בפרטי.</p>
+              <p className="mb-4">הורים שבא להם להתנדב ולעזור, בעיקר על האש עם הילדים, מוזמנים לכתוב לנו בפרטי.</p>
               <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1FA855] text-white`}>
                 💬 כתבו לנו בוואטסאפ
               </a>

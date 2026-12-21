@@ -33,7 +33,7 @@ export default function OpenSessionCard() {
         className="block w-full max-w-[340px] mx-auto h-auto object-contain basis-[260px] grow"
       />
       <div className="basis-[300px] grow p-7 text-center flex flex-col justify-center" dir="rtl">
-        <div className="text-[#A81E6C] text-[13px] font-extrabold tracking-wider mb-1.5">🍔 חדש · פעם בחודש, כל הקבוצות ביחד</div>
+        <div className="text-[#A81E6C] text-[13px] font-extrabold tracking-wider mb-1.5">🍔 חדש · פעם בחודש, מיני גרביטי ומעלה</div>
         <h2 className="m-0 mb-1.5 font-black text-[clamp(1.6rem,4vw,2.4rem)]" dir="ltr">OPEN SESSION &amp; BURGER</h2>
         <div dir="ltr" className="font-black text-[clamp(1.3rem,3.3vw,1.8rem)] mb-3">{DATE_SHORT} · {START}</div>
         <p className="m-0 mb-2 text-[15px]">יום שישי · מועדון טבע בייק, רקפת</p>
