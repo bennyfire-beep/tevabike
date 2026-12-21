@@ -29,6 +29,7 @@ export const WHATSAPP_OPTIN_SOURCES = {
   club_opening: 'חנוכת מועדון',
   darom_2027: 'טיול הדרום',
   sleep_ride_2027: 'מחנה Sleep & Ride',
+  open_session: 'Open Session & Burger',
 } as const
 
 export type WhatsappOptinSource = keyof typeof WHATSAPP_OPTIN_SOURCES
