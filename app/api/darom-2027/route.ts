@@ -10,7 +10,7 @@ import {
 
 // ============================================================
 // נתיב: app/api/darom-2027/route.ts
-// טיול הדרום 27–29.1.2027: הרשמה ומעבר לתשלום.
+// טיול הדרום 26–28.1.2027: הרשמה ומעבר לתשלום.
 // POST: מאמת את הטופס, שומר הרשמה בסטטוס 'pending', מבקש מ-iCredit
 //        עמוד תשלום על הסכום של סוג החדר ומחזיר את הכתובת שלו.
 // המקום נשמר רק אחרי תשלום מוצלח: app/api/darom-2027/ipn מסמן 'paid'.
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
 
   // ── iCredit payment page for this registration ──
   const origin = req.nextUrl.origin
-  const description = `${is_test ? '[בדיקה] ' : ''}${event?.title ?? TRIP_TITLE} 27–29.1.2027 · ${roomPrice.label}`
+  const description = `${is_test ? '[בדיקה] ' : ''}${event?.title ?? TRIP_TITLE} 26–28.1.2027 · ${roomPrice.label}`
   let page: { URL?: string; Status?: number; PrivateSaleToken?: string; PublicSaleToken?: string; DebugMessage?: string | null }
   try {
     const res = await fetch(`${ICREDIT_API}/GetUrl`, {

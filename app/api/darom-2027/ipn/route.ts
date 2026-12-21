@@ -194,7 +194,7 @@ export async function POST(req: NextRequest) {
               ['חדר', roomText(r.room, r.double_with, r.roommate)],
               ['אופניים', BIKES[r.bike] ?? '—'],
               ['הסעה', vanRider],
-              ['יציאה', 'משגב, רביעי 27.1 בשעה 06:00'],
+              ['יציאה', 'משגב, שלישי 26.1 בשעה 06:00'],
             ],
             isTest: r.is_test,
           })

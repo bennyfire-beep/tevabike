@@ -117,7 +117,7 @@ export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testC
       <fieldset className="space-y-3">
         <legend className={label}>הסעה *</legend>
         <p className="text-sm" style={{ color: C.muted }}>
-          ההסעה שלנו יוצאת ממשגב ברביעי 27.1 בשעה 06:00, הלוך וחזור. אפשר להצטרף גם בכביש 6 או בנקודה בדרך.
+          ההסעה שלנו יוצאת ממשגב בשלישי 26.1 בשעה 06:00, הלוך וחזור. אפשר להצטרף גם בכביש 6 או בנקודה בדרך.
           יש {VAN_SEATS} מקומות, לפי סדר התשלום: כל הקודם זוכה.{' '}
           <strong style={{ color: '#F5BF1A' }}>{vanSeatsLeft > 0 ? `נשארו ${vanSeatsLeft} מקומות בהסעה.` : 'ההסעה מלאה.'}</strong>
         </p>

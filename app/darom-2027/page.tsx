@@ -1,9 +1,9 @@
-// app/darom-2027/page.tsx — "טיול הדרום", 3 ימי רכיבה, 27–29.1.2027
+// app/darom-2027/page.tsx — "טיול הדרום", 3 ימי רכיבה, 26–28.1.2027
 // דף נחיתה בעיצוב הפלייר (כחול לילה, חול מדבר וצהוב): פרטי הטיול, לו"ז לפי
 // ימים, מחירים, מה כולל, ציוד, אחריות, תנאי ביטול וטופס הרשמה.
 // אחרי שליחת הטופס הרוכב עובר לעמוד תשלום של iCredit לפי סוג החדר
 // (lib/darom-2027.ts), והחשבונית מס קבלה נשלחת אליו במייל מריווחית.
-// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027-v2.jpg
+// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027-v3.jpg
 //
 // ההרשמה פתוחה כש-ICREDIT_PRIVATE_TOKEN מוגדר ב-Vercel ו-REGISTRATION_OPEN הוא
 // true. קישור בדיקה של 1 ₪ אמיתי: /darom-2027?test=<paid_events.test_code>, רק כשמוגדר קוד
@@ -17,7 +17,7 @@ import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events
 
 export const dynamic = 'force-dynamic'
 
-const HERO = '/trips/darom-2027-v2.jpg'
+const HERO = '/trips/darom-2027-v3.jpg'
 
 // Flyer palette: night-blue sky, desert sand, yellow dates, Teva pink.
 const C = {
@@ -25,7 +25,7 @@ const C = {
   sand: '#D9A25F', yellow: '#F5BF1A', pink: '#D4288A', cream: '#F4EBDD', muted: '#C9D3E3', dim: '#8EA0BD',
 }
 
-const TITLE = `${TRIP_TITLE} 27–29.1.2027`
+const TITLE = `${TRIP_TITLE} 26–28.1.2027`
 const describe = (from: number | null) =>
   'שלושה ימי רכיבה במדבר: שחרות, יוטבתה, נאות סמדר והללויה. עד 40 ק"מ ביום, אופניים רגילים או חשמליים. הסעות ותמיכה, שני לילות ביהל.' +
   (from ? ` מ-${from.toLocaleString('he-IL')} ₪.` : '')
@@ -75,7 +75,7 @@ const STATS: [string, string][] = [
 // Drive times are estimates.
 const DAYS: { n: number; day: string; route: string; riding: string; items: [string, string][] }[] = [
   {
-    n: 1, day: 'רביעי 27.1', route: 'סובב שחרות', riding: 'כ-4.5 שעות רכיבה, כולל הפסקת צהריים',
+    n: 1, day: 'שלישי 26.1', route: 'סובב שחרות', riding: 'כ-4.5 שעות רכיבה, כולל הפסקת צהריים',
     items: [
       ['06:00', 'יציאה ממשגב דרומה'],
       ['11:00', 'הגעה לנאות סמדר ובדיקת אופניים'],
@@ -86,7 +86,7 @@ const DAYS: { n: number; day: string; route: string; riding: string; items: [str
     ],
   },
   {
-    n: 2, day: 'חמישי 28.1', route: 'נאות סמדר – שחרות – יוטבתה', riding: 'כ-6.5 שעות רכיבה, כולל הפסקת צהריים',
+    n: 2, day: 'רביעי 27.1', route: 'נאות סמדר – שחרות – יוטבתה', riding: 'כ-6.5 שעות רכיבה, כולל הפסקת צהריים',
     items: [
       ['06:00', 'מדיטציה, מתיחות וחימום (לבחירה)'],
       ['07:00', 'ארוחת בוקר בחדר האוכל'],
@@ -98,7 +98,7 @@ const DAYS: { n: number; day: string; route: string; riding: string; items: [str
     ],
   },
   {
-    n: 3, day: 'שישי 29.1', route: 'לופ אבטיח והללויה', riding: 'כ-20 ק״מ, כ-3.5 שעות רכיבה',
+    n: 3, day: 'חמישי 28.1', route: 'לופ אבטיח והללויה', riding: 'כ-20 ק״מ, כ-3.5 שעות רכיבה',
     items: [
       ['06:00', 'יציאה מיהל לשדה בוקר (אולי כבר ב-05:00)'],
       ['~08:00', 'יוצאים לרכיבה'],
@@ -128,7 +128,7 @@ const CANCEL = [
 
 const shekel = (n: number) => `${n.toLocaleString('he-IL')} ₪`
 const WHATSAPP =
-  'https://wa.me/972525708084?text=' + encodeURIComponent('היי בני, אני רוצה להירשם לטיול הדרום 27–29.1.2027')
+  'https://wa.me/972525708084?text=' + encodeURIComponent('היי בני, אני רוצה להירשם לטיול הדרום 26–28.1.2027')
 
 function Card({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -160,7 +160,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={HERO}
-            alt="פלייר טיול הדרום של טבע בייק, 27–29.1.2027: רוכבים בשביל מדברי"
+            alt="פלייר טיול הדרום של טבע בייק, 26–28.1.2027: רוכבים בשביל מדברי"
             width={1086}
             height={1448}
             className="w-full max-w-md mx-auto rounded-3xl shadow-2xl border"
@@ -172,14 +172,14 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
               טבע בייק · טיול רכיבה למבוגרים 🏜️
             </p>
             <h1 className="text-5xl sm:text-6xl font-black leading-none">{TRIP_TITLE}</h1>
-            <p className="text-3xl sm:text-4xl font-black" style={{ color: C.yellow }} dir="ltr">27–29.1.2027</p>
+            <p className="text-3xl sm:text-4xl font-black" style={{ color: C.yellow }} dir="ltr">26–28.1.2027</p>
             <ul className="flex flex-wrap gap-2 justify-center md:justify-start">
               {PLACES.map((p) => (
                 <li key={p} className="rounded-full px-3 py-1 text-sm border" style={{ borderColor: `${C.sand}66`, color: C.sand }}>{p}</li>
               ))}
             </ul>
             <p className="text-lg leading-relaxed" style={{ color: C.muted }}>
-              שלושה ימים של רכיבה במדבר, מרביעי עד שישי. יוצאים ממשגב, ישנים שני לילות ביהל, ורוכבים עם הסעות ותמיכה
+              שלושה ימים של רכיבה במדבר, משלישי עד חמישי. יוצאים ממשגב, ישנים שני לילות ביהל, ורוכבים עם הסעות ותמיכה
               לאורך כל הדרך. מוזמנים עם אופניים רגילים או חשמליים.
             </p>
             <dl className="grid grid-cols-3 gap-3">
@@ -282,7 +282,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
 
           <Card title="🚐 הסעה" className="lg:col-span-5">
             <p className="leading-relaxed" style={{ color: C.muted }}>
-              ההסעה שלנו יוצאת ממשגב ברביעי 27.1 בשעה 06:00, הלוך וחזור. אפשר להצטרף גם בכביש 6 או בנקודה בדרך.
+              ההסעה שלנו יוצאת ממשגב בשלישי 26.1 בשעה 06:00, הלוך וחזור. אפשר להצטרף גם בכביש 6 או בנקודה בדרך.
               יש {VAN_SEATS} מקומות בהסעה, לפי סדר התשלום: כל הקודם זוכה.{' '}
               <strong style={{ color: C.yellow }}>{vanSeatsLeft > 0 ? `נשארו ${vanSeatsLeft} מקומות.` : 'ההסעה מלאה, אפשר להגיע עצמאית.'}</strong>{' '}
               בטופס בוחרים אם מצטרפים להסעה או מגיעים עצמאית.

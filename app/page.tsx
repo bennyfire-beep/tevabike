@@ -203,7 +203,7 @@ export default function Home() {
         <SleepRideCard />
       </section>
 
-      {/* ════════════════════════════ SOUTH TRIP 27–29.1.2027 ════════════════════════════ */}
+      {/* ════════════════════════════ SOUTH TRIP 26–28.1.2027 ════════════════════════════ */}
       <DaromPromo />
 
       {/* ════════════════════════════ MORZINE YOUTH 2027 ════════════════════════════ */}
@@ -636,7 +636,7 @@ export default function Home() {
   )
 }
 
-// ─── South trip 27–29.1.2027 promo (home page) ──────────────────────────────
+// ─── South trip 26–28.1.2027 promo (home page) ──────────────────────────────
 // Flyer on one side, the essentials on the other; the card links to /darom-2027.
 function DaromPromo() {
   const NIGHT = '#0B1628', SAND = '#D9A25F', YELLOW = '#F5BF1A'
@@ -662,8 +662,8 @@ function DaromPromo() {
         }}
       >
         <img
-          src="/trips/darom-2027-v2.jpg"
-          alt="פלייר טיול הדרום של טבע בייק, 27–29.1.2027"
+          src="/trips/darom-2027-v3.jpg"
+          alt="פלייר טיול הדרום של טבע בייק, 26–28.1.2027"
           style={{ flex: '1 1 260px', maxWidth: 380, width: '100%', aspectRatio: '1086 / 1448', objectFit: 'cover', display: 'block', margin: '0 auto' }}
         />
         <div style={{ flex: '1 1 300px', padding: '28px 24px 32px', textAlign: 'center' }}>
@@ -672,7 +672,7 @@ function DaromPromo() {
           </div>
           <h2 style={{ margin: '0 0 6px', fontSize: 'clamp(1.8rem,4.5vw,2.6rem)', fontWeight: 900 }}>טיול הדרום</h2>
           <div dir="ltr" style={{ color: YELLOW, fontSize: 'clamp(1.4rem,3.5vw,1.9rem)', fontWeight: 900, marginBottom: 12 }}>
-            27–29.1.2027
+            26–28.1.2027
           </div>
           <p style={{ margin: '0 0 8px', color: 'rgba(255,255,255,0.75)', fontSize: 15 }}>
             שחרות · יוטבתה · נאות סמדר · הללויה
