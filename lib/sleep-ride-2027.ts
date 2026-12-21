@@ -61,7 +61,9 @@ export const PENDING_HOLD_MINUTES = 30
 // API refuses new registrations. Turn on only after Benny approved the
 // overnight stay, insurance, night supervision and the forest activity, and
 // the migration + paid_events row exist in production.
-export const REGISTRATION_OPEN = false as boolean
+// Opened 21.12.2026 after Benny approved the overnight stay, insurance, night
+// supervision and forest activity; migration and paid_events row applied.
+export const REGISTRATION_OPEN = true as boolean
 
 // ── Schedule ────────────────────────────────────────────────────────────────
 export type Slot = { from: string; to?: string; what: string }
