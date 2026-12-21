@@ -16,7 +16,7 @@ import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events
 import { placesTaken, sessionPrice } from '@/lib/open-session-server'
 import {
   CAPACITY, DATE_LABEL, DATE_SHORT, END, END_ISO, EVENT_SLUG, FLYER, FLYER_PRICE, OG_IMAGE, PAGE_PATH, PLACE,
-  REGISTRATION_OPEN, SCHEDULE, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, START, START_ISO, TEST_LINK_ENABLED, TEST_PRICE, TITLE_HE,
+  REGISTRATION_OPEN, SCHEDULE, COMMUNITY_NOTE, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, START, START_ISO, TEST_LINK_ENABLED, TEST_PRICE, TITLE_HE,
 } from '@/lib/open-session'
 
 export const dynamic = 'force-dynamic'
@@ -108,6 +108,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             <p className="text-lg">
               <strong className="text-3xl font-black">{price} ₪</strong> לרוכב/ת, כולל הסשן וההמבורגר · עד {CAPACITY} רוכבים
             </p>
+            <p className="text-base font-bold bg-[var(--brand)]/10 border border-[var(--brand)]/30 rounded-xl px-4 py-2">🤝 {COMMUNITY_NOTE}</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start pt-1">
               <a id="hero-cta" href="#register" className={`${btn} bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white shadow-lg`}>
                 להרשמה ←
