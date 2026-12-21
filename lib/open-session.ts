@@ -20,20 +20,20 @@ export const PLACE = 'מועדון טבע בייק, רקפת, משגב'
 export const SLOGAN = 'מאתגרים את עצמנו דרך רכיבה'
 
 // ── This edition ────────────────────────────────────────────────────────────
-export const EDITION = '2026-12-29'
-export const DATE_LABEL = 'שלישי 29.12.2026'
-export const DATE_SHORT = '29.12.2026'
+export const EDITION = '2027-01-01'
+export const DATE_LABEL = 'שישי 1.1.2027'
+export const DATE_SHORT = '1.1.2027'
 export const START = '15:30'
 export const END = '19:30'
-export const START_ISO = '2026-12-29T15:30:00+02:00'
-export const END_ISO = '2026-12-29T19:30:00+02:00'
+export const START_ISO = '2027-01-01T15:30:00+02:00'
+export const END_ISO = '2027-01-01T19:30:00+02:00'
 export const WHEN = `${DATE_LABEL}, ${START} עד ${END} בערך`
 
-export const FLYER = '/events/open-session-2026-12.webp'
+export const FLYER = '/events/open-session-2027-01.webp'
 export const FLYER_W = 1024
 export const FLYER_H = 1536
-export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שלישי 29.12 בשעה 15:30, 118 ₪'
-export const OG_IMAGE = '/events/open-session-2026-12-og.jpg'
+export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שישי 1.1.2027 בשעה 15:30, 118 ₪'
+export const OG_IMAGE = '/events/open-session-2027-01-og.jpg'
 
 export const SCHEDULE: { from: string; what: string }[] = [
   { from: '15:30', what: 'מפגש וסשן קפיצות ותרגילים' },
