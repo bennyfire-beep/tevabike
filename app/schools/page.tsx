@@ -47,6 +47,13 @@ const BENEFITS = [
   { icon: '🧭', title: 'מיומנויות לחיים', text: 'קואורדינציה, שיווי משקל, ריכוז, קבלת החלטות ואחריות אישית.' },
 ]
 
+const SPECIAL_FIT = [
+  { icon: '🗣️', title: 'רכיבה כשפה נוספת', text: 'לילדים בכיתות תקשורת ובחינוך המיוחד, האופניים הם דרך לבטא את עצמם ולהצליח.' },
+  { icon: '🌊', title: 'ויסות רגשי', text: 'הרכיבה עוזרת לשחרר מתחים ומאפשרת הבעה לא מילולית.' },
+  { icon: '🧩', title: 'עוזרת בקשיים', text: 'ריכוז, התנהגות, חרדה ודימוי עצמי.' },
+  { icon: '🤲', title: 'מדריכים עם ניסיון', text: 'ניסיון בעבודה עם אוכלוסיות מיוחדות, וקצב שמותאם לרמה התפקודית והרגשית של כל ילד.' },
+]
+
 const STEPS = [
   { letter: 'א', title: 'תרגילי בסיס', text: 'שיווי משקל, קואורדינציה והיכרות עם האופניים' },
   { letter: 'ב', title: 'רכיבה מודרכת', text: 'תרגול מיומנויות והתמודדות עם מכשולים' },
@@ -63,7 +70,7 @@ const HOW_IT_WORKS = [
 const DETAILS = [
   { icon: '⏱️', label: 'משך', value: '45 או 90 דקות' },
   { icon: '📍', label: 'מקום', value: 'אזור בטוח בסביבת בית הספר' },
-  { icon: '👥', label: 'קבוצה', value: `עד ${SCHOOLS_MAX_GROUP} משתתפים` },
+  { icon: '👥', label: 'קבוצה', value: `12 עד ${SCHOOLS_MAX_GROUP} רוכבים` },
   { icon: '🏫', label: 'מסגרות', value: 'חינוך רגיל, חינוך מיוחד, כיתות תקשורת ופעילות בלתי פורמלית' },
   { icon: '🩹', label: 'מדריכים', value: 'מדריכים מוסמכים עם תעודת עזרה ראשונה' },
   { icon: '🚲', label: 'ציוד', value: 'אופניים, קסדות ועזרי הדרכה מסופקים על ידינו' },
@@ -135,6 +142,18 @@ export default function SchoolsPage() {
         </div>
       </section>
 
+      {/* ═══════════════ באנר ═══════════════ */}
+      <section className="px-5 pt-10 md:pt-14">
+        <img
+          src="/schools-rides-banner.jpg"
+          width={1600}
+          height={640}
+          alt="היום רוכבים בבית הספר שלכם — טבע בייק מגיעים עד אליכם. הרכב של טבע בייק ושורת אופני שטח עם קסדות, מוכנים לשיעור"
+          className="mx-auto block w-full max-w-6xl rounded-3xl shadow-xl"
+          style={{ height: 'auto' }}
+        />
+      </section>
+
       {/* ═══════════════ פתיח ═══════════════ */}
       <section className="px-5 py-12 md:py-16">
         <p className="mx-auto max-w-3xl text-center text-lg leading-loose md:text-xl" style={{ color: C.body }}>
@@ -160,6 +179,36 @@ export default function SchoolsPage() {
                 </div>
                 <h3 className="mb-2 text-xl font-extrabold" style={{ color: C.ink }}>{b.title}</h3>
                 <p className="text-base leading-relaxed" style={{ color: C.body }}>{b.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ═══════════════ למי התוכנית מתאימה במיוחד ═══════════════ */}
+      <section
+        className="px-5 py-12 md:py-16"
+        style={{ background: `linear-gradient(160deg, ${C.purple} 0%, #8E0F5C 100%)`, color: '#fff' }}
+        aria-labelledby="fit-title"
+      >
+        <div className="mx-auto max-w-6xl">
+          <h2 id="fit-title" className="mb-8 text-center text-3xl font-black md:text-4xl">
+            למי התוכנית מתאימה במיוחד
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {SPECIAL_FIT.map(f => (
+              <li key={f.title} className="flex gap-4 rounded-2xl bg-white p-6" style={{ boxShadow: '0 8px 24px rgba(0,0,0,.12)' }}>
+                <div
+                  aria-hidden="true"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl"
+                  style={{ background: C.lavender }}
+                >
+                  {f.icon}
+                </div>
+                <div>
+                  <h3 className="mb-2 text-xl font-extrabold" style={{ color: C.purple }}>{f.title}</h3>
+                  <p className="text-base leading-relaxed" style={{ color: C.body }}>{f.text}</p>
+                </div>
               </li>
             ))}
           </ul>
