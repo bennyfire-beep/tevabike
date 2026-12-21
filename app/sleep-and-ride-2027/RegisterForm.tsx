@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
-import { CAPACITY, EVENT_SLUG, PARENT_DECLARATION, PHOTO, TIERS, type Tier } from '@/lib/sleep-ride-2027'
+import { CAPACITY, EVENT_SLUG, PARENT_DECLARATION, PHOTO, TEST_PRICE, TIERS, type Tier } from '@/lib/sleep-ride-2027'
 
 // Sign-up for /sleep-and-ride-2027, filled by a parent. On submit the API
 // saves the registration and returns an iCredit payment page for the tier's
@@ -30,7 +30,7 @@ const TIER_KEY = `tevabike:tier:${EVENT_SLUG}`
 
 export type TierPrices = Record<Tier, number>
 
-export default function RegisterForm({ prices }: { prices: TierPrices }) {
+export default function RegisterForm({ prices, testCode }: { prices: TierPrices; testCode?: string }) {
   const [f, setF] = useState<Form>(EMPTY)
   const [tier, setTier] = useState<Tier | ''>('')
   const [consent, setConsent] = useState(false)
@@ -74,7 +74,7 @@ export default function RegisterForm({ prices }: { prices: TierPrices }) {
       const res = await fetch('/api/sleep-and-ride-2027', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, tier, consent: true, whatsapp_consent: whatsappConsent, whatsapp_optin: whatsappOptin }),
+        body: JSON.stringify({ ...f, tier, consent: true, whatsapp_consent: whatsappConsent, whatsapp_optin: whatsappOptin, test: testCode }),
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.payUrl) {
@@ -203,7 +203,7 @@ export default function RegisterForm({ prices }: { prices: TierPrices }) {
 
       <button type="submit" disabled={sending}
         className="w-full rounded-2xl py-4 text-lg font-black text-white bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[var(--dark)]">
-        {sending ? 'מעבירים לתשלום…' : tier ? `להרשמה ותשלום ${prices[tier]} ₪ ←` : 'להרשמה ותשלום ←'}
+        {sending ? 'מעבירים לתשלום…' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : tier ? `להרשמה ותשלום ${prices[tier]} ₪ ←` : 'להרשמה ותשלום ←'}
       </button>
       <p className="text-xs text-center">
         התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.

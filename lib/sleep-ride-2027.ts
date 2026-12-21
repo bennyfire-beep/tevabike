@@ -65,6 +65,13 @@ export const PENDING_HOLD_MINUTES = 30
 // supervision and forest activity; migration and paid_events row applied.
 export const REGISTRATION_OPEN = true as boolean
 
+// One-time ₪1 end-to-end test (payment, IPN, Verify, Rivhit invoice, emails):
+// /sleep-and-ride-2027?test=<paid_events.test_code>. The row is flagged
+// is_test, never counts toward CAPACITY and is hidden from the coordinator
+// list. Turn off (false + clear test_code) once the test passed.
+export const TEST_LINK_ENABLED = true as boolean
+export const TEST_PRICE = 1
+
 // ── Schedule ────────────────────────────────────────────────────────────────
 export type Slot = { from: string; to?: string; what: string }
 export const DAYS: { key: 'thu' | 'fri'; title: string; date: string; slots: Slot[] }[] = [
