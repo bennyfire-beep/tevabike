@@ -37,7 +37,7 @@ export default function SleepRideCard() {
         <div className="text-[#A81E6C] text-[13px] font-extrabold tracking-wider mb-1.5">🏕️ חדש · מחנה לינה לילדים ולנוער</div>
         <h2 className="m-0 mb-1.5 font-black text-[clamp(1.8rem,4.5vw,2.6rem)]" dir="ltr">SLEEP &amp; RIDE</h2>
         <div dir="ltr" className="font-black text-[clamp(1.3rem,3.3vw,1.8rem)] mb-3">21–22.1.2027</div>
-        <p className="m-0 mb-2 text-[15px]">חמישי 14:30 עד שישי 12:00 · {CAMP_PLACE}</p>
+        <p className="m-0 mb-2 text-[15px]">חמישי 15:30 עד שישי 12:00 · {CAMP_PLACE}</p>
         <p className="m-0 mb-5 text-[15px]">
           אימון שטח, סדנת כיוון בולמים, לילה עם החברים וסשן רכיבה ביער · {prices.member} ₪ לחברי טבע בייק · {prices.guest} ₪ לאורחים
         </p>

@@ -1,5 +1,5 @@
 // app/sleep-and-ride-2027/page.tsx — "SLEEP & RIDE", מחנה רכיבת שטח ולילה
-// במועדון טבע בייק ברקפת, חמישי 21.1.2027 14:30 עד שישי 22.1.2027 12:00.
+// במועדון טבע בייק ברקפת, חמישי 21.1.2027 15:30 עד שישי 22.1.2027 12:00.
 // נתונים משותפים (לו"ז, ציוד, תעריפים, מכסה): lib/sleep-ride-2027.ts
 // מחירים: paid_events (slug sleep-and-ride-2027), נערכים במסך הרכז.
 // הרשמה ותשלום: app/api/sleep-and-ride-2027 (iCredit, כמו /darom-2027).
@@ -73,7 +73,7 @@ export default async function SleepRidePage({ searchParams }: { searchParams: Pr
     '@type': 'Event',
     name: SHARE_TITLE,
     description: SHARE_DESCRIPTION,
-    startDate: '2027-01-21T14:30:00+02:00',
+    startDate: '2027-01-21T15:30:00+02:00',
     endDate: '2027-01-22T12:00:00+02:00',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
@@ -104,7 +104,7 @@ export default async function SleepRidePage({ searchParams }: { searchParams: Pr
             </h1>
             <p className="text-2xl sm:text-3xl font-black leading-snug">{CAMP_TITLE_HE}</p>
             <p className="text-lg font-bold">
-              חמישי <LTR>21.1.2027</LTR> בשעה <LTR>14:30</LTR> עד שישי <LTR>22.1.2027</LTR> בשעה <LTR>12:00</LTR>
+              חמישי <LTR>21.1.2027</LTR> בשעה <LTR>15:30</LTR> עד שישי <LTR>22.1.2027</LTR> בשעה <LTR>12:00</LTR>
             </p>
             <p className="text-lg">📍 {CAMP_PLACE}</p>
             <p className="text-lg">
