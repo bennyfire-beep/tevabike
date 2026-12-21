@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
-import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, TEST_PRICE } from '@/lib/open-session'
+import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
 
 // Sign-up for /open-session, filled by a parent. The API saves the
 // registration and returns an iCredit payment page for the price (final, VAT
@@ -52,6 +51,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     if (!f.medical_notes.trim()) return setError('יש למלא צרכים רפואיים (אפשר לכתוב "אין")')
     if (!f.photo) return setError('יש לבחור אם מאשרים צילום ופרסום')
     if (!consent || !f.consent_parent_name.trim()) return setError('יש לאשר את הצהרת ההורה ולמלא את שם ההורה החותם')
+    if (!whatsappConsent) return setError('יש לאשר קבלת תזכורת ופרטים בוואטסאפ')
 
     setSending(true)
     try {
@@ -185,7 +185,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       <div className="space-y-3 text-sm">
         <label className="flex gap-3 items-start cursor-pointer">
           <input type="checkbox" className="mt-0.5 w-5 h-5 shrink-0 accent-[var(--brand)]" checked={whatsappConsent} onChange={(e) => setWhatsappConsent(e.target.checked)} />
-          <span>{WHATSAPP_CONSENT_LABEL.replace('על הטיול', 'על המפגש')}</span>
+          <span className="font-bold">{WHATSAPP_REQUIRED_LABEL}</span>
         </label>
         <label className="flex gap-3 items-start cursor-pointer">
           <input type="checkbox" className="mt-0.5 w-5 h-5 shrink-0 accent-[var(--brand)]" checked={whatsappOptin} onChange={(e) => setWhatsappOptin(e.target.checked)} />
