@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
             summary: [
               ['רוכב/ת', `${r.rider_first_name} ${r.rider_last_name}`],
               ['מקום', PLACE],
-              ['מתי', `${DATE_LABEL}, ${START} עד ${END} בערך`],
+              ['מתי', `${DATE_LABEL}, ${START} עד ${END}`],
               ['מה להביא', 'אופניים תקינים, קסדה ומיגון'],
               ...(r.parent_volunteer ? [['התנדבות', 'רשמנו שאת/ה רוצה להתנדב. ניצור קשר 🙌'] as [string, string]] : []),
             ],

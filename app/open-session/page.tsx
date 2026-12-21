@@ -102,7 +102,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             </h1>
             <p className="text-2xl sm:text-3xl font-black leading-snug">{TITLE_HE}</p>
             <p className="text-lg font-bold">
-              יום {DATE_LABEL.split(' ')[0]} <LTR>{DATE_SHORT}</LTR>, <LTR>{START}</LTR> עד <LTR>{END}</LTR> בערך
+              יום {DATE_LABEL.split(' ')[0]} <LTR>{DATE_SHORT}</LTR>, <LTR>{START}</LTR> עד <LTR>{END}</LTR>
             </p>
             <p className="text-lg">📍 {PLACE}</p>
             <p className="text-lg">
@@ -126,7 +126,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             <p className="text-2xl font-black">פעם בחודש כל הקבוצות של טבע בייק נפגשות לסשן אחד גדול.</p>
             <p>
               נעשה סשן קפיצות, נחדד את עצמנו בקפיצות לגובה ונעבוד על תרגילים עם המדריכים. אחר כך עולים למועדון,
-              מתארגנים לארוחת ערב ומעלים המבורגרים על האש. הזדמנות לפגוש רוכבות ורוכבים מקבוצות אחרות ולדבר על הרכיבה
+              מתארגנים לארוחת צהריים ומעלים המבורגרים על האש. הזדמנות לפגוש רוכבות ורוכבים מקבוצות אחרות ולדבר על הרכיבה
               סביב המנגל.
             </p>
           </div>
@@ -222,7 +222,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             </a>
           </div>
           <p className="font-bold opacity-90">{SLOGAN}</p>
-          <p className="text-sm opacity-75">{DATE_LABEL}, {START} עד {END} בערך · {PLACE}</p>
+          <p className="text-sm opacity-75">{DATE_LABEL}, {START} עד {END} · {PLACE}</p>
         </div>
       </section>
 

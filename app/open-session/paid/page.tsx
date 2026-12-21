@@ -28,7 +28,7 @@ export default async function OpenSessionPaidPage({ searchParams }: { searchPara
         <div>
           <p className="text-3xl font-black mb-3">התשלום התקבל! 🎉</p>
           <p>המקום ב־{title} שמור. מייל אישור עם כל הפרטים בדרך אליכם.</p>
-          <p className="mt-2 text-sm">{PLACE} · {DATE_LABEL}, {START} עד {END} בערך</p>
+          <p className="mt-2 text-sm">{PLACE} · {DATE_LABEL}, {START} עד {END}</p>
           <p className="mt-2 text-sm">להביא: אופניים תקינים, קסדה ומיגון.</p>
         </div>
 
