@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
   if (!medical_notes) return bad('יש למלא צרכים רפואיים (אפשר לכתוב "אין")')
   if (body.photo !== 'yes' && body.photo !== 'no') return bad('יש לבחור אם מאשרים צילום ופרסום')
   if (body.consent !== true || !consent_parent_name) return bad('יש לאשר את הצהרת ההורה ולמלא את שם ההורה החותם')
+  if (body.whatsapp_consent !== true) return bad('יש לאשר קבלת תזכורת ופרטים בוואטסאפ')
 
   // Price from paid_events (coordinator screen), never from the client.
   const event = await getPaidEvent(EVENT_SLUG)

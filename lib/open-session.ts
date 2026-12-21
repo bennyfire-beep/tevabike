@@ -79,6 +79,9 @@ export const PARENT_DECLARATION = [
   'עדכנתי בטופס את הצוות בכל אלרגיה, רגישות למזון או צורך רפואי.',
 ]
 
+// Required on this form (Benny, 21.12.2026): reminders and details go out on WhatsApp.
+export const WHATSAPP_REQUIRED_LABEL = 'אני מאשר/ת לקבל בוואטסאפ תזכורת ופרטים על המפגש *'
+
 export const PHOTO = { yes: 'מאשר/ת', no: 'לא מאשר/ת' } as const
 
 // ── Sharing ─────────────────────────────────────────────────────────────────
