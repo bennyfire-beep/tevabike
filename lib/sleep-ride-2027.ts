@@ -1,5 +1,5 @@
 // Shared config for "SLEEP & RIDE" — overnight riding camp at the Teva Bike
-// club in Rakefet, Thursday 21.1.2027 14:30 → Friday 22.1.2027 12:00
+// club in Rakefet, Thursday 21.1.2027 15:30 → Friday 22.1.2027 12:00
 // (/sleep-and-ride-2027).
 //
 // Used by the page (app/sleep-and-ride-2027), the registration API
@@ -18,9 +18,9 @@ export const CAMP_TITLE_HE = 'מחנה רכיבת שטח ולילה עם החב�
 export const CAMP_PLACE = 'מועדון טבע בייק, רקפת, משגב'
 export const CAMP_DATES = 'חמישי–שישי, 21–22.1.2027'
 export const CAMP_DATES_SHORT = '21–22.1.2027'
-export const CAMP_START = 'חמישי 21.1.2027 בשעה 14:30'
+export const CAMP_START = 'חמישי 21.1.2027 בשעה 15:30'
 export const CAMP_END = 'שישי 22.1.2027 בשעה 12:00'
-export const ARRIVAL = 'הגעה: חמישי 21.1.2027, 14:30'
+export const ARRIVAL = 'הגעה: חמישי 21.1.2027, 15:30'
 export const PICKUP = 'איסוף: שישי 22.1.2027, 12:00'
 export const SLOGAN = 'טבע בייק | חינוך דרך רכיבה'
 
@@ -78,8 +78,8 @@ export const DAYS: { key: 'thu' | 'fri'; title: string; date: string; slots: Slo
   {
     key: 'thu', title: 'מה מחכה לנו בחמישי', date: '21 בינואר',
     slots: [
-      { from: '14:30', to: '15:00', what: 'הגעה למועדון, היכרות ובדיקת ציוד' },
-      { from: '15:00', to: '17:00', what: 'אימון רכיבה טכנית בשטח' },
+      { from: '15:30', to: '16:00', what: 'הגעה למועדון, היכרות ובדיקת ציוד' },
+      { from: '16:00', to: '17:00', what: 'אימון רכיבה טכנית בשטח' },
       { from: '17:00', to: '18:30', what: 'חזרה למועדון, מקלחות והתארגנות ללינה' },
       { from: '18:30', to: '19:30', what: 'מכינים יחד ארוחת ערב' },
       { from: '19:30', to: '20:00', what: 'ארוחת ערב משותפת' },
@@ -153,7 +153,7 @@ export const GEAR: { id: string; icon: string; title: string; items: { id: strin
 export const PARENT_DECLARATION = [
   'אני מאשר/ת את השתתפות בני/בתי במחנה Sleep & Ride של טבע בייק, כולל לינת לילה במועדון טבע בייק ברקפת.',
   'ידוע לי שרכיבת שטח ועבודה בשטח כוללות סיכונים, לרבות נפילה ופציעה, ואני מאשר/ת את ההשתתפות מתוך בחירה מלאה ואחריות הורית.',
-  'ידוע לי שההגעה (חמישי 14:30) והאיסוף (שישי 12:00) באחריותי.',
+  'ידוע לי שההגעה (חמישי 15:30) והאיסוף (שישי 12:00) באחריותי.',
   'אני אחראי/ת לצייד את ילדי באופניים תקינים, קסדה וכל הציוד שברשימה.',
   'אני מאשר/ת שילדי יישמע להוראות הצוות.',
   'עדכנתי בטופס את הצוות בכל אלרגיה, רגישות למזון או צורך רפואי, ואעדכן בכל שינוי.',
