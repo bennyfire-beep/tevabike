@@ -23,22 +23,22 @@ export const SLOGAN = 'מאתגרים את עצמנו דרך רכיבה'
 export const EDITION = '2027-01-01'
 export const DATE_LABEL = 'שישי 1.1.2027'
 export const DATE_SHORT = '1.1.2027'
-export const START = '15:30'
-export const END = '19:30'
-export const START_ISO = '2027-01-01T15:30:00+02:00'
-export const END_ISO = '2027-01-01T19:30:00+02:00'
-export const WHEN = `${DATE_LABEL}, ${START} עד ${END} בערך`
+export const START = '10:00'
+export const END = '14:00'
+export const START_ISO = '2027-01-01T10:00:00+02:00'
+export const END_ISO = '2027-01-01T14:00:00+02:00'
+export const WHEN = `${DATE_LABEL}, ${START} עד ${END}`
 
-export const FLYER = '/events/open-session-2027-01.webp'
+export const FLYER = '/events/open-session-2027-01-v2.webp'
 export const FLYER_W = 1024
 export const FLYER_H = 1536
-export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שישי 1.1.2027 בשעה 15:30, 118 ₪'
-export const OG_IMAGE = '/events/open-session-2027-01-og.jpg'
+export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
+export const OG_IMAGE = '/events/open-session-2027-01-v2-og.jpg'
 
 export const SCHEDULE: { from: string; what: string }[] = [
-  { from: '15:30', what: 'מפגש וסשן קפיצות ותרגילים' },
-  { from: '17:30', what: 'עולים למועדון, התארגנות לארוחת ערב והמבורגרים על האש' },
-  { from: '19:30', what: 'סיום (בערך)' },
+  { from: '10:00', what: 'מפגש וסשן קפיצות ותרגילים' },
+  { from: '12:00', what: 'עולים למועדון לארוחת צהריים: המבורגרים על האש' },
+  { from: '14:00', what: 'סיום והביתה' },
 ]
 
 // ── Price and cap ───────────────────────────────────────────────────────────
@@ -66,7 +66,7 @@ export const TEST_PRICE = 1
 
 // ── Parent declaration ──────────────────────────────────────────────────────
 export const PARENT_DECLARATION = [
-  'אני מאשר/ת את השתתפות בני/בתי ב־Open Session & Burger של טבע בייק, כולל סשן קפיצות ותרגילים וארוחת ערב במועדון.',
+  'אני מאשר/ת את השתתפות בני/בתי ב־Open Session & Burger של טבע בייק, כולל סשן קפיצות ותרגילים וארוחת צהריים במועדון.',
   'ידוע לי שרכיבת שטח וקפיצות כוללות סיכונים, לרבות נפילה ופציעה, ואני מאשר/ת את ההשתתפות מתוך בחירה מלאה ואחריות הורית.',
   `ידוע לי שההגעה (${START}) והאיסוף (בסביבות ${END}) באחריותי.`,
   'אני אחראי/ת לצייד את ילדי באופניים תקינים, קסדה ומיגון.',
