@@ -50,7 +50,7 @@ export default function VolunteerForm() {
     <form onSubmit={submit} noValidate className="rounded-3xl bg-white p-5 sm:p-8 space-y-4 shadow-sm border-2 border-[var(--brand)]">
       <div>
         <h2 className="text-2xl font-black">🙌 הורים מתנדבים מוזמנים!</h2>
-        <p className="mt-1">רוצים לעזור במנגל, בהתארגנות או בשטח? השאירו שם וטלפון וניצור קשר. אפשר גם לכתוב לנו בפרטי.</p>
+        <p className="mt-1">הורים שבא להם להתנדב ולעזור, בעיקר על האש עם הילדים, מוזמנים להשאיר שם וטלפון וניצור קשר. אפשר גם לכתוב לנו בפרטי.</p>
       </div>
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
@@ -67,7 +67,7 @@ export default function VolunteerForm() {
         </div>
         <div>
           <label className={label} htmlFor="vol-note">במה תוכלו לעזור?</label>
-          <input id="vol-note" className={input} placeholder="מנגל, הסעה, צילום…" value={f.note} onChange={(e) => set('note', e.target.value)} />
+          <input id="vol-note" className={input} placeholder="על האש, התארגנות, צילום…" value={f.note} onChange={(e) => set('note', e.target.value)} />
         </div>
       </div>
       <div className="hidden" aria-hidden="true">
