@@ -12,11 +12,11 @@ import FlyerViewer from './FlyerViewer'
 import GearChecklist from './GearChecklist'
 import RegisterForm from './RegisterForm'
 import StickyRegister from './StickyRegister'
-import { getPaidEvent, type PaidEvent } from '@/lib/paid-events'
+import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events'
 import { displayPrices, placesTaken, tierPrices } from '@/lib/sleep-ride-2027-server'
 import {
   CAMP_END, CAMP_PLACE, CAMP_START, CAMP_TITLE_HE, CAPACITY, DAYS, EVENT_SLUG, INCLUDES, MIN_RIDERS,
-  PAGE_PATH, REGISTRATION_OPEN, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN,
+  PAGE_PATH, REGISTRATION_OPEN, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, TEST_LINK_ENABLED, TEST_PRICE,
 } from '@/lib/sleep-ride-2027'
 
 export const dynamic = 'force-dynamic'
@@ -57,14 +57,16 @@ const WHATSAPP_HOLD =
 
 const LTR = ({ children }: { children: React.ReactNode }) => <span dir="ltr" className="whitespace-nowrap">{children}</span>
 
-export default async function SleepRidePage({ searchParams }: { searchParams: Promise<{ payment?: string }> }) {
-  const { payment } = await searchParams
+export default async function SleepRidePage({ searchParams }: { searchParams: Promise<{ payment?: string; test?: string }> }) {
+  const { payment, test } = await searchParams
   const real = tierPrices(await readEvent())
   const prices = displayPrices(real)
   const from = Math.min(prices.member, prices.guest)
   const configured = !!process.env.ICREDIT_PRIVATE_TOKEN
   const full = REGISTRATION_OPEN && (await readTaken()) >= CAPACITY
-  const open = REGISTRATION_OPEN && configured && !!real && !full
+  let testPayment = false
+  try { testPayment = TEST_LINK_ENABLED && await isValidTestCode(EVENT_SLUG, test) } catch { /* no db */ }
+  const open = configured && !!real && ((REGISTRATION_OPEN && !full) || testPayment)
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -222,8 +224,13 @@ export default async function SleepRidePage({ searchParams }: { searchParams: Pr
               התשלום לא עבר והמקום לא נשמר. אפשר למלא את הטופס ולנסות שוב.
             </p>
           )}
+          {open && testPayment && (
+            <p className="rounded-2xl p-4 border-2 border-[#A81E6C] bg-white font-bold">
+              תשלום בדיקה: הכרטיס יחויב באמת ב־{TEST_PRICE} ₪ ותופק חשבונית מס קבלה אמיתית. ההרשמה תסומן כבדיקה ולא תתפוס מקום.
+            </p>
+          )}
           {open && real ? (
-            <RegisterForm prices={real} />
+            <RegisterForm prices={real} testCode={testPayment ? test : undefined} />
           ) : (
             <div className="rounded-3xl bg-white p-8 text-center shadow-sm">
               <p className="text-3xl font-black mb-3">{full ? 'המחנה מלא' : 'ההרשמה נפתחת בקרוב'}</p>

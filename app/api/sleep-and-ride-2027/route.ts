@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
-import { getPaidEvent, priceOf } from '@/lib/paid-events'
+import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
 import { placesTaken } from '@/lib/sleep-ride-2027-server'
 import {
-  CAMP_DATES_SHORT, CAPACITY, EVENT_SLUG, ICREDIT_API, PAGE_PATH, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TABLE, TIERS, isTier,
+  CAMP_DATES_SHORT, CAPACITY, EVENT_SLUG, ICREDIT_API, PAGE_PATH, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT, TABLE, TEST_LINK_ENABLED, TEST_PRICE, TIERS, isTier,
 } from '@/lib/sleep-ride-2027'
 
 // ============================================================
@@ -31,7 +31,6 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400 })
 const FULL = 'המחנה מלא. אפשר לכתוב לנו בוואטסאפ ונעדכן אם יתפנה מקום.'
 
 export async function POST(req: NextRequest) {
-  if (!REGISTRATION_OPEN) return bad('ההרשמה עדיין לא נפתחה')
   const token = process.env.ICREDIT_PRIVATE_TOKEN
   if (!token) {
     console.error('[sleep-ride-2027] ICREDIT_PRIVATE_TOKEN is not set')
@@ -56,6 +55,10 @@ export async function POST(req: NextRequest) {
   const medical_notes = str(body.medical_notes, 1000)
   const consent_parent_name = str(body.consent_parent_name, 120)
 
+  // ₪1 test link: charges TEST_PRICE, row flagged is_test (never a real place).
+  const is_test = TEST_LINK_ENABLED && await isValidTestCode(EVENT_SLUG, body.test)
+  if (!REGISTRATION_OPEN && !is_test) return bad('ההרשמה עדיין לא נפתחה')
+
   if (!rider_first_name || !rider_last_name) return bad('חסרים שם פרטי ושם משפחה של הרוכב/ת')
   if (!/^\d{1,2}$/.test(rider_age)) return bad('יש למלא גיל')
   if (!isTier(tier)) return bad('יש לבחור תעריף')
@@ -77,7 +80,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'לא הצלחנו לקבוע את המחיר. נסו שוב מאוחר יותר.' }, { status: 503 })
   }
 
-  if ((await placesTaken()) >= CAPACITY) return bad(FULL)
+  const price = is_test ? TEST_PRICE : tierPrice.price
+
+  if (!is_test && (await placesTaken()) >= CAPACITY) return bad(FULL)
 
   const db = admin()
   const { data: reg, error: insErr } = await db
@@ -87,7 +92,7 @@ export async function POST(req: NextRequest) {
       parent_name, parent_phone, parent_email, city, emergency_name, emergency_phone,
       allergies, medical_notes, photo_consent: body.photo === 'yes',
       consent_parent_name, consent_approved: true,
-      amount: tierPrice.price, is_test: false,
+      amount: price, is_test,
       ...whatsappOptinFields(body.whatsapp_optin === true, 'sleep_ride_2027'),
       ...whatsappConsentFields(body.whatsapp_consent === true),
     })
@@ -101,14 +106,14 @@ export async function POST(req: NextRequest) {
 
   // Two parents submitting at the same moment for the last place: recount
   // with this row included and give the place back if it went over.
-  if ((await placesTaken()) > CAPACITY) {
+  if (!is_test && (await placesTaken()) > CAPACITY) {
     await db.from(TABLE).update({ status: 'cancelled' }).eq('id', reg.id)
     return bad(FULL)
   }
 
   // ── iCredit payment page for this registration ──
   const origin = req.nextUrl.origin
-  const description = `${event?.title ?? 'מחנה Sleep & Ride'} ${CAMP_DATES_SHORT} · ${TIERS[tier].label} · ${rider_first_name} ${rider_last_name}`
+  const description = `${is_test ? '[בדיקה] ' : ''}${event?.title ?? 'מחנה Sleep & Ride'} ${CAMP_DATES_SHORT} · ${TIERS[tier].label} · ${rider_first_name} ${rider_last_name}`
   let page: { URL?: string; Status?: number; PrivateSaleToken?: string; PublicSaleToken?: string; DebugMessage?: string | null }
   try {
     const res = await fetch(`${ICREDIT_API}/GetUrl`, {
@@ -116,7 +121,7 @@ export async function POST(req: NextRequest) {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         GroupPrivateToken: token,
-        Items: [{ UnitPrice: tierPrice.price, Quantity: 1, Description: description }],
+        Items: [{ UnitPrice: price, Quantity: 1, Description: description }],
         PriceIncludeVAT: true,
         RedirectURL: `${origin}${PAGE_PATH}/paid`,
         FailRedirectURL: `${origin}${PAGE_PATH}?payment=failed#register`,
