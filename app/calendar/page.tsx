@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import YearCalendar from '@/components/YearCalendar'
+import SleepRideCard from '@/components/SleepRideCard'
 
 // ============================================================
 // לוח שנה — חגים, ימים ללא פעילות, מחנות ותחרויות
@@ -28,6 +29,11 @@ export default function CalendarPage() {
             לוח הפעילות השנתי
           </h1>
           <p style={{ color: '#7A8880', fontSize: 16, margin: 0 }}>חגים, ימים ללא פעילות, מחנות ותחרויות — הכל במקום אחד</p>
+        </div>
+
+        {/* Upcoming event with its own page: one linked card */}
+        <div style={{ marginBottom: 40 }}>
+          <SleepRideCard />
         </div>
 
         <YearCalendar />
