@@ -29,11 +29,11 @@ export const START_ISO = '2027-01-01T10:00:00+02:00'
 export const END_ISO = '2027-01-01T14:00:00+02:00'
 export const WHEN = `${DATE_LABEL}, ${START} עד ${END}`
 
-export const FLYER = '/events/open-session-2027-01-v3.webp'
+export const FLYER = '/events/open-session-2027-01-v4.webp'
 export const FLYER_W = 1024
 export const FLYER_H = 1536
 export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הקבוצות והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
-export const OG_IMAGE = '/events/open-session-2027-01-v3-og.jpg'
+export const OG_IMAGE = '/events/open-session-2027-01-v4-og.jpg'
 
 export const SCHEDULE: { from: string; what: string }[] = [
   { from: '10:00', what: 'מפגש וסשן קפיצות ותרגילים, עד 12:00' },
@@ -47,6 +47,9 @@ export const SCHEDULE: { from: string; what: string }[] = [
 // FLYER_PRICE is only shown while that row cannot be read, never charged.
 export const PRICE_KEY = 'rider'
 export const FLYER_PRICE = 118
+
+// Community price, members only (Benny, 21.12.2026).
+export const COMMUNITY_NOTE = 'סשן קהילתי לחברי טבע בייק בלבד, במחיר קהילתי נמוך, כדי שכמה שיותר רוכבים יבואו ונרכב יחד'
 export const CAPACITY = 25
 
 // A pending row holds a place while the parent is on the payment page.
@@ -67,8 +70,9 @@ export const TEST_PRICE = 1
 // ── Parent declaration ──────────────────────────────────────────────────────
 export const PARENT_DECLARATION = [
   'אני מאשר/ת את השתתפות בני/בתי ב־Open Session & Burger של טבע בייק, כולל סשן קפיצות ותרגילים וארוחת צהריים במועדון.',
+  'ידוע לי שהמפגש מיועד לחברי טבע בייק בלבד, ובני/בתי רוכב/ת בקבוצות טבע בייק.',
   'ידוע לי שרכיבת שטח וקפיצות כוללות סיכונים, לרבות נפילה ופציעה, ואני מאשר/ת את ההשתתפות מתוך בחירה מלאה ואחריות הורית.',
-  `ידוע לי שההגעה (${START}) והאיסוף (בסביבות ${END}) באחריותי.`,
+  `ידוע לי שההגעה (${START}) והאיסוף (${END}) באחריותי.`,
   'אני אחראי/ת לצייד את ילדי באופניים תקינים, קסדה ומיגון.',
   'אני מאשר/ת שילדי יישמע להוראות הצוות.',
   'עדכנתי בטופס את הצוות בכל אלרגיה, רגישות למזון או צורך רפואי.',
@@ -79,7 +83,7 @@ export const PHOTO = { yes: 'מאשר/ת', no: 'לא מאשר/ת' } as const
 // ── Sharing ─────────────────────────────────────────────────────────────────
 export const SHARE_TITLE = `Open Session & Burger | טבע בייק | ${DATE_SHORT}`
 export const SHARE_DESCRIPTION =
-  `סשן קפיצות ותרגילים לכל הקבוצות, ואחריו המבורגרים על האש במועדון ברקפת. ${FLYER_PRICE} ₪ כולל המבורגר.`
+  `סשן קהילתי לחברי טבע בייק: קפיצות ותרגילים לכל הקבוצות, ואחריו המבורגרים על האש במועדון ברקפת. ${FLYER_PRICE} ₪ כולל המבורגר.`
 
 // ── iCredit, same account as the other paid events ──────────────────────────
 export const ICREDIT_MODE = 'live' as 'test' | 'live'
