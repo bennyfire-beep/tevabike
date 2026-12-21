@@ -3,7 +3,7 @@
 // ימים, מחירים, מה כולל, ציוד, אחריות, תנאי ביטול וטופס הרשמה.
 // אחרי שליחת הטופס הרוכב עובר לעמוד תשלום של iCredit לפי סוג החדר
 // (lib/darom-2027.ts), והחשבונית מס קבלה נשלחת אליו במייל מריווחית.
-// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027-v3.jpg
+// הפלייר (תמונה ראשית ו-og:image): public/trips/darom-2027-v4.jpg
 //
 // ההרשמה פתוחה כש-ICREDIT_PRIVATE_TOKEN מוגדר ב-Vercel ו-REGISTRATION_OPEN הוא
 // true. קישור בדיקה של 1 ₪ אמיתי: /darom-2027?test=<paid_events.test_code>, רק כשמוגדר קוד
@@ -17,7 +17,7 @@ import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events
 
 export const dynamic = 'force-dynamic'
 
-const HERO = '/trips/darom-2027-v3.jpg'
+const HERO = '/trips/darom-2027-v4.jpg'
 
 // Flyer palette: night-blue sky, desert sand, yellow dates, Teva pink.
 const C = {
@@ -58,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
     siteName: 'טבע בייק',
     type: 'website',
     locale: 'he_IL',
-    images: [{ url: HERO, width: 1086, height: 1448 }],
+    images: [{ url: HERO, width: 1086, height: 1248 }],
   },
   twitter: { card: 'summary_large_image', title: `${TITLE} — טבע בייק`, description: DESCRIPTION, images: [HERO] },
   }
@@ -162,7 +162,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
             src={HERO}
             alt="פלייר טיול הדרום של טבע בייק, 26–28.1.2027: רוכבים בשביל מדברי"
             width={1086}
-            height={1448}
+            height={1248}
             className="w-full max-w-md mx-auto rounded-3xl shadow-2xl border"
             style={{ borderColor: `${C.sand}55`, boxShadow: `0 30px 80px -20px ${C.sand}44` }}
           />
