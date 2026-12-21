@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveCaller } from '@/lib/instructor-identity'
+import { canSelfReportTraining } from '@/lib/lesson-pay'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "דיווח שעות עבודה" — an instructor logs their own non-lesson work hours
@@ -35,6 +36,8 @@ const MIN_HOURS = 0.25
 const MAX_HOURS = 16
 const MAX_NAME = 60
 const MAX_NOTES = 500
+// A self-reported training (אימון) is one lesson; its length is only informative.
+const TRAINING_HOURS = 1.5
 
 const COLS = 'id, session_date, activity_name, class_name, duration, notes, created_via, created_at, instructor_id, group_id, type, is_gefen'
 
@@ -84,7 +87,8 @@ function editableFrom(today: string): string {
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status })
 
-type Fields = { date: string; name: string; hours: number; notes: string | null }
+type Kind = 'hours' | 'training'
+type Fields = { date: string; name: string; hours: number; notes: string | null; kind: Kind }
 
 /** Validate the user-editable fields. Never reads an instructor from the body. */
 function parseFields(body: Record<string, unknown>, today: string): { ok: true; f: Fields } | { ok: false; error: string } {
@@ -92,18 +96,22 @@ function parseFields(body: Record<string, unknown>, today: string): { ok: true; 
   const name  = typeof body.activity_name === 'string' ? body.activity_name.trim() : ''
   const hours = typeof body.hours === 'number' ? body.hours : Number(body.hours)
   const notesRaw = typeof body.notes === 'string' ? body.notes.trim() : ''
+  const kind: Kind = body.kind === 'training' ? 'training' : 'hours'
 
   if (!isRealDate(date)) return { ok: false, error: 'תאריך לא תקין' }
   if (date > today) return { ok: false, error: 'אי אפשר לדווח על תאריך עתידי' }
   if (date < addDays(today, -MAX_DAYS_BACK)) return { ok: false, error: `אפשר לדווח עד ${MAX_DAYS_BACK} יום אחורה` }
   if (!name) return { ok: false, error: 'צריך למלא שם פעילות' }
   if (name.length > MAX_NAME) return { ok: false, error: `שם הפעילות ארוך מדי (עד ${MAX_NAME} תווים)` }
-  if (!Number.isFinite(hours) || hours < MIN_HOURS || hours > MAX_HOURS) {
+  if (kind === 'hours' && (!Number.isFinite(hours) || hours < MIN_HOURS || hours > MAX_HOURS)) {
     return { ok: false, error: `מספר השעות חייב להיות בין ${MIN_HOURS} ל-${MAX_HOURS}` }
   }
   if (notesRaw.length > MAX_NOTES) return { ok: false, error: `ההערות ארוכות מדי (עד ${MAX_NOTES} תווים)` }
 
-  return { ok: true, f: { date, name, hours: Math.round(hours * 100) / 100, notes: notesRaw || null } }
+  return {
+    ok: true,
+    f: { date, name, hours: kind === 'training' ? TRAINING_HOURS : Math.round(hours * 100) / 100, notes: notesRaw || null, kind },
+  }
 }
 
 function toEntry(r: Row, adminRoleId: string, from: string) {
@@ -115,6 +123,7 @@ function toEntry(r: Row, adminRoleId: string, from: string) {
     notes: r.notes,
     created_at: r.created_at,
     self_reported: r.created_via === CREATED_VIA,
+    kind: (r.type === 'regular' ? 'training' : 'hours') as Kind,
     editable: isOwnSelfReport(r, adminRoleId) && r.session_date >= from,
   }
 }
@@ -122,7 +131,7 @@ function toEntry(r: Row, adminRoleId: string, from: string) {
 function isOwnSelfReport(r: Row, adminRoleId: string): boolean {
   return r.created_via === CREATED_VIA
     && r.instructor_id === adminRoleId
-    && r.type === 'special'
+    && (r.type === 'special' || r.type === 'regular')
     && r.group_id === null
     && r.is_gefen !== true
 }
@@ -171,7 +180,7 @@ export async function GET(req: NextRequest) {
     .from('class_sessions')
     .select(COLS + ', instructor_ids')
     .or(`instructor_id.eq.${adminRoleId},instructor_ids.cs.{${adminRoleId}}`)
-    .eq('type', 'special')
+    .in('type', ['special', 'regular'])
     .not('is_gefen', 'is', true)
     .gte('session_date', from)
     .order('session_date', { ascending: false })
@@ -182,7 +191,10 @@ export async function GET(req: NextRequest) {
     return json({ error: 'טעינת הדיווחים נכשלה' }, 500)
   }
 
-  const rows = (data ?? []) as unknown as Row[]
+  // Regular lessons appear here only when the instructor filed them as a
+  // training themselves; group lessons live in the attendance screens.
+  const rows = ((data ?? []) as unknown as Row[])
+    .filter(r => r.type === 'special' || (r.created_via === CREATED_VIA && r.group_id === null))
   // Current month: everything. Previous month: only what's still theirs to fix.
   const entries = rows
     .filter(r => r.session_date >= monthStart || isOwnSelfReport(r, adminRoleId))
@@ -193,6 +205,7 @@ export async function GET(req: NextRequest) {
     minDate: addDays(today, -MAX_DAYS_BACK),
     monthStart,
     entries,
+    canReportTraining: canSelfReportTraining(adminRoleId),
   })
 }
 
@@ -209,12 +222,15 @@ export async function POST(req: NextRequest) {
   const today = israelToday()
   const parsed = parseFields(body, today)
   if (!parsed.ok) return json({ error: parsed.error }, 400)
-  const { date, name, hours, notes } = parsed.f
+  const { date, name, hours, notes, kind } = parsed.f
+  if (kind === 'training' && !canSelfReportTraining(adminRoleId)) {
+    return json({ error: 'דיווח אימון אינו זמין עבורך — פנה/י לרכז' }, 403)
+  }
 
   const { data, error } = await db
     .from('class_sessions')
     .insert({
-      type: 'special',
+      type: kind === 'training' ? 'regular' : 'special',
       activity_name: name,
       class_name: name,          // keep class_name populated for pages that read it
       branch: null,
@@ -252,11 +268,17 @@ export async function PATCH(req: NextRequest) {
 
   const parsed = parseFields(body, today)
   if (!parsed.ok) return json({ error: parsed.error }, 400)
-  const { date, name, hours, notes } = parsed.f
+  const { date, name, hours, notes, kind } = parsed.f
+  if (kind === 'training' && !canSelfReportTraining(adminRoleId)) {
+    return json({ error: 'דיווח אימון אינו זמין עבורך — פנה/י לרכז' }, 403)
+  }
 
   const { data, error } = await db
     .from('class_sessions')
-    .update({ session_date: date, activity_name: name, class_name: name, duration: hours, notes })
+    .update({
+      session_date: date, activity_name: name, class_name: name, duration: hours, notes,
+      type: kind === 'training' ? 'regular' : 'special',
+    })
     .eq('id', own.row.id)
     .eq('instructor_id', adminRoleId)
     .eq('created_via', CREATED_VIA)
