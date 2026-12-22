@@ -15,7 +15,9 @@ export const TABLE = 'open_session_registrations'
 export const VOLUNTEERS_TABLE = 'open_session_volunteers'
 
 export const TITLE = 'Open Session & Burger'
-export const TITLE_HE = 'סשן קפיצות על הטייבלים לקבוצות מיני גרביטי ומעלה, ואחריו המבורגרים על האש'
+export const TITLE_HE = 'סשן קפיצות על הטייבלים לכל הגילאים, ואחריו המבורגרים על האש'
+// Who it is for (Benny, 22.12.2026): all ages, riders who already jump and handle the bike well.
+export const AUDIENCE = 'לכל הגילאים, לרוכבים שקופצים, שולטים טוב באופניים ורוצים לשפר את היכולות שלהם'
 export const PLACE = 'מועדון טבע בייק, רקפת, משגב'
 export const SLOGAN = 'מאתגרים את עצמנו דרך רכיבה'
 
@@ -29,11 +31,11 @@ export const START_ISO = '2027-01-01T10:00:00+02:00'
 export const END_ISO = '2027-01-01T14:00:00+02:00'
 export const WHEN = `${DATE_LABEL}, ${START} עד ${END}`
 
-export const FLYER = '/events/open-session-2027-01-v6.webp'
+export const FLYER = '/events/open-session-2027-01-v7.webp'
 export const FLYER_W = 1024
 export const FLYER_H = 1536
-export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לקבוצות מיני גרביטי ומעלה והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
-export const OG_IMAGE = '/events/open-session-2027-01-v6-og.jpg'
+export const FLYER_ALT = 'פלייר Open Session & Burger של טבע בייק: סשן קפיצות לכל הגילאים לרוכבים שקופצים ושולטים טוב באופניים, והמבורגרים על האש, יום שישי 1.1.2027 בשעה 10:00, 118 ₪'
+export const OG_IMAGE = '/events/open-session-2027-01-v7-og.jpg'
 
 export const SCHEDULE: { from: string; what: string }[] = [
   { from: '10:00', what: 'נפגשים במועדון והתארגנות' },
@@ -51,7 +53,7 @@ export const FLYER_PRICE = 118
 
 // Community price, members only (Benny, 21.12.2026).
 export const COMMUNITY_NOTE = 'סשן קהילתי לחברי טבע בייק בלבד, במחיר קהילתי נמוך, כדי שכמה שיותר רוכבים יבואו ונרכב יחד'
-export const CAPACITY = 25
+export const CAPACITY = 30
 
 // A pending row holds a place while the parent is on the payment page.
 export const PENDING_HOLD_MINUTES = 30
@@ -87,7 +89,7 @@ export const PHOTO = { yes: 'מאשר/ת', no: 'לא מאשר/ת' } as const
 // ── Sharing ─────────────────────────────────────────────────────────────────
 export const SHARE_TITLE = `Open Session & Burger | טבע בייק | ${DATE_SHORT}`
 export const SHARE_DESCRIPTION =
-  `סשן קהילתי לחברי טבע בייק: קפיצות ותרגילים לקבוצות מיני גרביטי ומעלה, ואחריו המבורגרים על האש במועדון ברקפת. ${FLYER_PRICE} ₪ כולל המבורגר.`
+  `סשן קהילתי לחברי טבע בייק: קפיצות ותרגילים לכל הגילאים, לרוכבים שקופצים ושולטים טוב באופניים, ואחריו המבורגרים על האש במועדון ברקפת. ${FLYER_PRICE} ₪ כולל המבורגר.`
 
 // ── iCredit, same account as the other paid events ──────────────────────────
 export const ICREDIT_MODE = 'live' as 'test' | 'live'
