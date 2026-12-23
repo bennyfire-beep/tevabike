@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { RIDE_SEATS, TRANSPORT, type Transport } from '@/lib/sovev-ramon'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Sign-up for /sovev-ramon: name + phone + how you get there. The car option
 // closes once RIDE_SEATS riders hold a seat; after signing up the rider gets
 // the Arbox payment link that matches their choice.
 
-const C = { brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', muted: '#D8E2DC' }
+const C = { brandText: '#F06BB5', /* pink text on dark: 4.5:1 and up */ brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', muted: '#D8E2DC' }
 
 type Seats = { seats: number; taken: number; full: boolean }
 
@@ -114,7 +115,7 @@ export default function RegisterForm() {
             >
               <span className="block text-sm" style={{ color: C.muted }}>{t.sub}</span>
               <span className="block text-lg font-bold mt-1">{t.label}</span>
-              <span className="block text-2xl font-black mt-1" style={{ color: C.brand }}>{t.price} ₪</span>
+              <span className="block text-2xl font-black mt-1" style={{ color: C.brandText }}>{t.price} ₪</span>
               {k === 'ride' && rideLeft != null && (
                 <span className="block text-sm mt-2 font-bold" style={{ color: rideFull ? '#F87171' : C.muted }}>
                   {rideFull ? 'הרכב מלא' : `נשארו ${rideLeft} מתוך ${RIDE_SEATS} מקומות`}
@@ -126,12 +127,21 @@ export default function RegisterForm() {
       </fieldset>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <input className={input} style={{ borderColor: C.greenMid }} placeholder="שם פרטי"
-          value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />
-        <input className={input} style={{ borderColor: C.greenMid }} placeholder="שם משפחה"
-          value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
-        <input className={`${input} sm:col-span-2`} style={{ borderColor: C.greenMid }} placeholder="טלפון נייד" inputMode="tel" dir="ltr"
-          value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        <label className="block">
+          <span className="block text-sm font-bold mb-1">שם פרטי</span>
+          <input className={input} style={{ borderColor: C.greenMid }}
+            value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />
+        </label>
+        <label className="block">
+          <span className="block text-sm font-bold mb-1">שם משפחה</span>
+          <input className={input} style={{ borderColor: C.greenMid }}
+            value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="block text-sm font-bold mb-1">טלפון נייד</span>
+          <input className={input} style={{ borderColor: C.greenMid }} inputMode="tel" dir="ltr"
+            value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        </label>
       </div>
 
       <label className="flex gap-3 items-start text-sm" style={{ color: C.muted }}>
@@ -146,7 +156,15 @@ export default function RegisterForm() {
         <span>{WHATSAPP_OPTIN_LABEL}</span>
       </label>
 
-      {error && <p className="font-bold" style={{ color: '#F87171' }}>{error}</p>}
+      <PrivacyNotice
+        purpose="להרשמה לטיול, להסעה ולקשר איתכם"
+        missing="לרשום לטיול"
+        required="כל השדות נחוצים לנו"
+        payment="arbox"
+        style={{ color: C.muted, borderColor: '#3B5A47' }}
+      />
+
+      {error && <p role="alert" className="font-bold" style={{ color: '#F87171' }}>{error}</p>}
 
       <button
         type="button"

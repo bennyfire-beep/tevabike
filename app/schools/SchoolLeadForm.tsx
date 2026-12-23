@@ -1,6 +1,7 @@
 'use client'
 import { useState, useId } from 'react'
 import { SCHOOLS_ROLE_SUGGESTIONS } from '@/lib/schools'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Short enquiry form for /schools: name, school, role, phone, message.
 // Posts to /api/school-leads (service role → school_leads).
@@ -98,6 +99,12 @@ export default function SchoolLeadForm() {
         <label htmlFor="sl-website">אתר</label>
         <input id="sl-website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} />
       </div>
+
+      <PrivacyNotice
+        purpose="כדי לחזור אליכם בנוגע לפעילות בבית הספר"
+        missing="לחזור אליכם"
+        style={{ marginTop: 14, borderColor: '#F0C6DC' }}
+      />
 
       {error && <p role="alert" style={{ color: '#B91C1C', fontSize: 15, fontWeight: 700, margin: '14px 0 0' }}>{error}</p>}
 

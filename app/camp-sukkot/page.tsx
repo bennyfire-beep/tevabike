@@ -1,6 +1,9 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import PrivacyNotice from '@/components/PrivacyNotice'
+import CancellationTerms from '@/components/CancellationTerms'
+import { CAMP_EXTRA } from '@/lib/cancellation'
 
 const GROUPS = ['מיני גרביטי', 'גרביטי', 'ביריה', 'מטה אשר', 'מצובה', 'אחר']
 const LEVELS = ['מתחיל', 'בינוני', 'מתקדם']
@@ -77,7 +80,7 @@ export default function SukkotCampPage() {
   // ---------- מסך אישור ----------
   if (done) {
     return (
-      <div dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif', padding: '48px 20px' }}>
+      <main dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif', padding: '48px 20px' }}>
         <div style={{ maxWidth: 560, margin: '0 auto', background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 44, marginBottom: 8 }}>🚵</div>
           <h1 style={{ margin: '0 0 8px', fontSize: 26, fontWeight: 800 }}>ההרשמה נקלטה</h1>
@@ -95,7 +98,7 @@ export default function SukkotCampPage() {
           </a>
           <p style={{ color: MUTED, fontSize: 13, marginTop: 22 }}>שאלות? בני 052-5708084 · טל 050-5358071</p>
         </div>
-      </div>
+      </main>
     )
   }
 
@@ -103,7 +106,7 @@ export default function SukkotCampPage() {
 
   // ---------- טופס ----------
   return (
-    <div dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif' }}>
+    <main dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif' }}>
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '32px 20px 140px' }}>
 
         <img
@@ -149,43 +152,43 @@ export default function SukkotCampPage() {
         {/* פרטי הרוכב */}
         <h2 style={h2}>פרטי הרוכב</h2>
         <div style={grid}>
-          <div><label style={label}>שם פרטי *</label><input style={input} value={form.riderFirstName} onChange={e => set('riderFirstName', e.target.value)} /></div>
-          <div><label style={label}>שם משפחה *</label><input style={input} value={form.riderLastName} onChange={e => set('riderLastName', e.target.value)} /></div>
-          <div><label style={label}>תאריך לידה</label><input style={input} value={form.birthDate} onChange={e => set('birthDate', e.target.value)} placeholder="למשל 14.03.2013" /></div>
-          <div><label style={label}>כיתה</label><input style={input} value={form.grade} onChange={e => set('grade', e.target.value)} placeholder="למשל ז'" /></div>
+          <div><label htmlFor="sk-riderFirstName" style={label}>שם פרטי *</label><input id="sk-riderFirstName" style={input} value={form.riderFirstName} onChange={e => set('riderFirstName', e.target.value)} /></div>
+          <div><label htmlFor="sk-riderLastName" style={label}>שם משפחה *</label><input id="sk-riderLastName" style={input} value={form.riderLastName} onChange={e => set('riderLastName', e.target.value)} /></div>
+          <div><label htmlFor="sk-birthDate" style={label}>תאריך לידה</label><input id="sk-birthDate" style={input} value={form.birthDate} onChange={e => set('birthDate', e.target.value)} placeholder="למשל 14.03.2013" /></div>
+          <div><label htmlFor="sk-grade" style={label}>כיתה</label><input id="sk-grade" style={input} value={form.grade} onChange={e => set('grade', e.target.value)} placeholder="למשל ז'" /></div>
           <div>
-            <label style={label}>קבוצה</label>
-            <select style={input} value={form.groupName} onChange={e => set('groupName', e.target.value)}>
+            <label htmlFor="sk-groupName" style={label}>קבוצה</label>
+            <select id="sk-groupName" style={input} value={form.groupName} onChange={e => set('groupName', e.target.value)}>
               <option value="">בחרו קבוצה</option>
               {GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
           <div>
-            <label style={label}>רמת רכיבה</label>
-            <select style={input} value={form.ridingLevel} onChange={e => set('ridingLevel', e.target.value)}>
+            <label htmlFor="sk-ridingLevel" style={label}>רמת רכיבה</label>
+            <select id="sk-ridingLevel" style={input} value={form.ridingLevel} onChange={e => set('ridingLevel', e.target.value)}>
               <option value="">בחרו רמה</option>
               {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
             </select>
           </div>
-          <div><label style={label}>נייד הילד</label><input style={input} type="tel" value={form.childPhone} onChange={e => set('childPhone', e.target.value)} /></div>
+          <div><label htmlFor="sk-childPhone" style={label}>נייד הילד</label><input id="sk-childPhone" style={input} type="tel" value={form.childPhone} onChange={e => set('childPhone', e.target.value)} /></div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={label}>מגבלה בריאותית, אלרגיה או תרופות קבועות</label>
-            <input style={input} value={form.healthNotes} onChange={e => set('healthNotes', e.target.value)} placeholder="אין / פרטו" />
+            <label htmlFor="sk-healthNotes" style={label}>מגבלה בריאותית, אלרגיה או תרופות קבועות</label>
+            <input id="sk-healthNotes" style={input} value={form.healthNotes} onChange={e => set('healthNotes', e.target.value)} placeholder="אין / פרטו" />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={label}>רגישות או העדפה באוכל (המחנה כולל ארוחות)</label>
-            <input style={input} value={form.foodNotes} onChange={e => set('foodNotes', e.target.value)} placeholder="אין / צמחוני / ללא גלוטן..." />
+            <label htmlFor="sk-foodNotes" style={label}>רגישות או העדפה באוכל (המחנה כולל ארוחות)</label>
+            <input id="sk-foodNotes" style={input} value={form.foodNotes} onChange={e => set('foodNotes', e.target.value)} placeholder="אין / צמחוני / ללא גלוטן..." />
           </div>
         </div>
 
         {/* פרטי ההורה */}
         <h2 style={h2}>פרטי ההורה הרושם</h2>
         <div style={grid}>
-          <div><label style={label}>שם מלא *</label><input style={input} value={form.parentName} onChange={e => set('parentName', e.target.value)} /></div>
-          <div><label style={label}>נייד *</label><input style={input} type="tel" value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} /></div>
-          <div><label style={label}>טלפון הורה נוסף</label><input style={input} type="tel" value={form.secondParentPhone} onChange={e => set('secondParentPhone', e.target.value)} /></div>
-          <div><label style={label}>אימייל *</label><input style={input} type="email" value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} placeholder="לשם יישלח אישור ההרשמה" /></div>
-          <div><label style={label}>ישוב</label><input style={input} value={form.city} onChange={e => set('city', e.target.value)} /></div>
+          <div><label htmlFor="sk-parentName" style={label}>שם מלא *</label><input id="sk-parentName" style={input} value={form.parentName} onChange={e => set('parentName', e.target.value)} /></div>
+          <div><label htmlFor="sk-parentPhone" style={label}>נייד *</label><input id="sk-parentPhone" style={input} type="tel" value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} /></div>
+          <div><label htmlFor="sk-secondParentPhone" style={label}>טלפון הורה נוסף</label><input id="sk-secondParentPhone" style={input} type="tel" value={form.secondParentPhone} onChange={e => set('secondParentPhone', e.target.value)} /></div>
+          <div><label htmlFor="sk-parentEmail" style={label}>אימייל *</label><input id="sk-parentEmail" style={input} type="email" value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} placeholder="לשם יישלח אישור ההרשמה" /></div>
+          <div><label htmlFor="sk-city" style={label}>ישוב</label><input id="sk-city" style={input} value={form.city} onChange={e => set('city', e.target.value)} /></div>
         </div>
 
         {/* הצהרה */}
@@ -199,8 +202,8 @@ export default function SukkotCampPage() {
           <p style={{ marginBottom: 0 }}>אני מתחייב/ת לעדכן את מארגני הפעילות בכל מגבלה רפואית או רגישות רלוונטית.</p>
         </div>
         <div style={{ marginBottom: 14 }}>
-          <label style={label}>שם ההורה החותם *</label>
-          <input style={input} value={form.consentParentName} onChange={e => set('consentParentName', e.target.value)} />
+          <label htmlFor="sk-consentParentName" style={label}>שם ההורה החותם *</label>
+          <input id="sk-consentParentName" style={input} value={form.consentParentName} onChange={e => set('consentParentName', e.target.value)} />
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: 16, fontSize: 14 }}>
           <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} style={{ width: 20, height: 20, accentColor: LIME, cursor: 'pointer' }} />
@@ -212,16 +215,22 @@ export default function SukkotCampPage() {
           <span>{WHATSAPP_OPTIN_LABEL}</span>
         </label>
 
-        {/* מדיניות ביטול */}
-        <div style={{ background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 16, color: MUTED, fontSize: 13, lineHeight: 1.9 }}>
-          <b style={{ color: TEXT }}>מדיניות ביטול</b><br />
-          ביטול עד 14 יום לפני תחילת המחנה — החזר של 50%.<br />
-          ביטול פחות מ־3 ימים לפני — ללא החזר.<br />
-          המחנה ייפתח בכפוף למינימום 10 משתתפים.
-        </div>
+        <PrivacyNotice
+          purpose="להרשמה למחנה, לקשר איתכם ולבטיחות של הילד או הילדה"
+          missing="לרשום למחנה"
+          health
+          payment="arbox"
+          style={{ color: '#C4D1C6', borderColor: BORDER, marginBottom: 16 }}
+        />
+
+        <CancellationTerms
+          kind="leisure" until="תחילת המחנה" extra={CAMP_EXTRA}
+          note="המחנה ייפתח בכפוף למינימום 10 משתתפים."
+          style={{ background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 16, color: '#C4D1C6' }}
+        />
 
         {error && (
-          <div style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginTop: 18, fontSize: 14 }}>
+          <div role="alert" style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginTop: 18, fontSize: 14 }}>
             {error}
           </div>
         )}
@@ -249,6 +258,6 @@ export default function SukkotCampPage() {
           {full ? 'המחנה מלא' : sending ? 'שולח...' : 'שליחת הרשמה'}
         </button>
       </div>
-    </div>
+    </main>
   )
 }

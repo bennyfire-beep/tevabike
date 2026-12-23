@@ -82,6 +82,56 @@ html.a11y-high-contrast.a11y-grayscale {
   filter: contrast(1.5) grayscale(1);
 }
 
+/* ─── Accessibility: skip link and keyboard focus ─ */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 10001;
+  background: #fff;
+  color: #0C1814;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+#main-content { outline: none; scroll-margin-top: 66px; }
+
+/* Many fields and buttons switch the browser's outline off inline, so the
+   keyboard position was invisible. #D4288A is at least 3:1 on every page colour. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid #D4288A !important;
+  outline-offset: 2px;
+}
+
+/* ─── Navbar links ────────────────────────────── */
+.site-nav-links {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  padding: 10px 4px;
+}
+.site-nav-links::-webkit-scrollbar { display: none; }
+.site-nav-links > * { flex-shrink: 0; }
+/* Wide screens fit every link, wrapping a long name into two lines if needed. */
+@media (min-width: 1024px) {
+  .site-nav-links { gap: 18px; white-space: normal; overflow-x: visible; line-height: 1.25; }
+  .site-nav-links > * { flex-shrink: 1; }
+  .site-nav-links > .btn-primary { flex-shrink: 0; }
+}
+
 /* ─── Navbar link hover ───────────────────────── */
 .nav-link {
   color: rgba(255,255,255,0.75);
@@ -108,7 +158,8 @@ html.a11y-high-contrast.a11y-grayscale {
 
 /* ─── CTA button pulse ────────────────────────── */
 .btn-primary {
-  background: var(--brand);
+  /* Fixed colour: /trip redefines --brand as yellow, where white text is unreadable. */
+  background: #D4288A;
   color: #fff;
   border: none;
   border-radius: 10px;
@@ -123,7 +174,7 @@ html.a11y-high-contrast.a11y-grayscale {
   transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
 }
 .btn-primary:hover {
-  background: var(--brand-hover);
+  background: #B51E77;
   transform: translateY(-2px);
   box-shadow: 0 12px 32px rgba(212,40,138,0.5);
 }

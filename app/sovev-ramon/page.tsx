@@ -10,7 +10,7 @@ import { RIDE_SEATS } from '@/lib/sovev-ramon'
 const HERO = '/trips/sovev-ramon.jpg'
 
 
-const C = { dark: '#0C1814', brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', offWhite: '#F5F2EE', muted: '#D8E2DC' }
+const C = { brandText: '#F06BB5', /* pink text on dark: 4.5:1 and up */ dark: '#0C1814', brand: '#D4288A', greenMid: '#1F3D2A', card: '#152A1E', offWhite: '#F5F2EE', muted: '#D8E2DC' }
 
 const TITLE = 'מצביעים ורוכבים! סובב מצפה רמון'
 const DESCRIPTION =
@@ -87,7 +87,7 @@ export default function SovevRamonPage() {
             className="w-full rounded-2xl border shadow-lg"
             style={{ borderColor: `${C.brand}55` }}
           />
-          <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
+          <p className="font-bold tracking-widest text-sm" style={{ color: C.brandText }}>
             טבע בייק · טיול יום · יום הבחירות 🗳️
           </p>
           <h1 className="text-4xl sm:text-5xl font-black leading-tight">{TITLE}</h1>
@@ -102,7 +102,7 @@ export default function SovevRamonPage() {
         <dl className="max-w-2xl mx-auto grid grid-cols-2 gap-3 text-sm">
           {FACTS.map(([k, v]) => (
             <div key={k} className="rounded-xl p-4 border" style={{ background: C.card, borderColor: C.greenMid }}>
-              <dt className="font-bold mb-1" style={{ color: C.brand }}>{k}</dt>
+              <dt className="font-bold mb-1" style={{ color: C.brandText }}>{k}</dt>
               <dd style={{ color: C.muted }}>{v}</dd>
             </div>
           ))}
@@ -124,7 +124,7 @@ export default function SovevRamonPage() {
             <ul className="space-y-2">
               {SCHEDULE.map(([t, what]) => (
                 <li key={t} className="flex gap-3">
-                  <span className="font-bold shrink-0 w-24" style={{ color: C.brand }}>{t}</span>
+                  <span className="font-bold shrink-0 w-24" style={{ color: C.brandText }}>{t}</span>
                   <span style={{ color: C.muted }}>{what}</span>
                 </li>
               ))}
@@ -155,7 +155,7 @@ export default function SovevRamonPage() {
 
           <p className="text-center pt-2" style={{ color: C.muted }}>
             לפרטים: בני להט{' '}
-            <a href="tel:0525708084" className="font-bold" style={{ color: C.brand }}>052-5708084</a>
+            <a href="tel:0525708084" className="font-bold" style={{ color: C.brandText }}>052-5708084</a>
           </p>
         </div>
       </div>

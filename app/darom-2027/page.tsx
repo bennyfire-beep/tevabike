@@ -21,6 +21,7 @@ const HERO = '/trips/darom-2027-v4.jpg'
 
 // Flyer palette: night-blue sky, desert sand, yellow dates, Teva pink.
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   night: '#0B1628', navy: '#12223D', card: '#162A49', line: '#24406B',
   sand: '#D9A25F', yellow: '#F5BF1A', pink: '#D4288A', cream: '#F4EBDD', muted: '#C9D3E3', dim: '#8EA0BD',
 }
@@ -168,7 +169,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
           />
 
           <div className="space-y-6 text-center md:text-right">
-            <p className="font-bold tracking-widest text-sm" style={{ color: C.pink }}>
+            <p className="font-bold tracking-widest text-sm" style={{ color: C.brandText }}>
               טבע בייק · טיול רכיבה למבוגרים 🏜️
             </p>
             <h1 className="text-5xl sm:text-6xl font-black leading-none">{TRIP_TITLE}</h1>
@@ -313,7 +314,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
                 רוצים לשמור מקום? כתבו לבני בוואטסאפ ונעדכן אתכם ברגע שההרשמה והתשלום באתר נפתחים.
               </p>
               <a href={WHATSAPP} target="_blank" rel="noopener noreferrer"
-                className="inline-block rounded-xl px-8 py-4 text-lg font-black" style={{ background: '#25D366', color: '#fff' }}>
+                className="inline-block rounded-xl px-8 py-4 text-lg font-black" style={{ background: '#12803C', color: '#fff' }}>
                 💬 לשמירת מקום בוואטסאפ
               </a>
             </div>
@@ -344,7 +345,7 @@ export default async function Darom2027Page({ searchParams }: { searchParams: Pr
           </details>
           <p className="text-center pt-4" style={{ color: C.muted }}>
             לפרטים: בני להט{' '}
-            <a href="tel:0525708084" className="font-bold" style={{ color: C.pink }}>052-5708084</a>
+            <a href="tel:0525708084" className="font-bold" style={{ color: C.brandText }}>052-5708084</a>
           </p>
         </div>
       </section>

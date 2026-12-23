@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // נתיב: app/morzine-2027/page.tsx
@@ -11,8 +12,9 @@ const BG = '#1a1f1c'
 const PANEL = '#232a26'
 const BORDER = '#38443d'
 const TEXT = '#e8efe9'
-const MUTED = '#7a8f7d'
+const MUTED = '#93a896'
 const PINK = '#ec4899'
+const PINK_TEXT = '#F472B6' // pink text on the dark panels, 4.5:1 and up
 
 const DEPOSIT = 1800
 
@@ -101,7 +103,7 @@ export default function MorzineYouthPage() {
   // ---------- מסך אישור ----------
   if (done) {
     return (
-      <div dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif', padding: '48px 20px' }}>
+      <main dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif', padding: '48px 20px' }}>
         <div style={{ maxWidth: 560, margin: '0 auto', background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 44, marginBottom: 8 }}>🚵🏔️</div>
           <h1 style={{ margin: '0 0 8px', fontSize: 26, fontWeight: 800 }}>ההרשמה נקלטה</h1>
@@ -111,19 +113,19 @@ export default function MorzineYouthPage() {
           </p>
           <div style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 18, marginBottom: 22 }}>
             <div style={{ color: MUTED, fontSize: 13 }}>מקדמה לשמירת מקום</div>
-            <div style={{ fontSize: 34, fontWeight: 800, color: PINK }}>{DEPOSIT.toLocaleString()} ₪</div>
+            <div style={{ fontSize: 34, fontWeight: 800, color: PINK_TEXT }}>{DEPOSIT.toLocaleString()} ₪</div>
             <div style={{ color: MUTED, fontSize: 13, marginTop: 10 }}>
               בנק הפועלים (12) · סניף 746 · חשבון 44447 · ע&quot;ש טבע בייק
             </div>
           </div>
           <p style={{ color: MUTED, fontSize: 13 }}>שאלות? בני 052-5708084 · טל 050-5358071</p>
         </div>
-      </div>
+      </main>
     )
   }
 
   return (
-    <div dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif' }}>
+    <main dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif' }}>
 
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '32px 20px 140px' }}>
 
@@ -175,16 +177,16 @@ export default function MorzineYouthPage() {
         <h2 style={h2}>✈️ טיסות, ביטוח וציוד (דגשים חשובים)</h2>
         <div style={card}>
           <p style={{ margin: '0 0 8px', fontSize: 16 }}>
-            <b style={{ color: PINK }}>⚠️ המחיר אינו כולל כרטיס טיסה.</b>
+            <b style={{ color: PINK_TEXT }}>⚠️ המחיר אינו כולל כרטיס טיסה.</b>
           </p>
           <p style={{ margin: '0 0 8px' }}>
             את כרטיס הטיסה ניתן להזמין דרך סוכנת הנסיעות שלנו ולהצטרף לטיסת הקבוצה (אל על, תל אביב ⇄ ז&apos;נבה).
             ההסעות משדה התעופה בז&apos;נבה למורזין ובחזרה כלולות בחבילה.
           </p>
           <div style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 16px', margin: '0 0 8px', fontSize: 14, lineHeight: 1.7 }}>
-            <div><b style={{ color: PINK }}>✈️ הלוך — שני 05.07.2027</b></div>
+            <div><b style={{ color: PINK_TEXT }}>✈️ הלוך — שני 05.07.2027</b></div>
             <div>אל על LY345 · תל אביב (נתב&quot;ג) ← ז&apos;נבה (טיסת בוקר)</div>
-            <div style={{ marginTop: 8 }}><b style={{ color: PINK }}>✈️ חזור — שני 19.07.2027</b></div>
+            <div style={{ marginTop: 8 }}><b style={{ color: PINK_TEXT }}>✈️ חזור — שני 19.07.2027</b></div>
             <div>אל על LY346 · ז&apos;נבה ← תל אביב (נתב&quot;ג)</div>
           </div>
           <p style={{ margin: '0 0 12px', color: MUTED, fontSize: 13 }}>
@@ -203,7 +205,7 @@ export default function MorzineYouthPage() {
             <div style={{ lineHeight: 1.5 }}>
               <div style={{ fontWeight: 800 }}>עלית ברק — סוכנת הנסיעות שלנו</div>
               <div style={{ color: MUTED, fontSize: 13 }}>להזמנת כרטיס טיסה והצטרפות לטיסת הקבוצה</div>
-              <div style={{ color: PINK, fontWeight: 700, fontSize: 14 }}>💬 <span dir="ltr">050-994-7666</span> · וואטסאפ</div>
+              <div style={{ color: PINK_TEXT, fontWeight: 700, fontSize: 14 }}>💬 <span dir="ltr">050-994-7666</span> · וואטסאפ</div>
             </div>
           </a>
           <p style={{ margin: '0 0 8px' }}>
@@ -223,7 +225,7 @@ export default function MorzineYouthPage() {
               padding: '12px 16px', marginBottom: 14, fontSize: 14, fontWeight: 700, textAlign: 'center',
             }}>
               🔥 רק 8 הנרשמים הראשונים נהנים ממחיר השקה: {earlyBirdPrice.toLocaleString()} ₪ במקום {regularPrice.toLocaleString()} ₪!
-              <div style={{ fontSize: 15, fontWeight: 800, color: PINK, marginTop: 6 }}>
+              <div style={{ fontSize: 15, fontWeight: 800, color: PINK_TEXT, marginTop: 6 }}>
                 נשארו עוד {earlyBirdSlotsLeft} מקומות בלבד — הירשמו עכשיו לפני שהמחיר עולה
               </div>
               <div style={{ fontSize: 13, fontWeight: 400, color: MUTED, marginTop: 4 }}>
@@ -246,6 +248,7 @@ export default function MorzineYouthPage() {
         <button
           type="button"
           onClick={() => setShowTerms(v => !v)}
+          aria-expanded={showTerms}
           style={{
             display: 'block', width: '100%', textAlign: 'right', background: PANEL,
             border: `1px solid ${BORDER}`, borderRadius: 12, padding: '14px 18px',
@@ -255,7 +258,7 @@ export default function MorzineYouthPage() {
           {showTerms ? '▲' : '▼'} תנאים כלליים והסדרי ביטול — מומלץ לקרוא
         </button>
         {showTerms && (
-          <div style={{ ...card, color: MUTED, fontSize: 13, lineHeight: 1.9, maxHeight: 340, overflowY: 'auto' }}>
+          <div tabIndex={0} role="region" aria-label="תנאים כלליים והסדרי ביטול" style={{ ...card, color: MUTED, fontSize: 13, lineHeight: 1.9, maxHeight: 340, overflowY: 'auto' }}>
             <p><b style={{ color: TEXT }}>דמי ביטול ושינוי</b><br />
               דמי ביטול יכנסו לתוקף עם קבלת הודעת ביטול בכתב מאת הלקוח למייל bennyfire@gmail.com.
               באחריות הלקוח לוודא שהודעת הביטול אכן הגיעה ליעדה ולקבל על כך אישור בכתב.</p>
@@ -318,25 +321,26 @@ export default function MorzineYouthPage() {
         {/* טופס הרשמה */}
         <h2 style={h2}>הרשמה</h2>
         <div style={grid}>
-          <div><label style={label}>שם מלא (שם פרטי ושם משפחה) *</label>
-            <input style={input} value={form.rider_name_he} onChange={e => set('rider_name_he', e.target.value)} /></div>
-          <div><label style={label}>שם מלא באנגלית (בדיוק כפי שמופיע בדרכון) *</label>
-            <input style={{ ...input, direction: 'ltr' }} value={form.rider_name_en} onChange={e => set('rider_name_en', e.target.value)} /></div>
-          <div><label style={label}>תאריך לידה *</label>
-            <input style={input} type="date" value={form.birth_date} onChange={e => set('birth_date', e.target.value)} /></div>
-          <div><label style={label}>מספר תעודת זהות *</label>
-            <input style={input} value={form.id_number} onChange={e => set('id_number', e.target.value)} /></div>
-          <div><label style={label}>נייד הרוכב/ת *</label>
-            <input style={input} type="tel" value={form.rider_phone} onChange={e => set('rider_phone', e.target.value)} /></div>
-          <div><label style={label}>נייד ההורה הרשום *</label>
-            <input style={input} type="tel" value={form.parent_phone} onChange={e => set('parent_phone', e.target.value)} /></div>
-          <div><label style={label}>מייל (אצל קטין — של ההורה הרשום) *</label>
-            <input style={{ ...input, direction: 'ltr' }} type="email" value={form.email} onChange={e => set('email', e.target.value)} /></div>
-          <div><label style={label}>כתובת מגורים *</label>
-            <input style={input} value={form.address} onChange={e => set('address', e.target.value)} /></div>
+          <div><label htmlFor="mz-rider_name_he" style={label}>שם מלא (שם פרטי ושם משפחה) *</label>
+            <input id="mz-rider_name_he" style={input} value={form.rider_name_he} onChange={e => set('rider_name_he', e.target.value)} /></div>
+          <div><label htmlFor="mz-rider_name_en" style={label}>שם מלא באנגלית (בדיוק כפי שמופיע בדרכון) *</label>
+            <input id="mz-rider_name_en" style={{ ...input, direction: 'ltr' }} value={form.rider_name_en} onChange={e => set('rider_name_en', e.target.value)} /></div>
+          <div><label htmlFor="mz-birth_date" style={label}>תאריך לידה *</label>
+            <input id="mz-birth_date" style={input} type="date" value={form.birth_date} onChange={e => set('birth_date', e.target.value)} /></div>
+          <div><label htmlFor="mz-id_number" style={label}>מספר תעודת זהות *</label>
+            <input id="mz-id_number" style={input} value={form.id_number} onChange={e => set('id_number', e.target.value)} /></div>
+          <div><label htmlFor="mz-rider_phone" style={label}>נייד הרוכב/ת *</label>
+            <input id="mz-rider_phone" style={input} type="tel" value={form.rider_phone} onChange={e => set('rider_phone', e.target.value)} /></div>
+          <div><label htmlFor="mz-parent_phone" style={label}>נייד ההורה הרשום *</label>
+            <input id="mz-parent_phone" style={input} type="tel" value={form.parent_phone} onChange={e => set('parent_phone', e.target.value)} /></div>
+          <div><label htmlFor="mz-email" style={label}>מייל (אצל קטין — של ההורה הרשום) *</label>
+            <input id="mz-email" style={{ ...input, direction: 'ltr' }} type="email" value={form.email} onChange={e => set('email', e.target.value)} /></div>
+          <div><label htmlFor="mz-address" style={label}>כתובת מגורים *</label>
+            <input id="mz-address" style={input} value={form.address} onChange={e => set('address', e.target.value)} /></div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={label}>צילום דרכון בתוקף *</label>
+            <label htmlFor="mz-passport" style={label}>צילום דרכון בתוקף *</label>
             <input
+              id="mz-passport"
               type="file" accept="image/*,application/pdf"
               onChange={e => setPassportFile(e.target.files?.[0] ?? null)}
               style={{ ...input, padding: '9px 13px' }}
@@ -366,8 +370,19 @@ export default function MorzineYouthPage() {
           </span>
         </label>
 
+        <PrivacyNotice
+          purpose="להרשמה לחופשה, לארגון הנסיעה ולקשר איתכם"
+          missing="לרשום לחופשה"
+          health
+          also={[
+            'מספר תעודת הזהות וצילום הדרכון נשמרים אצלנו לצורך ארגון הנסיעה. הצילום נשמר בתיקייה סגורה שרק הצוות נכנס אליה. הוא לא נמחק מעצמו: אחרי החופשה אפשר לבקש מאיתנו למחוק אותו.',
+            'אם צריך, ספקי הלינה וההסעות מקבלים את הפרטים הנחוצים להזמנה.',
+          ]}
+          style={{ color: '#C4D1C6', borderColor: BORDER, marginBottom: 18 }}
+        />
+
         {error && (
-          <div style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginBottom: 18, fontSize: 14 }}>
+          <div role="alert" style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginBottom: 18, fontSize: 14 }}>
             {error}
           </div>
         )}
@@ -381,7 +396,7 @@ export default function MorzineYouthPage() {
       }}>
         <div style={{ minWidth: 150 }}>
           <div style={{ color: MUTED, fontSize: 12 }}>מורזין 2027 · לא כולל כרטיס טיסה</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: PINK }}>{price.toLocaleString()} ₪</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PINK_TEXT }}>{price.toLocaleString()} ₪</div>
         </div>
         <button
           onClick={submit}
@@ -395,6 +410,6 @@ export default function MorzineYouthPage() {
           {sending ? 'שולח...' : 'שליחת הרשמה'}
         </button>
       </div>
-    </div>
+    </main>
   )
 }

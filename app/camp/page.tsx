@@ -1,6 +1,9 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import PrivacyNotice from '@/components/PrivacyNotice'
+import CancellationTerms from '@/components/CancellationTerms'
+import { CAMP_EXTRA } from '@/lib/cancellation'
 
 type DayInfo = {
   id: string
@@ -111,7 +114,7 @@ export default function CampPage() {
   // ---------- מסך אישור ----------
   if (done) {
     return (
-      <div dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif', padding: '48px 20px' }}>
+      <main dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif', padding: '48px 20px' }}>
         <div style={{ maxWidth: 560, margin: '0 auto', background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 44, marginBottom: 8 }}>🚵</div>
           <h1 style={{ margin: '0 0 8px', fontSize: 26, fontWeight: 800 }}>ההרשמה נקלטה</h1>
@@ -129,13 +132,13 @@ export default function CampPage() {
           </a>
           <p style={{ color: MUTED, fontSize: 13, marginTop: 22 }}>שאלות? בני 052-5708084 · טל 050-5358071</p>
         </div>
-      </div>
+      </main>
     )
   }
 
   // ---------- טופס ----------
   return (
-    <div dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif' }}>
+    <main dir="rtl" style={{ background: BG, minHeight: '100vh', color: TEXT, fontFamily: 'Heebo, Arial, sans-serif' }}>
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '32px 20px 140px' }}>
 
         <img
@@ -219,29 +222,29 @@ export default function CampPage() {
         {/* פרטי הרוכב */}
         <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 16px' }}>פרטי הרוכב</h2>
         <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', marginBottom: 32 }}>
-          <div><label style={label}>שם פרטי *</label><input style={input} value={form.riderFirstName} onChange={e => set('riderFirstName', e.target.value)} /></div>
-          <div><label style={label}>שם משפחה *</label><input style={input} value={form.riderLastName} onChange={e => set('riderLastName', e.target.value)} /></div>
+          <div><label htmlFor="camp-riderFirstName" style={label}>שם פרטי *</label><input id="camp-riderFirstName" style={input} value={form.riderFirstName} onChange={e => set('riderFirstName', e.target.value)} /></div>
+          <div><label htmlFor="camp-riderLastName" style={label}>שם משפחה *</label><input id="camp-riderLastName" style={input} value={form.riderLastName} onChange={e => set('riderLastName', e.target.value)} /></div>
           <div>
-            <label style={label}>קבוצה</label>
-            <select style={input} value={form.groupName} onChange={e => set('groupName', e.target.value)}>
+            <label htmlFor="camp-groupName" style={label}>קבוצה</label>
+            <select id="camp-groupName" style={input} value={form.groupName} onChange={e => set('groupName', e.target.value)}>
               <option value="">בחרו קבוצה</option>
               {GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
-          <div><label style={label}>נייד הילד</label><input style={input} type="tel" value={form.childPhone} onChange={e => set('childPhone', e.target.value)} /></div>
+          <div><label htmlFor="camp-childPhone" style={label}>נייד הילד</label><input id="camp-childPhone" style={input} type="tel" value={form.childPhone} onChange={e => set('childPhone', e.target.value)} /></div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={label}>מגבלה בריאותית או רגישות שחשוב שנדע</label>
-            <input style={input} value={form.healthNotes} onChange={e => set('healthNotes', e.target.value)} placeholder="אין / פרטו" />
+            <label htmlFor="camp-healthNotes" style={label}>מגבלה בריאותית או רגישות שחשוב שנדע</label>
+            <input id="camp-healthNotes" style={input} value={form.healthNotes} onChange={e => set('healthNotes', e.target.value)} placeholder="אין / פרטו" />
           </div>
         </div>
 
         {/* פרטי ההורה */}
         <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 16px' }}>פרטי ההורה הרושם</h2>
         <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', marginBottom: 32 }}>
-          <div><label style={label}>שם מלא *</label><input style={input} value={form.parentName} onChange={e => set('parentName', e.target.value)} /></div>
-          <div><label style={label}>נייד *</label><input style={input} type="tel" value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} /></div>
-          <div><label style={label}>אימייל *</label><input style={input} type="email" value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} placeholder="לשם יישלח אישור ההרשמה" /></div>
-          <div><label style={label}>ישוב</label><input style={input} value={form.city} onChange={e => set('city', e.target.value)} /></div>
+          <div><label htmlFor="camp-parentName" style={label}>שם מלא *</label><input id="camp-parentName" style={input} value={form.parentName} onChange={e => set('parentName', e.target.value)} /></div>
+          <div><label htmlFor="camp-parentPhone" style={label}>נייד *</label><input id="camp-parentPhone" style={input} type="tel" value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} /></div>
+          <div><label htmlFor="camp-parentEmail" style={label}>אימייל *</label><input id="camp-parentEmail" style={input} type="email" value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} placeholder="לשם יישלח אישור ההרשמה" /></div>
+          <div><label htmlFor="camp-city" style={label}>ישוב</label><input id="camp-city" style={input} value={form.city} onChange={e => set('city', e.target.value)} /></div>
         </div>
 
         {/* הצהרה */}
@@ -254,8 +257,8 @@ export default function CampPage() {
           <p style={{ marginBottom: 0 }}>אני מתחייב/ת לעדכן את מארגני הפעילות בכל מגבלה רפואית או רגישות רלוונטית.</p>
         </div>
         <div style={{ marginBottom: 14 }}>
-          <label style={label}>שם ההורה החותם *</label>
-          <input style={input} value={form.consentParentName} onChange={e => set('consentParentName', e.target.value)} />
+          <label htmlFor="camp-consentParentName" style={label}>שם ההורה החותם *</label>
+          <input id="camp-consentParentName" style={input} value={form.consentParentName} onChange={e => set('consentParentName', e.target.value)} />
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: 16, fontSize: 14 }}>
           <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} style={{ width: 20, height: 20, accentColor: LIME, cursor: 'pointer' }} />
@@ -267,15 +270,21 @@ export default function CampPage() {
           <span>{WHATSAPP_OPTIN_LABEL}</span>
         </label>
 
-        {/* מדיניות ביטול */}
-        <div style={{ background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 16, color: MUTED, fontSize: 13, lineHeight: 1.9 }}>
-          <b style={{ color: TEXT }}>מדיניות ביטול</b><br />
-          ביטול עד 14 יום לפני תחילת המחנה — החזר של 50%.<br />
-          ביטול פחות מ־3 ימים לפני — ללא החזר.
-        </div>
+        <PrivacyNotice
+          purpose="להרשמה למחנה, לקשר איתכם ולבטיחות של הילד או הילדה"
+          missing="לרשום למחנה"
+          health
+          payment="arbox"
+          style={{ color: '#C4D1C6', borderColor: BORDER, marginBottom: 16 }}
+        />
+
+        <CancellationTerms
+          kind="leisure" until="היום הראשון שבחרתם" extra={CAMP_EXTRA}
+          style={{ background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 16, color: '#C4D1C6' }}
+        />
 
         {error && (
-          <div style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginTop: 18, fontSize: 14 }}>
+          <div role="alert" style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginTop: 18, fontSize: 14 }}>
             {error}
           </div>
         )}
@@ -305,6 +314,6 @@ export default function CampPage() {
           {sending ? 'שולח...' : 'שליחת הרשמה'}
         </button>
       </div>
-    </div>
+    </main>
   )
 }

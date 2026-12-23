@@ -27,7 +27,7 @@ type Normalized = CalendarEvent & { s: Date; e: Date }
 const CSS = `
 .tbcal-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
 .tbcal-range { margin:0; font-size:clamp(24px,4vw,36px); font-weight:900; color:${DARK}; letter-spacing:-0.02em; }
-.tbcal-range small { display:block; font-size:14px; font-weight:400; color:#7A8880; margin-top:2px; letter-spacing:0; }
+.tbcal-range small { display:block; font-size:14px; font-weight:400; color:#5C6961; margin-top:2px; letter-spacing:0; }
 .tbcal-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .tbcal-seg { display:inline-flex; border:1px solid ${PINK}; border-radius:10px; overflow:hidden; background:#fff; }
 .tbcal-seg button, .tbcal-nav button { font:inherit; font-size:14px; color:${DARK}; background:transparent; border:0; padding:8px 14px; cursor:pointer; }
@@ -45,19 +45,19 @@ const CSS = `
 @media (max-width:560px) { .tbcal-months { grid-template-columns:1fr; } }
 .tbcal-month { border:1px solid #EAE6E1; border-top:5px solid ${PINK}; border-radius:14px; padding:12px 14px; background:#fff; box-shadow:0 2px 14px rgba(0,0,0,0.04); }
 .tbcal-month h3 { margin:0 0 10px; font-size:18px; font-weight:800; color:${DARK}; display:flex; justify-content:space-between; align-items:baseline; }
-.tbcal-month h3 span { font-size:13px; font-weight:400; color:#7A8880; }
+.tbcal-month h3 span { font-size:13px; font-weight:400; color:#5C6961; }
 .tbcal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
-.tbcal-dow { font-size:12px; color:#7A8880; padding-bottom:4px; }
+.tbcal-dow { font-size:12px; color:#5C6961; padding-bottom:4px; }
 .tbcal-day { position:relative; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; font-size:14px; border-radius:8px; font-variant-numeric:tabular-nums; color:${DARK}; }
-.tbcal-day.shabbat { background:#F6EDF3; color:#7A8880; }
+.tbcal-day.shabbat { background:#F6EDF3; color:#5C6961; }
 .tbcal-day.today { box-shadow:inset 0 0 0 2px ${PINK}; color:${PINK}; font-weight:800; }
 .tbcal-day.ev { font-weight:600; }
 .tbcal-day .more { position:absolute; bottom:3px; inset-inline-end:4px; width:5px; height:5px; border-radius:50%; background:currentColor; opacity:.85; }
 .tbcal-caps { list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px solid #EAE6E1; display:grid; gap:5px; font-size:14px; }
 .tbcal-caps li { display:flex; gap:8px; align-items:baseline; line-height:1.35; color:${DARK}; }
 .tbcal-caps i { width:10px; height:10px; border-radius:50%; flex:none; transform:translateY(1px); }
-.tbcal-caps b { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; color:#7A8880; }
-.tbcal-caps small { display:block; color:#7A8880; font-size:12.5px; }
+.tbcal-caps b { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; color:#5C6961; }
+.tbcal-caps small { display:block; color:#5C6961; font-size:12.5px; }
 `
 
 export default function YearCalendar() {
@@ -93,7 +93,7 @@ export default function YearCalendar() {
   )
 
   if (!now || year == null) {
-    return <div style={{ minHeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7A8880' }}>טוען לוח שנה…</div>
+    return <div style={{ minHeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5C6961' }}>טוען לוח שנה…</div>
   }
 
   const resetToToday = (m: 'school' | 'cal') => setYear(m === 'school' ? schoolStartYear(new Date()) : new Date().getFullYear())

@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
   LEVELS, RENTAL_PRICE, SUBSCRIPTION_PRICE, MEMBER_PRICE, TRIPS_PER_MONTH, priceFor, type RiderType,
 } from '@/lib/ride-sessions'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // טופס הרשמה לטיול רכיבה — מנוי חודשי (פתוח לכולם), או טיול בודד לרוכב/ת
@@ -13,6 +14,8 @@ import {
 // ============================================================
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 
 type Props = {
   slug: string
@@ -183,14 +186,14 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block w-full font-bold py-3 rounded-xl border"
-                  style={{ borderColor: PINK, color: PINK }}
+                  style={{ borderColor: PINK, color: PINK_TEXT }}
                 >
                   תשלום על השכרת האופניים · {RENTAL_PRICE} ₪
                 </a>
               )}
             </div>
           )}
-          {!done.included && <p className="text-xs text-stone-500">המקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</p>}
+          {!done.included && <p className="text-xs text-stone-400">המקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</p>}
         </section>
       ) : closed ? (
         <section className="text-center bg-stone-800 rounded-xl p-5 space-y-1.5">
@@ -212,8 +215,8 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
           <Field label="אימייל (לאישור הרשמה ותזכורת לפני הטיול)" type="email" value={form.email} onChange={(v) => set('email', v)} />
 
           <div>
-            <label className="block text-sm text-stone-400 mb-1.5">רמת רכיבה *</label>
-            <div className="grid grid-cols-3 gap-2">
+            <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">רמת רכיבה *</p>
+            <div role="group" aria-labelledby="grp-1" className="grid grid-cols-3 gap-2">
               {LEVELS.map((l) => (
                 <Pill key={l.value} active={form.level === l.value} onClick={() => set('level', l.value)}>
                   {l.label}
@@ -242,8 +245,8 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
           </div>
 
           <div>
-            <label className="block text-sm text-stone-400 mb-1.5">הערות (רגישויות, שאלות, הגעה עם חבר/ה)</label>
-            <textarea
+            <label htmlFor="notes" className="block text-sm text-stone-400 mb-1.5">הערות (רגישויות, שאלות, הגעה עם חבר/ה)</label>
+            <textarea id="notes"
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
               maxLength={500}
@@ -277,8 +280,17 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
             <span>{WHATSAPP_OPTIN_LABEL}</span>
           </label>
 
+          <PrivacyNotice
+            purpose="להרשמה לטיול, לקשר איתכם ולבטיחות"
+            missing="לרשום לטיול"
+            health
+            payment="arbox"
+            className="text-stone-300"
+            style={{ borderColor: '#57534e' }}
+          />
+
           {error && (
-            <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm space-y-2">
+            <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm space-y-2">
               <p>{error}</p>
               {notMember && (
                 <button
@@ -325,7 +337,7 @@ function PriceCard({ active, onClick, label, price, unit, badge, disabled }: {
       )}
       <span className="block text-xs text-stone-400 mb-0.5">{label}</span>
       <span className="block text-2xl font-extrabold">{price} ₪</span>
-      <span className="block text-[11px] text-stone-500">{unit}</span>
+      <span className="block text-[11px] text-stone-400">{unit}</span>
     </button>
   )
 }
@@ -333,10 +345,11 @@ function PriceCard({ active, onClick, label, price, unit, badge, disabled }: {
 function Field({ label, value, onChange, type = 'text' }: {
   label: string; value: string; onChange: (v: string) => void; type?: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
-      <input
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <input id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -353,6 +366,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className="py-3 px-2 rounded-lg border text-sm font-semibold transition"
       style={active ? { background: PINK, borderColor: PINK, color: '#fff' } : { background: '#0c0a09', borderColor: '#44403c', color: '#d6d3d1' }}

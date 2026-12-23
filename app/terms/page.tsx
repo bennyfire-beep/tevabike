@@ -18,7 +18,7 @@ const C = {
   card: "#FFFFFF",
   border: "#EAE6E1",
   body: "#3D4A44",
-  muted: "#7A8880",
+  muted: "#5C6961",
 };
 
 export const metadata: Metadata = {
@@ -391,7 +391,7 @@ export default function TermsPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="טבע בייק" style={{ height: 48, borderRadius: 6, margin: "0 auto 8px", display: "block", background: C.dark, padding: "6px 12px", boxSizing: "content-box", boxShadow: "0 4px 16px rgba(0,0,0,0.12)" }} />
           </Link>
-          <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
+          <p className="font-bold tracking-widest text-sm" style={{ color: "#A81E6C" }}>
             ילדים, נוער ומבוגרים
           </p>
           <h1 className="text-4xl sm:text-5xl font-black leading-tight">תקנון השתתפות במועדון טבע בייק</h1>
@@ -442,7 +442,7 @@ export default function TermsPage() {
                 <SectionBody text={s.text} />
                 {s.id === "b" && (
                   <p className="pt-3">
-                    <Link href="/calendar" className="underline font-bold" style={{ color: C.brand }}>
+                    <Link href="/calendar" className="underline font-bold" style={{ color: "#A81E6C" }}>
                       ללוח הפעילות השנתי ←
                     </Link>
                   </p>

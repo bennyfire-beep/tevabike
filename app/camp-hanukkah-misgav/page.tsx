@@ -5,6 +5,9 @@ import {
   MISGAV_DAYS, MISGAV_GROUPS, MISGAV_INSTRUCTORS, MISGAV_MIN_PER_DAY, MISGAV_RAIN_NOTE,
   misgavDayPrice, misgavPriceText,
 } from '@/lib/camp-misgav'
+import PrivacyNotice from '@/components/PrivacyNotice'
+import CancellationTerms from '@/components/CancellationTerms'
+import { CAMP_MISGAV_EXTRA } from '@/lib/cancellation'
 
 const BG = '#0d0f0e'
 const PANEL = '#141716'
@@ -85,7 +88,7 @@ export default function HanukkahMisgavPage() {
   // ---------- מסך אישור ----------
   if (done) {
     return (
-      <div dir="rtl" style={{ ...page, padding: '48px 20px' }}>
+      <main dir="rtl" style={{ ...page, padding: '48px 20px' }}>
         <div style={{ maxWidth: 560, margin: '0 auto', background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 16, padding: 32, textAlign: 'center' }}>
           <div style={{ fontSize: 44, marginBottom: 8 }}>🌲</div>
           <h1 style={{ margin: '0 0 8px', fontSize: 26, fontWeight: 800 }}>ההרשמה נקלטה</h1>
@@ -116,13 +119,13 @@ export default function HanukkahMisgavPage() {
           </div>
           <p style={{ color: MUTED, fontSize: 13, marginTop: 22 }}>שאלות? בני 052-5708084 · טל 050-5358071</p>
         </div>
-      </div>
+      </main>
     )
   }
 
   // ---------- עמוד + טופס ----------
   return (
-    <div dir="rtl" style={page}>
+    <main dir="rtl" style={page}>
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px 20px 150px' }}>
 
         <img
@@ -204,7 +207,6 @@ export default function HanukkahMisgavPage() {
           ההרשמה לפי יום — אפשר לבחור יום אחד או את שניהם. גם ליום החינמי צריך להירשם.<br />
           כל יום יוצא לפועל רק עם <b>מינימום {MISGAV_MIN_PER_DAY} נרשמים</b>.<br />
           ביום האיירבג <b>ההתחייבות היא רק לאחר התשלום</b> — בסיום ההרשמה יופיע קישור לתשלום.<br />
-          מדיניות ביטול: ניתן לבטל עד 3 ימים לפני יום הפעילות.<br />
           🌧️ {MISGAV_RAIN_NOTE}
         </div>
 
@@ -242,29 +244,29 @@ export default function HanukkahMisgavPage() {
         {/* פרטי הילד */}
         <h2 style={h2}>פרטי הילד/ה</h2>
         <div style={grid}>
-          <div><label style={label}>שם פרטי *</label><input style={input} value={form.riderFirstName} onChange={e => set('riderFirstName', e.target.value)} /></div>
-          <div><label style={label}>שם משפחה *</label><input style={input} value={form.riderLastName} onChange={e => set('riderLastName', e.target.value)} /></div>
-          <div><label style={label}>גיל</label><input style={input} inputMode="numeric" value={form.age} onChange={e => set('age', e.target.value)} /></div>
+          <div><label htmlFor="hm-riderFirstName" style={label}>שם פרטי *</label><input id="hm-riderFirstName" style={input} value={form.riderFirstName} onChange={e => set('riderFirstName', e.target.value)} /></div>
+          <div><label htmlFor="hm-riderLastName" style={label}>שם משפחה *</label><input id="hm-riderLastName" style={input} value={form.riderLastName} onChange={e => set('riderLastName', e.target.value)} /></div>
+          <div><label htmlFor="hm-age" style={label}>גיל</label><input id="hm-age" style={input} inputMode="numeric" value={form.age} onChange={e => set('age', e.target.value)} /></div>
           <div>
-            <label style={label}>קבוצה</label>
-            <select style={input} value={form.groupName} onChange={e => set('groupName', e.target.value)}>
+            <label htmlFor="hm-groupName" style={label}>קבוצה</label>
+            <select id="hm-groupName" style={input} value={form.groupName} onChange={e => set('groupName', e.target.value)}>
               <option value="">בחרו קבוצה</option>
               {MISGAV_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={label}>מגבלה בריאותית, אלרגיה או תרופות קבועות</label>
-            <input style={input} value={form.healthNotes} onChange={e => set('healthNotes', e.target.value)} placeholder="אין / פרטו" />
+            <label htmlFor="hm-healthNotes" style={label}>מגבלה בריאותית, אלרגיה או תרופות קבועות</label>
+            <input id="hm-healthNotes" style={input} value={form.healthNotes} onChange={e => set('healthNotes', e.target.value)} placeholder="אין / פרטו" />
           </div>
         </div>
 
         {/* פרטי ההורה */}
         <h2 style={h2}>פרטי ההורה</h2>
         <div style={grid}>
-          <div><label style={label}>שם ההורה *</label><input style={input} value={form.parentName} onChange={e => set('parentName', e.target.value)} /></div>
-          <div><label style={label}>טלפון ההורה *</label><input style={input} type="tel" value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} /></div>
-          <div><label style={label}>יישוב *</label><input style={input} value={form.city} onChange={e => set('city', e.target.value)} /></div>
-          <div><label style={label}>אימייל</label><input style={input} type="email" value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} placeholder="לקבלת אישור הרשמה" /></div>
+          <div><label htmlFor="hm-parentName" style={label}>שם ההורה *</label><input id="hm-parentName" style={input} value={form.parentName} onChange={e => set('parentName', e.target.value)} /></div>
+          <div><label htmlFor="hm-parentPhone" style={label}>טלפון ההורה *</label><input id="hm-parentPhone" style={input} type="tel" value={form.parentPhone} onChange={e => set('parentPhone', e.target.value)} /></div>
+          <div><label htmlFor="hm-city" style={label}>יישוב *</label><input id="hm-city" style={input} value={form.city} onChange={e => set('city', e.target.value)} /></div>
+          <div><label htmlFor="hm-parentEmail" style={label}>אימייל</label><input id="hm-parentEmail" style={input} type="email" value={form.parentEmail} onChange={e => set('parentEmail', e.target.value)} placeholder="לקבלת אישור הרשמה" /></div>
         </div>
 
         {/* הצהרה */}
@@ -278,8 +280,8 @@ export default function HanukkahMisgavPage() {
           <p style={{ marginBottom: 0 }}>אני מתחייב/ת לעדכן את הצוות בכל מגבלה רפואית או רגישות רלוונטית.</p>
         </div>
         <div style={{ marginBottom: 14 }}>
-          <label style={label}>שם ההורה החותם *</label>
-          <input style={input} value={form.consentParentName} onChange={e => set('consentParentName', e.target.value)} />
+          <label htmlFor="hm-consentParentName" style={label}>שם ההורה החותם *</label>
+          <input id="hm-consentParentName" style={input} value={form.consentParentName} onChange={e => set('consentParentName', e.target.value)} />
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: 16, fontSize: 14 }}>
           <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} style={{ width: 20, height: 20, accentColor: LIME, cursor: 'pointer' }} />
@@ -290,8 +292,21 @@ export default function HanukkahMisgavPage() {
           <span>{WHATSAPP_OPTIN_LABEL}</span>
         </label>
 
+        <PrivacyNotice
+          purpose="להרשמה למחנה, לקשר איתכם ולבטיחות של הילד או הילדה"
+          missing="לרשום למחנה"
+          health
+          payment="arbox"
+          style={{ color: '#C4D1C6', borderColor: BORDER, marginBottom: 16 }}
+        />
+
+        <CancellationTerms
+          kind="leisure" until="יום הפעילות" extra={CAMP_MISGAV_EXTRA}
+          style={{ background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 12, padding: 16, color: '#C4D1C6' }}
+        />
+
         {error && (
-          <div style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginTop: 18, fontSize: 14 }}>
+          <div role="alert" style={{ background: '#3a1a1a', border: '1px solid #7f2d2d', color: '#fca5a5', borderRadius: 10, padding: '12px 16px', marginTop: 18, fontSize: 14 }}>
             {error}
           </div>
         )}
@@ -323,6 +338,6 @@ export default function HanukkahMisgavPage() {
           {sending ? 'שולח...' : 'שליחת הרשמה'}
         </button>
       </div>
-    </div>
+    </main>
   )
 }

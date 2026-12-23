@@ -51,7 +51,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f8faf8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'system-ui, sans-serif', direction: 'rtl' }}>
+    <main style={{ minHeight: '100vh', background: '#f8faf8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'system-ui, sans-serif', direction: 'rtl' }}>
       <div style={{ background: '#fff', border: '1px solid #e8f0e8', borderRadius: 16, padding: '40px 36px', width: '100%', maxWidth: 380 }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div style={{ width: 56, height: 56, background: '#1a5c2e', borderRadius: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
@@ -61,25 +61,25 @@ export default function LoginPage() {
               <path d="M5 17L9 5l4 4 2-4 5 8"/>
             </svg>
           </div>
-          <div style={{ fontSize: 22, fontWeight: 600, color: '#1a1a1a' }}>טבע בייק</div>
-          <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>כניסה למערכת</div>
+          <h1 style={{ fontSize: 22, fontWeight: 600, color: '#1a1a1a', margin: 0 }}>טבע בייק</h1>
+          <div style={{ fontSize: 13, color: '#5f5f5f', marginTop: 4 }}>כניסה למערכת</div>
         </div>
 
         <form onSubmit={handleLogin}>
           <div style={{ marginBottom: 14 }}>
-            <label style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 5 }}>אימייל</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com" required
+            <label htmlFor="login-email" style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 5 }}>אימייל</label>
+            <input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com" required
               style={{ width: '100%', padding: '10px 12px', fontSize: 14, border: '1px solid #ddd', borderRadius: 8, outline: 'none', direction: 'ltr', boxSizing: 'border-box' }} />
           </div>
 
           <div style={{ marginBottom: 20 }}>
-            <label style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 5 }}>סיסמה</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required
+            <label htmlFor="login-password" style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 5 }}>סיסמה</label>
+            <input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required
               style={{ width: '100%', padding: '10px 12px', fontSize: 14, border: '1px solid #ddd', borderRadius: 8, outline: 'none', direction: 'ltr', boxSizing: 'border-box' }} />
           </div>
 
           {error && (
-            <div style={{ background: '#fef0f0', border: '1px solid #fcc', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#c00', marginBottom: 16, textAlign: 'center' }}>
+            <div role="alert" style={{ background: '#fef0f0', border: '1px solid #fcc', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#c00', marginBottom: 16, textAlign: 'center' }}>
               {error}
             </div>
           )}
@@ -91,7 +91,7 @@ export default function LoginPage() {
         </form>
 
         <div style={{ marginTop: 24, padding: 14, background: '#f8faf8', borderRadius: 10, border: '1px solid #e8f0e8' }}>
-          <div style={{ fontSize: 11, color: '#888', marginBottom: 8, textAlign: 'center' }}>גישה לפי תפקיד</div>
+          <div style={{ fontSize: 11, color: '#5f5f5f', marginBottom: 8, textAlign: 'center' }}>גישה לפי תפקיד</div>
           {[
             { role: 'מנהל', color: '#185fa5', bg: '#e6f1fb', desc: 'שליטה מלאה' },
             { role: 'רכז', color: '#1a5c2e', bg: '#e5f5ea', desc: 'ניהול חוגים' },
@@ -100,12 +100,12 @@ export default function LoginPage() {
           ].map(item => (
             <div key={item.role} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
               <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 20, background: item.bg, color: item.color, fontWeight: 500, minWidth: 40, textAlign: 'center' }}>{item.role}</span>
-              <span style={{ fontSize: 11, color: '#888' }}>{item.desc}</span>
+              <span style={{ fontSize: 11, color: '#5f5f5f' }}>{item.desc}</span>
             </div>
           ))}
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

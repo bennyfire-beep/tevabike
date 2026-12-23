@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
+import { CAMP_HANUKKAH_EXTRA, cancellationHtml } from '@/lib/cancellation'
 
 // מחנה חנוכה בדרום — מצפה רמון, קטורה, נאות סמדר, תמנע, 06.12–09.12
 //
@@ -197,10 +198,7 @@ export async function POST(req: NextRequest) {
       <p style="color:#666;font-size:13px">מומלץ בנוסף: מגן חזה/גב, פנס ראש.</p>
 
       <h3 style="margin:20px 0 8px">מדיניות ביטול</h3>
-      <p style="margin:0;line-height:1.8">
-        ביטול עד 14 יום לפני תחילת המחנה — החזר של 50%.<br>
-        ביטול פחות מ־7 ימים לפני — ללא החזר.
-      </p>
+      <div style="line-height:1.8">${cancellationHtml('leisure', 'תחילת המחנה', CAMP_HANUKKAH_EXTRA)}</div>
 
       <p style="margin-top:24px;color:#666;font-size:13px">
         שאלות? בני 052-5708084 · טל 050-5358071

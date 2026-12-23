@@ -4,12 +4,13 @@ import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
 import { BIKES, DOUBLE_WITH, TRANSPORT, VAN_SEATS, type Transport, FOOD_OPTIONS, HEALTH, ROOMS, TEST_PRICE, type Bike, type DoubleWith, type Room } from '@/lib/darom-2027'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Sign-up for /darom-2027. On submit the API saves the registration and
 // returns an iCredit payment page for the chosen room's price; the rider is
 // sent straight there. The spot is held only once the payment goes through.
 
-const C = { brand: '#D4288A', greenMid: '#24406B', card: '#162A49', muted: '#C9D3E3' }
+const C = { brandText: '#F06BB5', /* pink text on dark: 4.5:1 and up */ brand: '#D4288A', greenMid: '#24406B', card: '#162A49', muted: '#C9D3E3' }
 
 type Form = {
   first_name: string; last_name: string; email: string; phone: string
@@ -91,14 +92,26 @@ export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testC
 
       {/* פרטי הנרשם */}
       <div className="grid sm:grid-cols-2 gap-3">
-        <input className={input} style={{ borderColor: C.greenMid }} placeholder="שם פרטי *"
-          value={f.first_name} onChange={(e) => set('first_name', e.target.value)} />
-        <input className={input} style={{ borderColor: C.greenMid }} placeholder="שם משפחה *"
-          value={f.last_name} onChange={(e) => set('last_name', e.target.value)} />
-        <input className={input} style={{ borderColor: C.greenMid }} placeholder="מייל *" type="email" dir="ltr"
-          value={f.email} onChange={(e) => set('email', e.target.value)} />
-        <input className={input} style={{ borderColor: C.greenMid }} placeholder="נייד *" inputMode="tel" dir="ltr"
-          value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+        <label className="block">
+          <span className="block text-sm font-bold mb-1">שם פרטי *</span>
+          <input className={input} style={{ borderColor: C.greenMid }}
+            value={f.first_name} onChange={(e) => set('first_name', e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="block text-sm font-bold mb-1">שם משפחה *</span>
+          <input className={input} style={{ borderColor: C.greenMid }}
+            value={f.last_name} onChange={(e) => set('last_name', e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="block text-sm font-bold mb-1">מייל *</span>
+          <input className={input} style={{ borderColor: C.greenMid }} type="email" dir="ltr"
+            value={f.email} onChange={(e) => set('email', e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="block text-sm font-bold mb-1">נייד *</span>
+          <input className={input} style={{ borderColor: C.greenMid }} inputMode="tel" dir="ltr"
+            value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+        </label>
       </div>
 
       <fieldset>
@@ -143,8 +156,11 @@ export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testC
                 className="rounded-xl p-3 border-2 font-bold" style={choice(f.pickup_at === 'route')}>בכביש 6 או בדרך</button>
             </div>
             {f.pickup_at === 'route' && (
-              <input className={input} style={{ borderColor: C.greenMid }} placeholder="איפה? למשל מחלף על כביש 6 *"
-                value={f.pickup} onChange={(e) => set('pickup', e.target.value)} />
+              <label className="block">
+                <span className="block text-sm font-bold mb-1">איפה? למשל מחלף על כביש 6 *</span>
+                <input className={input} style={{ borderColor: C.greenMid }}
+                  value={f.pickup} onChange={(e) => set('pickup', e.target.value)} />
+              </label>
             )}
             <p className="text-xs" style={{ color: C.muted }}>
               המקום בהסעה נשמר רק אחרי התשלום. את נקודת האיסוף והשעה המדויקת נתאם בקבוצת הוואטסאפ של הטיול.
@@ -161,7 +177,7 @@ export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testC
             <button key={k} type="button" onClick={() => set('room', k)} aria-pressed={f.room === k}
               className="rounded-2xl p-4 border-2 text-center" style={choice(f.room === k)}>
               <span className="block text-lg font-bold">{ROOMS[k].label}</span>
-              <span className="block text-2xl font-black mt-1" style={{ color: C.brand }}>
+              <span className="block text-2xl font-black mt-1" style={{ color: C.brandText }}>
                 {prices[k].toLocaleString('he-IL')} ₪
               </span>
             </button>
@@ -259,13 +275,21 @@ export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testC
         <span>{WHATSAPP_OPTIN_LABEL}</span>
       </label>
 
-      {error && <p className="font-bold" style={{ color: '#F87171' }}>{error}</p>}
+      <PrivacyNotice
+        purpose="להרשמה לטיול, ללינה, לאוכל, לקשר איתכם ולבטיחות"
+        missing="לרשום לטיול"
+        health
+        payment="icredit"
+        style={{ color: C.muted, borderColor: '#4A6A9A' }}
+      />
+
+      {error && <p role="alert" className="font-bold" style={{ color: '#F87171' }}>{error}</p>}
 
       <button type="button" onClick={submit} disabled={sending}
         className="w-full rounded-xl py-3.5 text-lg font-bold disabled:opacity-60" style={{ background: C.brand, color: '#fff' }}>
         {sending ? 'מעבירים לתשלום…' : testPayment ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : f.room ? `להרשמה ותשלום ${prices[f.room].toLocaleString('he-IL')} ₪ ←` : 'להרשמה ותשלום ←'}
       </button>
-      <p className="text-xs text-center" style={{ color: '#7E948A' }}>
+      <p className="text-xs text-center" style={{ color: C.muted }}>
         התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
       </p>
     </div>

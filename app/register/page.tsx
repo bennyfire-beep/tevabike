@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, use, useId } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
   HAIFA_AGES, HAIFA_BRANCH, HAIFA_COORDINATOR, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_GEAR,
   HAIFA_MEETING_POINT, HAIFA_OPENING, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
 } from '@/lib/haifa'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 const MATNAS_URL = 'https://hugim.eprmuni.co.il/class-search-results?municipalityCode=41&classes=2181'
 
@@ -214,7 +215,7 @@ export default function RegisterPage({
 
   if (done) {
     return (
-      <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100 flex items-center justify-center p-6">
+      <main dir="rtl" className="min-h-screen bg-stone-950 text-stone-100 flex items-center justify-center p-6">
         <div className="max-w-md text-center space-y-4">
           <div className="text-5xl">🚵</div>
           <h1 className="text-2xl font-bold text-lime-400">ההרשמה נקלטה</h1>
@@ -222,15 +223,15 @@ export default function RegisterPage({
             תודה! נבדוק את הפרטים, נשבץ לקבוצה המתאימה ונשלח קישור
             לתשלום והצטרפות לאפליקציית טבע בייק.
           </p>
-          <p className="text-sm text-stone-500">בדרך כלל תוך יום עסקים אחד.</p>
+          <p className="text-sm text-stone-400">בדרך כלל תוך יום עסקים אחד.</p>
           <a href="/" className="inline-block mt-4 text-lime-400 underline">חזרה לאתר</a>
         </div>
-      </div>
+      </main>
     )
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100 py-10 px-4">
+    <main dir="rtl" className="min-h-screen bg-stone-950 text-stone-100 py-10 px-4">
       <div className="max-w-lg mx-auto">
         <header className="mb-6">
           <p className="text-lime-400 text-sm tracking-widest mb-2">טבע בייק · שנת פעילות</p>
@@ -257,7 +258,7 @@ export default function RegisterPage({
           >
             <div className="text-2xl mb-1">🧒</div>
             <div className="font-bold">ילדים ונוער</div>
-            <div className={`text-xs mt-0.5 ${type === 'kids' ? 'text-stone-800' : 'text-stone-500'}`}>הורה רושם את הילד</div>
+            <div className={`text-xs mt-0.5 ${type === 'kids' ? 'text-stone-800' : 'text-stone-400'}`}>הורה רושם את הילד</div>
           </button>
           <button
             type="button"
@@ -268,12 +269,12 @@ export default function RegisterPage({
           >
             <div className="text-2xl mb-1">🚴</div>
             <div className="font-bold">מבוגרים</div>
-            <div className={`text-xs mt-0.5 ${type === 'adults' ? 'text-stone-800' : 'text-stone-500'}`}>רושם את עצמי</div>
+            <div className={`text-xs mt-0.5 ${type === 'adults' ? 'text-stone-800' : 'text-stone-400'}`}>רושם את עצמי</div>
           </button>
         </div>
 
         {!type ? (
-          <p className="text-center text-stone-500 text-sm">בחרו סוג הרשמה כדי להמשיך</p>
+          <p className="text-center text-stone-400 text-sm">בחרו סוג הרשמה כדי להמשיך</p>
         ) : (
           <div className="space-y-5">
             <Section title={isKids ? 'הרוכב' : 'הפרטים שלך'}>
@@ -285,8 +286,8 @@ export default function RegisterPage({
 
             <Section title="הסניף">
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">איפה נוח לכם להתאמן? *</label>
-                <div className="grid grid-cols-2 gap-2">
+                <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">איפה נוח לכם להתאמן? *</p>
+                <div role="group" aria-labelledby="grp-1" className="grid grid-cols-2 gap-2">
                   {(isKids ? BRANCHES : ADULT_BRANCHES).map((b) => (
                     <button
                       key={b.value}
@@ -315,7 +316,7 @@ export default function RegisterPage({
                     >
                       <div>{b.label}</div>
                       {b.day && (
-                        <div className={`text-[11px] mt-0.5 ${form.branch === b.value ? 'text-stone-700' : 'text-stone-500'}`}>
+                        <div className={`text-[11px] mt-0.5 ${form.branch === b.value ? 'text-stone-700' : 'text-stone-400'}`}>
                           {b.day}
                         </div>
                       )}
@@ -350,7 +351,7 @@ export default function RegisterPage({
                           />
                           <span>{s.day} · {s.type}</span>
                         </span>
-                        <span dir="ltr" className={`text-xs ${selected ? 'text-stone-800' : 'text-stone-500'}`}>{s.time}</span>
+                        <span dir="ltr" className={`text-xs ${selected ? 'text-stone-800' : 'text-stone-400'}`}>{s.time}</span>
                       </label>
                     )
                   })}
@@ -462,7 +463,7 @@ export default function RegisterPage({
                               </div>
                               <div className="text-left whitespace-nowrap">
                                 <div className="font-bold text-lg">₪{p.price}</div>
-                                <div className={`text-[11px] ${selected ? 'text-stone-700' : 'text-stone-500'}`}>לחודש</div>
+                                <div className={`text-[11px] ${selected ? 'text-stone-700' : 'text-stone-400'}`}>לחודש</div>
                               </div>
                             </div>
                           </button>
@@ -496,7 +497,7 @@ export default function RegisterPage({
                       </div>
                     )}
 
-                    <p className="text-xs text-stone-500 leading-relaxed">
+                    <p className="text-xs text-stone-400 leading-relaxed">
                       החוגים במשגב מתקיימים בימים ראשון וחמישי, 15:30–17:00.
                       במסלול פעם בשבוע בוחרים יום קבוע אחד ונשארים איתו לאורך השנה.
                     </p>
@@ -556,7 +557,16 @@ export default function RegisterPage({
                   </span>
                 </label>
 
-                {error && <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>}
+                <PrivacyNotice
+                  purpose="להרשמה לחוג, לשיבוץ לקבוצה, לקשר איתכם ולבטיחות"
+                  missing="לרשום לחוג"
+                  health
+                  payment="arbox"
+                  className="text-stone-300"
+                  style={{ borderColor: '#57534e' }}
+                />
+
+                {error && <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>}
 
                 <button
                   onClick={submit}
@@ -566,7 +576,7 @@ export default function RegisterPage({
                   {sending ? 'שולח…' : 'שליחת הרשמה'}
                 </button>
 
-                <p className="text-xs text-stone-500 text-center">
+                <p className="text-xs text-stone-400 text-center">
                   שליחת הטופס אינה מהווה תשלום. קישור התשלום יישלח לאחר שיבוץ לקבוצה.
                 </p>
               </>
@@ -574,7 +584,7 @@ export default function RegisterPage({
           </div>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -602,15 +612,16 @@ function Field({
   placeholder?: string
   textarea?: boolean
 }) {
+  const id = useId()
   const cls =
-    'w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:border-lime-400 focus:outline-none'
+    'w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:border-lime-400 focus:outline-none'
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
       {textarea ? (
-        <textarea rows={3} className={cls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        <textarea id={id} rows={3} className={cls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input type={type} className={cls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        <input id={id} type={type} className={cls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   )

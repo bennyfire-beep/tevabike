@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { CAPACITY, PRICE, DATES, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETING_POINT, RAIN_NOTE, WHATSAPP_UPDATES_LABEL } from '@/lib/hakpatzot'
+import PrivacyNotice from '@/components/PrivacyNotice'
+import CancellationTerms from '@/components/CancellationTerms'
 
 // ============================================================
 // הרשמה לימי הקפצות לתחרות — ימי שישי, תאריכים ב-lib/hakpatzot.ts
@@ -9,6 +11,8 @@ import { CAPACITY, PRICE, DATES, HOURS, GROUP_LABEL, AREA_LABEL, LOCATION, MEETI
 // ============================================================
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 
 const GROUPS = [
   { value: 'mini', label: 'מיני גרביטי' },
@@ -130,7 +134,7 @@ export default function HakpatzotPage() {
             alt="הרשמה להקפצות יער שווייץ"
             className="w-full rounded-xl mb-5"
           />
-          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
+          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK_TEXT }}>
             הקפצות · יער שווייץ
           </p>
           <h1 className="text-3xl font-extrabold mb-3">הרשמה להקפצות</h1>
@@ -192,6 +196,8 @@ export default function HakpatzotPage() {
             <li>💳 מקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</li>
           </ul>
 
+          <CancellationTerms kind="leisure" until="יום ההקפצות" className="bg-stone-900 rounded-xl p-4 text-stone-300" />
+
           {/* form / closed */}
           {!loading && allClosed ? (
             <section className="text-center bg-stone-900 rounded-xl p-6 space-y-1.5">
@@ -206,10 +212,10 @@ export default function HakpatzotPage() {
               <Field label="מייל * (לקבלת חשבונית ואישור)" type="email" value={form.email} onChange={(v) => set('email', v)} />
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">
+                <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">
                   תאריך {DATES.length > 1 ? '* (אפשר לבחור את שניהם)' : '*'}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
+                </p>
+                <div role="group" aria-labelledby="grp-1" className="grid grid-cols-2 gap-2">
                   {DATES.map((d) => {
                     const full = byDate(d.value)?.closed ?? false
                     return (
@@ -223,8 +229,8 @@ export default function HakpatzotPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">קבוצה *</label>
-                <div className="grid grid-cols-2 gap-2">
+                <p id="grp-2" className="block text-sm text-stone-400 mb-1.5">קבוצה *</p>
+                <div role="group" aria-labelledby="grp-2" className="grid grid-cols-2 gap-2">
                   {GROUPS.map((g) => (
                     <Pill key={g.value} active={form.group_type === g.value} onClick={() => set('group_type', g.value)}>
                       {g.label}
@@ -234,8 +240,8 @@ export default function HakpatzotPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">אזור *</label>
-                <div className="grid grid-cols-3 gap-2">
+                <p id="grp-3" className="block text-sm text-stone-400 mb-1.5">אזור *</p>
+                <div role="group" aria-labelledby="grp-3" className="grid grid-cols-3 gap-2">
                   {AREAS.map((a) => (
                     <Pill key={a.value} active={form.area === a.value} onClick={() => set('area', a.value)}>
                       {a.label}
@@ -269,8 +275,19 @@ export default function HakpatzotPage() {
                 <span>{WHATSAPP_UPDATES_LABEL}</span>
               </label>
 
+              <PrivacyNotice
+                purpose="להרשמה ליום ההקפצות, לתשלום ולקשר איתכם"
+                missing="לרשום ליום ההקפצות"
+                payment="icredit"
+                also={[
+                  'שימו לב: השם הפרטי, האות הראשונה של שם המשפחה, הקבוצה והאזור מופיעים ברשימת הנרשמים שפתוחה לכולם בעמוד הזה. לא מתאים לכם? דברו איתנו לפני ההרשמה.',
+                ]}
+                className="text-stone-300"
+                style={{ borderColor: '#57534e' }}
+              />
+
               {error && (
-                <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
+                <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
               )}
 
               <button
@@ -309,7 +326,7 @@ export default function HakpatzotPage() {
                           <span className="text-xs font-bold bg-stone-800 rounded-full px-2.5 py-1 text-stone-300">
                             {GROUP_LABEL[r.group_type] ?? r.group_type}
                           </span>
-                          <span className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: `${PINK}22`, color: PINK }}>
+                          <span className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: `${PINK}22`, color: PINK_TEXT }}>
                             {AREA_LABEL[r.area] ?? r.area}
                           </span>
                         </span>
@@ -320,7 +337,7 @@ export default function HakpatzotPage() {
               )
             })}
 
-          <p className="text-center text-sm text-stone-500 pt-2">
+          <p className="text-center text-sm text-stone-400 pt-2">
             שאלות? אני כאן לכל שאלה — מתרגשים לראות אתכם על האופניים! 🤘🔥
           </p>
         </main>
@@ -340,16 +357,17 @@ function Field({
   onChange: (v: string) => void
   type?: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
-      <input
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <input id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={40}
         dir={type === 'tel' ? 'ltr' : undefined}
-        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:outline-none focus:border-[#D4288A]"
       />
     </div>
   )
@@ -369,6 +387,7 @@ function Pill({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       disabled={disabled}
       className="py-3 px-2 rounded-lg border text-sm font-semibold transition disabled:opacity-40"

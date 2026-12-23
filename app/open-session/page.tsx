@@ -18,6 +18,7 @@ import {
   CAPACITY, DATE_LABEL, DATE_SHORT, END, END_ISO, EVENT_SLUG, FLYER, FLYER_PRICE, OG_IMAGE, PAGE_PATH, PLACE,
   REGISTRATION_OPEN, SCHEDULE, AUDIENCE, COMMUNITY_NOTE, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, START, START_ISO, TEST_LINK_ENABLED, TEST_PRICE, TITLE_HE,
 } from '@/lib/open-session'
+import CancellationTerms from '@/components/CancellationTerms'
 
 export const dynamic = 'force-dynamic'
 
@@ -182,12 +183,16 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
                   ? `כל ${CAPACITY} המקומות נתפסו. כתבו לנו בוואטסאפ ונעדכן אם יתפנה מקום.`
                   : 'רוצים לשמור מקום? כתבו לנו בוואטסאפ ונעדכן ברגע שההרשמה נפתחת.'}
               </p>
-              <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1FA855] text-white`}>
+              <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#12803C] text-white`}>
                 💬 כתבו לנו בוואטסאפ
               </a>
             </div>
           )}
         </div>
+      </section>
+
+      <section className="px-5 pb-10">
+        <CancellationTerms kind="leisure" until="המפגש" className="max-w-2xl mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-sm" />
       </section>
 
       {/* ── Volunteer parents ── */}
@@ -199,7 +204,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             <div className="rounded-3xl bg-white p-6 text-center shadow-sm border-2 border-[var(--brand)]">
               <p className="text-2xl font-black mb-2">🙌 הורים מתנדבים מוזמנים!</p>
               <p className="mb-4">הורים שבא להם להתנדב ולעזור, בעיקר על האש עם הילדים, מוזמנים לכתוב לנו בפרטי.</p>
-              <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1FA855] text-white`}>
+              <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#12803C] text-white`}>
                 💬 כתבו לנו בוואטסאפ
               </a>
             </div>
@@ -219,7 +224,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             <a href="#register" className={`${btn} bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white focus-visible:outline-white`}>
               להרשמה ←
             </a>
-            <a href={WHATSAPP_SHARE} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1FA855] text-white focus-visible:outline-white`}>
+            <a href={WHATSAPP_SHARE} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#12803C] text-white focus-visible:outline-white`}>
               שיתוף בוואטסאפ
             </a>
           </div>

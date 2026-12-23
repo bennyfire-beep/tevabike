@@ -4,6 +4,7 @@ import { SESSIONS, MEMBER_PRICE, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, isPast } f
 import TripCover from './TripCover'
 import HeroClips from './HeroClips'
 import { fetchHeroClips, type HeroClip } from '@/lib/hero-clips'
+import CancellationTerms from '@/components/CancellationTerms'
 
 // ============================================================
 // טיולי רכיבה בארץ — פתיח + רשימת הטיולים הקרובים (lib/ride-sessions.ts)
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 
 // Plays when no clip is active in the admin: Benny's montage, letterbox bars
 // cropped off (landscape 576×312), framed centred on every screen.
@@ -35,7 +38,7 @@ export default async function RidesPage() {
   const upcoming = SESSIONS.filter((s) => !isPast(s)).sort((a, b) => a.date.localeCompare(b.date))
 
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
+    <main dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
       {/* intro — what the trips are, before the list */}
       <header
         className="relative overflow-hidden px-6 pt-16 pb-16 md:pt-24 md:pb-24 bg-stone-950 bg-cover bg-center bg-[url(/rides-hero-poster.jpg)]"
@@ -45,15 +48,15 @@ export default async function RidesPage() {
         <div
           aria-hidden="true"
           className="absolute inset-0"
-          style={{ background: 'linear-gradient(to left, rgba(12,10,9,.9) 0%, rgba(27,18,32,.72) 45%, rgba(46,18,36,.45) 100%)' }}
+          style={{ background: 'linear-gradient(to left, rgba(12,10,9,.92) 0%, rgba(27,18,32,.85) 55%, rgba(46,18,36,.6) 100%)' }}
         />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-stone-950 to-transparent" />
         <div className="relative max-w-4xl mx-auto">
-          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
+          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: '#FFC4E4' }}>
             טבע בייק · פעמיים בחודש · פתוח לכולם
           </p>
           <h1 className="text-3xl md:text-5xl font-extrabold mb-5 leading-tight">
-            יוצאים לרכוב. <span style={{ color: PINK }}>יוצאים לטייל.</span>
+            יוצאים לרכוב. <span style={{ color: '#FF9BD2' }}>יוצאים לטייל.</span>
           </h1>
           <div className="space-y-4 text-stone-300 text-[15px] md:text-lg leading-relaxed max-w-2xl">
             <p className="text-stone-100 font-semibold">
@@ -136,7 +139,7 @@ export default async function RidesPage() {
         <h2 className="text-2xl font-extrabold pt-2">הטיולים הקרובים</h2>
       </section>
 
-      <main className="max-w-4xl mx-auto px-5 pt-5 pb-14">
+      <div className="max-w-4xl mx-auto px-5 pt-5 pb-14">
         {upcoming.length === 0 ? (
           <div className="text-center bg-stone-900 rounded-2xl p-8 space-y-2">
             <h2 className="text-lg font-bold">אין כרגע טיולים פתוחים להרשמה</h2>
@@ -154,13 +157,13 @@ export default async function RidesPage() {
                     <TripCover image={s.image} title={s.title} className="object-[center_35%] group-hover:scale-105 transition duration-500" />
                   </div>
                   <div className="p-5 space-y-2">
-                    <p className="text-sm font-bold" style={{ color: PINK }}>📅 {s.dateLabel} · {s.hours}</p>
+                    <p className="text-sm font-bold" style={{ color: PINK_TEXT }}>📅 {s.dateLabel} · {s.hours}</p>
                     <h2 className="text-xl font-extrabold leading-snug">{s.title}</h2>
                     <p className="text-stone-400 text-sm leading-relaxed">{s.summary}</p>
-                    <p className="text-stone-500 text-xs pt-1">
+                    <p className="text-stone-400 text-xs pt-1">
                       📍 {s.location} · {s.distanceKm} ק״מ · {s.climbM} מ׳ טיפוס · רמה טכנית {s.technicalLevel}
                     </p>
-                    <span className="inline-block pt-2 text-sm font-bold" style={{ color: PINK }}>
+                    <span className="inline-block pt-2 text-sm font-bold" style={{ color: PINK_TEXT }}>
                       לפרטים והרשמה ←
                     </span>
                   </div>
@@ -169,8 +172,9 @@ export default async function RidesPage() {
             ))}
           </ul>
         )}
-      </main>
-    </div>
+        <CancellationTerms kind="leisure" until="הטיול" className="mt-10 bg-stone-900 border border-stone-800 rounded-2xl p-6 text-stone-300" />
+      </div>
+    </main>
   )
 }
 
@@ -187,7 +191,7 @@ function PriceTag({ label, price, unit, note, highlight = false }: {
         <span className="text-2xl font-extrabold">{price} ₪</span>
         <span className="text-sm text-stone-400"> {unit}</span>
       </p>
-      <p className="text-xs text-stone-500 mt-1">{note}</p>
+      <p className="text-xs text-stone-400 mt-1">{note}</p>
     </div>
   )
 }

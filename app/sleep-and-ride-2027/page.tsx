@@ -18,6 +18,7 @@ import {
   CAMP_END, CAMP_PLACE, CAMP_START, CAMP_TITLE_HE, CAPACITY, DAYS, EVENT_SLUG, INCLUDES, MIN_RIDERS,
   PAGE_PATH, REGISTRATION_OPEN, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, TEST_LINK_ENABLED, TEST_PRICE,
 } from '@/lib/sleep-ride-2027'
+import CancellationTerms from '@/components/CancellationTerms'
 
 export const dynamic = 'force-dynamic'
 
@@ -239,12 +240,16 @@ export default async function SleepRidePage({ searchParams }: { searchParams: Pr
                   ? 'כל 20 המקומות נתפסו. כתבו לנו בוואטסאפ ונעדכן אם יתפנה מקום.'
                   : 'רוצים לשמור מקום? כתבו לנו בוואטסאפ ונעדכן ברגע שההרשמה והתשלום באתר נפתחים.'}
               </p>
-              <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1FA855] text-white`}>
+              <a href={WHATSAPP_HOLD} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#12803C] text-white`}>
                 💬 כתבו לנו בוואטסאפ
               </a>
             </div>
           )}
         </div>
+      </section>
+
+      <section className="px-5 pb-14">
+        <CancellationTerms kind="leisure" until="תחילת המחנה" className="max-w-2xl mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-sm" />
       </section>
 
       {/* ── Closing: invite friends ── */}
@@ -259,7 +264,7 @@ export default async function SleepRidePage({ searchParams }: { searchParams: Pr
             <a href="#register" className={`${btn} bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-white focus-visible:outline-white`}>
               להרשמה למחנה ←
             </a>
-            <a href={WHATSAPP_SHARE} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#1FA855] text-white focus-visible:outline-white`}>
+            <a href={WHATSAPP_SHARE} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#12803C] text-white focus-visible:outline-white`}>
               שיתוף בוואטסאפ
             </a>
           </div>

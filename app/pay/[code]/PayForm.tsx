@@ -1,6 +1,7 @@
 'use client'
 import { useState, useSyncExternalStore } from 'react'
 import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME } from '@/lib/payment-links'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 const noop = () => () => {}
 
@@ -46,6 +47,14 @@ export default function PayForm({ code, name }: { code: string; name: string }) 
         <input name="email" type="email" dir="ltr" required maxLength={MAX_EMAIL} autoComplete="email" className={field} /></label>
       <label className="text-sm space-y-1 block"><span>נייד</span>
         <input name="phone" type="tel" dir="ltr" required autoComplete="tel" className={field} /></label>
+      <PrivacyNotice
+        purpose="לתשלום ולחשבונית"
+        missing="לפתוח את עמוד התשלום"
+        required="כל השדות נחוצים לנו"
+        payment="icredit"
+        style={{ color: '#C9D3E3', borderColor: '#33486B' }}
+      />
+
       {error && <p role="alert" className="text-sm font-bold" style={{ color: '#FFB4A8' }}>{error}</p>}
       <button disabled={busy || !ready} className="w-full rounded-xl px-6 py-4 text-lg font-bold disabled:opacity-60" style={{ background: '#D4288A', color: '#fff' }}>
         {busy ? 'פותחים את עמוד התשלום…' : 'לתשלום באשראי'}

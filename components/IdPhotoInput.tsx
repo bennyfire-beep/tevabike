@@ -59,7 +59,7 @@ export default function IdPhotoInput({ value, onChange }: { value: string | null
 
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">צילום תעודת זהות של השוכר * (חובה)</label>
+      <label htmlFor="id-photo" className="block text-sm text-stone-400 mb-1.5">צילום תעודת זהות של השוכר * (חובה)</label>
       {value ? (
         <div className="bg-stone-900 rounded-xl p-3 space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,14 +82,15 @@ export default function IdPhotoInput({ value, onChange }: { value: string | null
         </button>
       )}
       <input
+        id="id-photo"
         ref={inputRef}
         type="file"
         accept="image/*,.heic,.heif"
         className="hidden"
         onChange={(e) => pick(e.target.files?.[0])}
       />
-      <p className="text-xs text-stone-500 mt-1.5">
-        הצד עם התמונה והפרטים, כשהכול קריא. הצילום משמש לזיהוי בלבד, נגיש לצוות טבע בייק בלבד ונמחק אחרי סגירת ההשכרה.
+      <p className="text-xs text-stone-400 mt-1.5">
+        הצד עם התמונה והפרטים, כשהכול קריא. הצילום משמש לזיהוי בלבד, נגיש לצוות טבע בייק בלבד ונמחק 90 יום אחרי ההשכרה, אם היא כבר נסגרה.
       </p>
       {error && <p className="text-sm text-red-300 mt-1.5">{error}</p>}
     </div>

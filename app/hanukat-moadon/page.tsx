@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
   EVENT_DATE_LABEL, LOCATION, CLUB_LOCATION, FLYER_SRC, SCHEDULE, PARTICIPATION, GROUPS, FOOD, MAX_RIDERS, MAX_ATTENDEES,
 } from '@/lib/club-opening'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // הרשמה לחנוכת המועדון — הגדרות ב-lib/club-opening.ts
@@ -12,6 +13,8 @@ import {
 // ============================================================
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 const LIME = '#b5e853'
 
 type Stats = { families: number; people: number; riders: number; food: Record<string, number> }
@@ -79,7 +82,7 @@ export default function HanukatMoadonPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
+    <main dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
       <div className="max-w-lg mx-auto">
         {/* hero */}
         <header
@@ -91,7 +94,7 @@ export default function HanukatMoadonPage() {
           </p>
           <h1 className="text-4xl font-extrabold mb-3 leading-tight">
             חנוכת המועדון 🎉
-            <span className="block text-2xl mt-1" style={{ color: PINK }}>כל טבע בייק — ביחד!</span>
+            <span className="block text-2xl mt-1" style={{ color: PINK_TEXT }}>כל טבע בייק — ביחד!</span>
           </h1>
           <p className="text-stone-300 text-[15px] leading-relaxed mb-5">
             אחרי חודשים של עבודה — הבית החדש של טבע בייק מוכן! בואו לחגוג איתנו בבוקר של רכיבה, צחוקים, אוכל טוב
@@ -119,7 +122,7 @@ export default function HanukatMoadonPage() {
           className="w-full h-auto block"
         />
 
-        <main className="px-5 py-7 space-y-6">
+        <div className="px-5 py-7 space-y-6">
           {/* schedule */}
           <section>
             <h2 className="text-lg font-bold mb-3">🗓️ התוכנית</h2>
@@ -128,7 +131,7 @@ export default function HanukatMoadonPage() {
                 <li key={s.time} className="flex items-center gap-3 bg-stone-900 rounded-lg px-4 py-3 text-sm">
                   <span className="text-xl">{s.emoji}</span>
                   <span className="font-semibold flex-1">{s.label}</span>
-                  <span className="font-bold whitespace-nowrap" dir="ltr" style={{ color: PINK }}>
+                  <span className="font-bold whitespace-nowrap" dir="ltr" style={{ color: PINK_TEXT }}>
                     {s.time}
                   </span>
                 </li>
@@ -174,7 +177,7 @@ export default function HanukatMoadonPage() {
               {done.activity && (
                 <p className="text-stone-300 text-sm">🚐 את הכיבוד מביאים לאתגר — אנחנו נעלה אותו למועדון ברכב של טבע בייק</p>
               )}
-              <p className="text-lg font-bold" style={{ color: PINK }}>
+              <p className="text-lg font-bold" style={{ color: PINK_TEXT }}>
                 שתפו את הקישור בקבוצה — ככה נהיה הכי הרבה! 🚵‍♀️✨
               </p>
             </section>
@@ -185,8 +188,8 @@ export default function HanukatMoadonPage() {
               <Field label="טלפון *" type="tel" value={form.phone} onChange={(v) => set('phone', v)} />
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">מאיזו קבוצה? *</label>
-                <div className="grid grid-cols-2 gap-2">
+                <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">מאיזו קבוצה? *</p>
+                <div role="group" aria-labelledby="grp-1" className="grid grid-cols-2 gap-2">
                   {GROUPS.map((g) => (
                     <Pill key={g} active={form.group_name === g} onClick={() => set('group_name', g)}>
                       {g}
@@ -196,12 +199,12 @@ export default function HanukatMoadonPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">למה מגיעים? *</label>
-                <div className="grid gap-2">
+                <p id="grp-2" className="block text-sm text-stone-400 mb-1.5">למה מגיעים? *</p>
+                <div role="group" aria-labelledby="grp-2" className="grid gap-2">
                   {PARTICIPATION.map((p) => (
                     <Pill key={p.value} active={form.participation === p.value} onClick={() => set('participation', p.value)}>
                       <span className="block">{p.label}</span>
-                      <span className="block text-xs font-normal opacity-80 mt-0.5">{p.sub}</span>
+                      <span className="block text-xs font-normal mt-0.5">{p.sub}</span>
                     </Pill>
                   ))}
                 </div>
@@ -210,8 +213,8 @@ export default function HanukatMoadonPage() {
               {isActivity && (
                 <>
                   <div>
-                    <label className="block text-sm text-stone-400 mb-1.5">כמה רוכבים משתתפים בתחרות? *</label>
-                    <div className="grid grid-cols-6 gap-2">
+                    <p id="grp-3" className="block text-sm text-stone-400 mb-1.5">כמה רוכבים משתתפים בתחרות? *</p>
+                    <div role="group" aria-labelledby="grp-3" className="grid grid-cols-6 gap-2">
                       {Array.from({ length: MAX_RIDERS }, (_, i) => i + 1).map((n) => (
                         <Pill key={n} active={ridersCount === n} onClick={() => { setRidersCount(n); if (attendees < n) setAttendees(n) }}>
                           {n}
@@ -229,8 +232,8 @@ export default function HanukatMoadonPage() {
               )}
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">כמה מגיעים בסך הכול (כולל הורים ואחים)? *</label>
-                <div className="grid grid-cols-5 gap-2">
+                <p id="grp-4" className="block text-sm text-stone-400 mb-1.5">כמה מגיעים בסך הכול (כולל הורים ואחים)? *</p>
+                <div role="group" aria-labelledby="grp-4" className="grid grid-cols-5 gap-2">
                   {Array.from({ length: MAX_ATTENDEES }, (_, i) => i + 1).map((n) => (
                     <Pill key={n} active={attendees === n} onClick={() => setAttendees(n)}>
                       {n}
@@ -240,14 +243,14 @@ export default function HanukatMoadonPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">מה תביאו לכיבוד? (אפשר לבחור כמה)</label>
-                <div className="grid grid-cols-2 gap-2">
+                <p id="grp-5" className="block text-sm text-stone-400 mb-1.5">מה תביאו לכיבוד? (אפשר לבחור כמה)</p>
+                <div role="group" aria-labelledby="grp-5" className="grid grid-cols-2 gap-2">
                   {FOOD.map((f) => {
                     const n = stats?.food?.[f.value] ?? 0
                     return (
                       <Pill key={f.value} active={bringing.includes(f.value)} onClick={() => toggleFood(f.value)}>
                         <span className="block">{f.emoji} {f.label}</span>
-                        <span className="block text-[11px] font-normal opacity-75 mt-0.5">
+                        <span className="block text-[11px] font-normal mt-0.5">
                           {n === 0 ? 'עוד אף אחד — תהיו ראשונים!' : `כבר ${n} מביאים`}
                         </span>
                       </Pill>
@@ -262,13 +265,13 @@ export default function HanukatMoadonPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">הערות (לא חובה)</label>
-                <textarea
+                <label htmlFor="notes" className="block text-sm text-stone-400 mb-1.5">הערות (לא חובה)</label>
+                <textarea id="notes"
                   value={form.notes}
                   onChange={(e) => set('notes', e.target.value)}
                   maxLength={500}
                   rows={2}
-                  className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+                  className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:outline-none focus:border-[#D4288A]"
                 />
               </div>
 
@@ -283,8 +286,15 @@ export default function HanukatMoadonPage() {
                 <span>{WHATSAPP_OPTIN_LABEL}</span>
               </label>
 
+              <PrivacyNotice
+                purpose="להרשמה לאירוע, לתכנון הכיבוד ולקשר איתכם"
+                missing="לרשום אתכם"
+                className="text-stone-300"
+                style={{ borderColor: '#57534e' }}
+              />
+
               {error && (
-                <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
+                <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
               )}
 
               <button
@@ -298,10 +308,10 @@ export default function HanukatMoadonPage() {
             </section>
           )}
 
-          <p className="text-center text-sm text-stone-500 pt-2">נתראה בחנוכת המועדון! 🚵‍♀️✨</p>
-        </main>
+          <p className="text-center text-sm text-stone-400 pt-2">נתראה בחנוכת המועדון! 🚵‍♀️✨</p>
+        </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -318,16 +328,17 @@ function Field({
   type?: string
   max?: number
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
-      <input
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <input id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={max ?? (type === 'tel' ? 20 : 80)}
         dir={type === 'tel' ? 'ltr' : undefined}
-        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:outline-none focus:border-[#D4288A]"
       />
     </div>
   )
@@ -337,6 +348,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className="py-3 px-2 rounded-lg border text-sm font-semibold transition"
       style={

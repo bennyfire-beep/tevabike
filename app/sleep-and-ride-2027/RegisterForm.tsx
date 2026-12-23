@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
 import { CAPACITY, EVENT_SLUG, PARENT_DECLARATION, PHOTO, TEST_PRICE, TIERS, type Tier } from '@/lib/sleep-ride-2027'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Sign-up for /sleep-and-ride-2027, filled by a parent. On submit the API
 // saves the registration and returns an iCredit payment page for the tier's
@@ -150,7 +151,7 @@ export default function RegisterForm({ prices, testCode }: { prices: TierPrices;
 
       <fieldset className="space-y-3">
         <legend className={h3}>בריאות ואוכל</legend>
-        <p className="text-sm">הפרטים נשמרים אצל צוות המחנה בלבד.</p>
+        <p className="text-sm">אנחנו צריכים את הפרטים כדי לשמור על הבטיחות. מי רואה אותם כתוב בסוף הטופס.</p>
         {field('allergies', 'אלרגיות ורגישויות למזון *', { placeholder: 'אם אין, כתבו "אין"' })}
         <div>
           <label className={label} htmlFor="sr-medical_notes">צרכים רפואיים, תרופות או מגבלות *</label>
@@ -198,6 +199,13 @@ export default function RegisterForm({ prices, testCode }: { prices: TierPrices;
         <span className="font-bold">לתשלום</span>
         <span className="text-2xl font-black">{tier ? `${prices[tier]} ₪` : 'בחרו תעריף'}</span>
       </div>
+
+      <PrivacyNotice
+        purpose="להרשמה למחנה, לתשלום, לקשר איתכם ולבטיחות"
+        missing="לרשום למחנה"
+        health
+        payment="icredit"
+      />
 
       {error && <p role="alert" className="font-bold text-[#B42318]">{error}</p>}
 

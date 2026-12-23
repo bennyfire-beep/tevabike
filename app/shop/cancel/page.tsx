@@ -3,8 +3,10 @@
 "use client";
 
 import { useState } from "react";
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   brand: "#D4288A",
   dark: "#0C1814",
   green: "#152A1E",
@@ -65,7 +67,7 @@ export default function ShopCancelPage() {
   return (
     <main dir="rtl" className="min-h-screen" style={{ background: C.dark, color: C.offWhite }}>
       <div className="max-w-xl mx-auto px-6 py-16">
-        <a href="/shop" className="text-sm font-bold" style={{ color: C.brand }}>
+        <a href="/shop" className="text-sm font-bold" style={{ color: C.brandText }}>
           ← חזרה לחנות
         </a>
         <h1 className="text-3xl font-black mt-4 mb-4">ביטול הזמנה</h1>
@@ -111,28 +113,34 @@ export default function ShopCancelPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="שם מלא *"
-              value={form.customer_name}
-              onChange={(e) => set("customer_name", e.target.value)}
-            />
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="טלפון (אותו מספר מההזמנה) *"
-              inputMode="tel"
-              value={form.customer_phone}
-              onChange={(e) => set("customer_phone", e.target.value)}
-            />
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="מספר הזמנה / תיאור ההזמנה (אם יש)"
-              value={form.order_reference}
-              onChange={(e) => set("order_reference", e.target.value)}
-            />
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">שם מלא *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                value={form.customer_name}
+                onChange={(e) => set("customer_name", e.target.value)}
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">טלפון (אותו מספר מההזמנה) *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                inputMode="tel"
+                value={form.customer_phone}
+                onChange={(e) => set("customer_phone", e.target.value)}
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">מספר הזמנה / תיאור ההזמנה (אם יש)</span>
+              <input
+                className={input}
+                style={inputStyle}
+                value={form.order_reference}
+                onChange={(e) => set("order_reference", e.target.value)}
+              />
+            </label>
 
             <div>
               <p className="text-sm mb-2" style={{ color: "#9FB3A8" }}>סיבת הביטול</p>
@@ -161,12 +169,20 @@ export default function ShopCancelPage() {
               </div>
             </div>
 
-            <textarea
-              className={input}
-              style={{ ...inputStyle, minHeight: 90, resize: "vertical" }}
-              placeholder="פרטים נוספים (לא חובה)"
-              value={form.reason_details}
-              onChange={(e) => set("reason_details", e.target.value)}
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">פרטים נוספים (לא חובה)</span>
+              <textarea
+                className={input}
+                style={{ ...inputStyle, minHeight: 90, resize: "vertical" }}
+                value={form.reason_details}
+                onChange={(e) => set("reason_details", e.target.value)}
+              />
+            </label>
+
+            <PrivacyNotice
+              purpose="לטיפול בבקשת הביטול"
+              missing="לטפל בבקשה"
+              style={{ color: '#D8E2DC', borderColor: '#3B5A47' }}
             />
 
             <button

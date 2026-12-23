@@ -13,8 +13,10 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { HIDDEN_TSHIRT_SLUGS } from "@/lib/tshirt-hidden";
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   brand: "#D4288A",
   brandHover: "#B51E77",
   dark: "#0C1814",
@@ -250,7 +252,7 @@ export default function TshirtSection() {
       <section className="px-6 pb-5">
         <div className="max-w-2xl mx-auto text-center space-y-2">
           <h2 className="text-2xl sm:text-3xl font-black">
-            הקולקציה של טבע בייק <span style={{ color: C.brand }}>יוצאת לדרך!</span>
+            הקולקציה של טבע בייק <span style={{ color: C.brandText }}>יוצאת לדרך!</span>
           </h2>
           <p className="leading-relaxed" style={{ color: "#D8E2DC" }}>
             חולצות ומכנסיים שעוצבו במיוחד לרוכבים שלנו — נוחים ברכיבה, איכותיים ונראים מעולה גם כשיורדים מהאופניים.
@@ -266,7 +268,7 @@ export default function TshirtSection() {
           className="max-w-4xl mx-auto rounded-2xl p-4 border text-center text-sm leading-relaxed"
           style={{ background: C.green, borderColor: `${C.brand}55`, color: "#D8E2DC" }}
         >
-          <p className="font-black text-base mb-2" style={{ color: C.brand }}>
+          <p className="font-black text-base mb-2" style={{ color: C.brandText }}>
             הזמנה מוקדמת עד ה-20 באוקטובר
           </p>
           <ul className="space-y-1">
@@ -371,7 +373,7 @@ export default function TshirtSection() {
                 </div>
                 <div className="mb-3">
                   {p.preorder_active && (
-                    <p className="text-xs font-bold" style={{ color: C.brand }}>
+                    <p className="text-xs font-bold" style={{ color: C.brandText }}>
                       מחיר הזמנה מוקדמת
                       {p.preorder_deadline_label ? ` — בתוקף עד ${p.preorder_deadline_label}` : ""}
                     </p>
@@ -380,6 +382,7 @@ export default function TshirtSection() {
 
                 <div className="mt-auto space-y-2">
                   <select
+                    aria-label={`מידה: ${p.name}`}
                     className="w-full rounded-lg p-2 text-sm border"
                     style={inputStyle}
                     value={size}
@@ -392,13 +395,15 @@ export default function TshirtSection() {
                     ))}
                   </select>
                   {p.requires_back_name && (
-                    <input
-                      className="w-full rounded-lg p-2 text-sm border placeholder:opacity-60"
-                      style={inputStyle}
-                      placeholder="שם באנגלית לגב *"
-                      value={backNameBySlug[p.slug] || ""}
-                      onChange={(e) => setBackNameBySlug((s) => ({ ...s, [p.slug]: e.target.value }))}
-                    />
+                    <label className="block">
+                      <span className="block text-sm font-bold mb-1">שם באנגלית לגב *</span>
+                      <input
+                        className="w-full rounded-lg p-2 text-sm border placeholder:opacity-60"
+                        style={inputStyle}
+                        value={backNameBySlug[p.slug] || ""}
+                        onChange={(e) => setBackNameBySlug((s) => ({ ...s, [p.slug]: e.target.value }))}
+                      />
+                    </label>
                   )}
                   <button
                     onClick={() => addToCart(p)}
@@ -445,6 +450,9 @@ export default function TshirtSection() {
           onClick={() => setPanelOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="פרטי הזמנה"
             className="w-full max-w-md rounded-2xl p-6 space-y-4 border max-h-[90vh] overflow-y-auto"
             style={{ background: C.green, borderColor: `${C.brand}55` }}
             onClick={(e) => e.stopPropagation()}
@@ -477,7 +485,7 @@ export default function TshirtSection() {
                     </div>
                   ))}
                 </div>
-                <p className="text-sm font-bold" style={{ color: C.brand }}>
+                <p className="text-sm font-bold" style={{ color: C.brandText }}>
                   שימו לב: ההזמנה נחשבת רק לאחר תשלום מלא.
                 </p>
                 <p className="text-xs" style={{ color: "#7E948A" }}>
@@ -490,7 +498,7 @@ export default function TshirtSection() {
               <>
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-black">פרטי הזמנה</h2>
-                  <button onClick={() => setPanelOpen(false)} className="text-xl opacity-70">
+                  <button onClick={() => setPanelOpen(false)} aria-label="סגירה" className="text-xl opacity-70">
                     ✕
                   </button>
                 </div>
@@ -558,30 +566,36 @@ export default function TshirtSection() {
                     ))}
                 </div>
 
-                <input
-                  className={input}
-                  style={inputStyle}
-                  placeholder="שם מלא *"
-                  value={form.customer_name}
-                  onChange={(e) => set("customer_name", e.target.value)}
-                />
-                <input
-                  className={input}
-                  style={inputStyle}
-                  placeholder="טלפון *"
-                  inputMode="tel"
-                  value={form.customer_phone}
-                  onChange={(e) => set("customer_phone", e.target.value)}
-                />
-                <input
-                  className={input}
-                  style={inputStyle}
-                  placeholder="אימייל * — לקבלת אישור הזמנה"
-                  type="email"
-                  required
-                  value={form.customer_email}
-                  onChange={(e) => set("customer_email", e.target.value)}
-                />
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">שם מלא *</span>
+                  <input
+                    className={input}
+                    style={inputStyle}
+                    value={form.customer_name}
+                    onChange={(e) => set("customer_name", e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">טלפון *</span>
+                  <input
+                    className={input}
+                    style={inputStyle}
+                    inputMode="tel"
+                    value={form.customer_phone}
+                    onChange={(e) => set("customer_phone", e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">אימייל * — לקבלת אישור הזמנה</span>
+                  <input
+                    className={input}
+                    style={inputStyle}
+                    type="email"
+                    required
+                    value={form.customer_email}
+                    onChange={(e) => set("customer_email", e.target.value)}
+                  />
+                </label>
 
                 <div className="space-y-2">
                   <p className="text-sm font-bold">איך לקבל את ההזמנה?</p>
@@ -609,35 +623,46 @@ export default function TshirtSection() {
                         />
                         {label}
                       </span>
-                      <span className="text-sm font-bold" style={{ color: value === "pickup" ? "#9FB3A8" : C.brand }}>
+                      <span className="text-sm font-bold" style={{ color: value === "pickup" ? "#9FB3A8" : C.brandText }}>
                         {price}
                       </span>
                     </label>
                   ))}
                   {fulfillment === "delivery" && (
-                    <input
-                      className={input}
-                      style={inputStyle}
-                      placeholder="כתובת מלאה למשלוח (רחוב, מספר, עיר) *"
-                      value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                    />
+                    <label className="block">
+                      <span className="block text-sm font-bold mb-1">כתובת מלאה למשלוח (רחוב, מספר, עיר) *</span>
+                      <input
+                        className={input}
+                        style={inputStyle}
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                      />
+                    </label>
                   )}
                 </div>
 
-                <input
-                  className={input}
-                  style={{ ...inputStyle, direction: "ltr", textAlign: "right" }}
-                  placeholder="קוד הטבה / מי הפנה אותך? (רשות)"
-                  value={referralCode}
-                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                  autoCapitalize="characters"
-                />
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">קוד הטבה / מי הפנה אותך? (רשות)</span>
+                  <input
+                    className={input}
+                    style={{ ...inputStyle, direction: "ltr", textAlign: "right" }}
+                    value={referralCode}
+                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                    autoCapitalize="characters"
+                  />
+                </label>
 
                 <p className="text-xs leading-relaxed" style={{ color: "#7E948A" }}>
                   לאחר השליחה תופנה לתשלום — <b style={{ color: C.offWhite }}>ההזמנה נחשבת רק לאחר תשלום מלא</b>.
                   אספקה תוך 70 יום מה-20 באוקטובר. נשלח לך הודעה במייל כשהחולצות יגיעו.
                 </p>
+
+                <PrivacyNotice
+                  purpose="להזמנה, למשלוח או לאיסוף, ולקשר איתכם"
+                  missing="לקבל את ההזמנה"
+                  payment="arbox"
+                  style={{ color: '#D8E2DC', borderColor: '#3B5A47' }}
+                />
 
                 <button
                   onClick={submit}

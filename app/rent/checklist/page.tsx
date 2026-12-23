@@ -31,13 +31,13 @@ export default function ChecklistPage() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
+    <main dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
       <div className="max-w-xl mx-auto px-5 py-8">
         <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: ACCENT }}>טבע בייק × טימו פאן</p>
         <h1 className="text-2xl font-extrabold mb-2">בדיקת אופניים לפני יציאה</h1>
         {children}
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -158,12 +158,12 @@ function BikeCard({ b, item, onSaved }: { b: string; item: Item; onSaved: () => 
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="מה לא תקין? (למשל: הבלם האחורי חלש)"
+              aria-label="מה לא תקין?" placeholder="מה לא תקין? (למשל: הבלם האחורי חלש)"
               className="w-full mt-3 bg-stone-800 rounded-lg p-2.5 text-sm"
               rows={2}
             />
           )}
-          <p className="text-xs text-stone-500 mt-3">
+          <p className="text-xs text-stone-400 mt-3">
             בלחיצה על ״שליחה״ אני מאשר/ת שבדקתי את האופניים בעצמי, ושהתשובות נכונות.
           </p>
           {error && <p className="text-red-400 text-sm mt-2">{error}</p>}

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback, useId } from 'react'
 import { usePathname } from 'next/navigation'
 import { LEAD_INTERESTS, LEAD_BRANCHES } from '@/lib/leads'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Public "צור קשר" floating button + modal lead form.
 // Bottom-left, stacked ABOVE the accessibility link that lives in the root
@@ -224,7 +225,7 @@ export default function ContactWidget() {
                 </fieldset>
 
                 <div style={{ marginBottom: 16 }}>
-                  <label htmlFor="cw-branch" style={labelStyle}>סניף מועדף <span style={{ color: '#8a7fa5', fontWeight: 500 }}>(לא חובה)</span></label>
+                  <label htmlFor="cw-branch" style={labelStyle}>סניף מועדף <span style={{ color: '#6b5f87', fontWeight: 500 }}>(לא חובה)</span></label>
                   <select id="cw-branch" value={branch} onChange={e => setBranch(e.target.value)} style={field}>
                     <option value="">בחרו סניף…</option>
                     {LEAD_BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
@@ -232,7 +233,7 @@ export default function ContactWidget() {
                 </div>
 
                 <div style={{ marginBottom: 16 }}>
-                  <label htmlFor="cw-msg" style={labelStyle}>הודעה <span style={{ color: '#8a7fa5', fontWeight: 500 }}>(לא חובה)</span></label>
+                  <label htmlFor="cw-msg" style={labelStyle}>הודעה <span style={{ color: '#6b5f87', fontWeight: 500 }}>(לא חובה)</span></label>
                   <textarea id="cw-msg" value={message} onChange={e => setMessage(e.target.value)} rows={3} style={{ ...field, resize: 'vertical' }} />
                 </div>
 
@@ -245,6 +246,12 @@ export default function ContactWidget() {
                   />
                   <span>{WHATSAPP_OPTIN_LABEL}</span>
                 </label>
+
+                <PrivacyNotice
+                  purpose="כדי לחזור אליכם בנוגע לפנייה"
+                  missing="לחזור אליכם"
+                  style={{ color: INK, borderColor: '#d1c9e0', marginBottom: 16 }}
+                />
 
                 {error && (
                   <p role="alert" style={{ margin: '0 0 14px', color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 12px', fontSize: 14, fontWeight: 600 }}>{error}</p>

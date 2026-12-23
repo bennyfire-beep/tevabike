@@ -6,6 +6,7 @@ import {
 } from '@/lib/ride-sessions'
 import RideRegistration from './RideRegistration'
 import TripCover from '../TripCover'
+import CancellationTerms from '@/components/CancellationTerms'
 
 // ============================================================
 // טיול רכיבה — עמוד טיול אחד: פרטי מסלול, מחירים והרשמה
@@ -13,6 +14,8 @@ import TripCover from '../TripCover'
 // ============================================================
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 
 export function generateStaticParams() {
   return SESSIONS.map((s) => ({ slug: s.slug }))
@@ -99,7 +102,7 @@ export default async function RidePage({ params }: { params: Promise<{ slug: str
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-block mt-4 font-bold rounded-xl px-5 py-3 border"
-                style={{ borderColor: PINK, color: PINK }}
+                style={{ borderColor: PINK, color: PINK_TEXT }}
               >
                 🧭 ניווט לנקודת המפגש
               </a>
@@ -113,6 +116,8 @@ export default async function RidePage({ params }: { params: Promise<{ slug: str
             <p>מומלץ ביטוח בריאות הכולל ספורט אתגרי. אין אחריות על נזקי ציוד, גניבה או צד ג׳ במהלך הטיול.</p>
             <p>מספר המקומות מוגבל ל־{s.capacity} רוכבים. המקום נשמר רק לאחר תשלום.</p>
           </section>
+
+          <CancellationTerms kind="leisure" until="הטיול" className="bg-stone-900 rounded-xl p-5 text-stone-300" />
         </main>
 
         {/* pricing + form */}

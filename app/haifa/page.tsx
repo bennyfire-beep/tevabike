@@ -74,12 +74,12 @@ export default function HaifaPage() {
           style={{ background: `radial-gradient(ellipse at top, ${C.purple}55, transparent 65%)` }}
         />
         <div className="relative max-w-2xl mx-auto space-y-5">
-          <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
+          <p className="font-bold tracking-widest text-sm" style={{ color: '#F06BB5' }}>
             🆕 סניף חדש · חיפה
           </p>
           <h1 className="text-4xl md:text-5xl font-black leading-tight">
             החורף הזה הילדים<br />
-            <span style={{ color: C.brand }}>חוזרים לשטח</span>
+            <span style={{ color: '#F06BB5' }}>חוזרים לשטח</span>
           </h1>
           <p className="text-lg" style={{ color: C.muted }}>
             נפתחת קבוצת אנדורו ורכיבת שטח בחיפה לילדות ולילדים בגילאי {HAIFA_AGES}.

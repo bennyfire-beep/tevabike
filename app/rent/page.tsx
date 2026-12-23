@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import SignaturePad from '@/components/SignaturePad'
 import IdPhotoInput from '@/components/IdPhotoInput'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
@@ -10,6 +10,7 @@ import {
   type Bike, type SlotId, type PayLine,
 } from '@/lib/rental'
 import { CONSENTS, contractSections, type ConsentId } from '@/lib/rental-contract'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // השכרת אופני שטח חשמליים — טבע בייק × טימו פאן
@@ -176,7 +177,7 @@ export default function RentPage() {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-stone-500 mt-2">בהזמנה מזינים גובה לכל רוכב ומקבלים המלצה אוטומטית. לכל דגם יכול להיות טווח קצת אחר.</p>
+                <p className="text-xs text-stone-400 mt-2">בהזמנה מזינים גובה לכל רוכב ומקבלים המלצה אוטומטית. לכל דגם יכול להיות טווח קצת אחר.</p>
               </section>
 
               {/* fleet */}
@@ -217,8 +218,8 @@ export default function RentPage() {
                   <section className="space-y-4">
                     <h2 className="text-lg font-bold">1. מתי?</h2>
                     <div>
-                      <label className="block text-sm text-stone-400 mb-1.5">תאריך *</label>
-                      <input
+                      <label htmlFor="rent-date" className="block text-sm text-stone-400 mb-1.5">תאריך *</label>
+                      <input id="rent-date"
                         type="date"
                         min={todayIL()}
                         value={date}
@@ -227,13 +228,13 @@ export default function RentPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm text-stone-400 mb-1.5">משך *</label>
-                      <div className="grid grid-cols-3 gap-2">
+                      <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">משך *</p>
+                      <div role="group" aria-labelledby="grp-1" className="grid grid-cols-3 gap-2">
                         {SLOTS.map((s) => (
                           <Pill key={s.id} active={slot === s.id} onClick={() => { setSlot(s.id); setRiders((rs) => rs.map((r) => ({ ...r, bike_id: '' }))) }}>
                             <span className="block">{s.label}</span>
-                            <span className="block text-xs opacity-80" dir="ltr">{s.hours}</span>
-                            <span className="block text-xs opacity-80">{slotPrice(s.id)} ₪</span>
+                            <span className="block text-xs" dir="ltr">{s.hours}</span>
+                            <span className="block text-xs">{slotPrice(s.id)} ₪</span>
                           </Pill>
                         ))}
                       </div>
@@ -315,7 +316,7 @@ export default function RentPage() {
                           + הוספת רוכב
                         </button>
                       )}
-                      <p className="text-xs text-stone-500">כל רוכב בן {MIN_RIDER_AGE} לפחות. קסדה חובה.</p>
+                      <p className="text-xs text-stone-400">כל רוכב בן {MIN_RIDER_AGE} לפחות. קסדה חובה.</p>
                     </section>
                   )}
 
@@ -367,7 +368,18 @@ export default function RentPage() {
                         <span style={{ color: ACCENT }}>{total} ₪</span>
                       </div>
 
-                      {error && <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>}
+                      <PrivacyNotice
+                        purpose="להזמנה, להסכם ההשכרה, לזיהוי השוכר ולקשר איתכם"
+                        missing="להשכיר אופניים"
+                        payment="arbox"
+                        also={[
+                          'צילום תעודת הזהות משמש לזיהוי, נשמר בתיקייה סגורה ונמחק 90 יום אחרי מועד ההשכרה, אם ההשכרה כבר נסגרה. ההסכם והחתימה נשמרים גם אחר כך.',
+                        ]}
+                        className="text-stone-300"
+                        style={{ borderColor: '#57534e' }}
+                      />
+
+                      {error && <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>}
 
                       <button
                         onClick={submit}
@@ -377,7 +389,7 @@ export default function RentPage() {
                       >
                         {sending ? 'שולח…' : 'חתימה ושליחת הזמנה'}
                       </button>
-                      <p className="text-xs text-stone-500 text-center">
+                      <p className="text-xs text-stone-400 text-center">
                         {SLOT_BY_ID[slot].label} · {date}. ההזמנה מאושרת אחרי התשלום. עותק של ההסכם החתום יישלח למייל.
                       </p>
                     </section>
@@ -483,10 +495,11 @@ function ModelCard({ group }: { group: ModelGroup }) {
 }
 
 function Field({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
-      <input
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <input id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -511,6 +524,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className="py-2.5 px-2 rounded-lg border text-sm font-semibold transition"
       style={active ? { background: ACCENT, borderColor: ACCENT, color: '#0c0a09' } : { background: '#1c1917', borderColor: '#44403c', color: '#d6d3d1' }}

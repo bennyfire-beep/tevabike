@@ -14,6 +14,8 @@ import {
   COURSE_PAYMENT_LINK,
   COLLEGE_PHONE,
 } from "@/lib/instructors-course";
+import PrivacyNotice from '@/components/PrivacyNotice'
+import CancellationTerms from '@/components/CancellationTerms'
 
 const C = {
   brand: "#f0b90b",
@@ -477,6 +479,14 @@ export default function InstructorsCoursePage() {
         </div>
       </Section>
 
+      <section className="px-6 pb-10">
+        <CancellationTerms
+          kind="one-time" until="המפגש הראשון של הקורס"
+          className="max-w-2xl mx-auto rounded-xl p-5 border"
+          style={{ background: C.green, borderColor: C.greenMid, color: "#D8E2DC" }}
+        />
+      </section>
+
       {/* Closing CTA */}
       <section className="px-6 pb-10 text-center">
         <div className="max-w-2xl mx-auto space-y-3">
@@ -500,55 +510,67 @@ export default function InstructorsCoursePage() {
           <h2 className="text-2xl font-black">הרשמה לקורס</h2>
 
           <div className="grid grid-cols-2 gap-3">
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="שם פרטי *"
-              value={form.first_name}
-              onChange={(e) => set("first_name", e.target.value)}
-            />
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="שם משפחה *"
-              value={form.last_name}
-              onChange={(e) => set("last_name", e.target.value)}
-            />
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">שם פרטי *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                value={form.first_name}
+                onChange={(e) => set("first_name", e.target.value)}
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">שם משפחה *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                value={form.last_name}
+                onChange={(e) => set("last_name", e.target.value)}
+              />
+            </label>
           </div>
-          <input
-            className={input}
-            style={inputStyle}
-            placeholder="טלפון נייד *"
-            inputMode="tel"
-            value={form.phone}
-            onChange={(e) => set("phone", e.target.value)}
-          />
-          <input
-            className={input}
-            style={inputStyle}
-            placeholder="אימייל *"
-            inputMode="email"
-            value={form.email}
-            onChange={(e) => set("email", e.target.value)}
-          />
+          <label className="block">
+            <span className="block text-sm font-bold mb-1">טלפון נייד *</span>
+            <input
+              className={input}
+              style={inputStyle}
+              inputMode="tel"
+              value={form.phone}
+              onChange={(e) => set("phone", e.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="block text-sm font-bold mb-1">אימייל *</span>
+            <input
+              className={input}
+              style={inputStyle}
+              inputMode="email"
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+            />
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="גיל *"
-              inputMode="numeric"
-              value={form.age}
-              onChange={(e) => set("age", e.target.value.replace(/\D/g, "").slice(0, 2))}
-            />
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="מספר תעודת זהות *"
-              inputMode="numeric"
-              value={form.id_number}
-              onChange={(e) => set("id_number", e.target.value.replace(/\D/g, "").slice(0, 9))}
-            />
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">גיל *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                inputMode="numeric"
+                value={form.age}
+                onChange={(e) => set("age", e.target.value.replace(/\D/g, "").slice(0, 2))}
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">מספר תעודת זהות *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                inputMode="numeric"
+                value={form.id_number}
+                onChange={(e) => set("id_number", e.target.value.replace(/\D/g, "").slice(0, 9))}
+              />
+            </label>
           </div>
 
           <label className="flex items-start gap-2 cursor-pointer select-none">
@@ -564,6 +586,16 @@ export default function InstructorsCoursePage() {
           <p className="text-xs" style={{ color: "#7E948A" }}>
             לאחר שליחת הפרטים יופיע קישור לתשלום. {PAYMENT_REQUIRED_NOTE}
           </p>
+
+          <PrivacyNotice
+            purpose="להרשמה לקורס, לתשלום ולקשר איתכם"
+            missing="לרשום לקורס"
+            payment="arbox"
+            also={[
+              'מספר תעודת הזהות נשמר עם פרטי ההרשמה לקורס.',
+            ]}
+            style={{ color: '#D8E2DC', borderColor: '#3B5A47' }}
+          />
 
           <button
             onClick={submit}

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Sign-up for /open-session, filled by a parent. The API saves the
 // registration and returns an iCredit payment page for the price (final, VAT
@@ -123,7 +124,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
 
       <fieldset className="space-y-3">
         <legend className={h3}>בריאות ואוכל</legend>
-        <p className="text-sm">הפרטים נשמרים אצל הצוות בלבד.</p>
+        <p className="text-sm">אנחנו צריכים את הפרטים כדי לשמור על הבטיחות. מי רואה אותם כתוב בסוף הטופס.</p>
         <div>
           <p className={label} id="os-food">אלרגיות ורגישויות למזון (לארוחת ההמבורגרים) *</p>
           <div role="group" aria-labelledby="os-food" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -192,6 +193,13 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
           <span>{WHATSAPP_OPTIN_LABEL}</span>
         </label>
       </div>
+
+      <PrivacyNotice
+        purpose="להרשמה למפגש, לארוחה, לתשלום, לקשר איתכם ולבטיחות"
+        missing="לרשום למפגש"
+        health
+        payment="icredit"
+      />
 
       {error && <p role="alert" className="font-bold text-[#B42318]">{error}</p>}
 

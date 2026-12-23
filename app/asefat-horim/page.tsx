@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import { MEETING_DATE_LABEL, LOCATION, SESSIONS, SESSION_LABEL, MAX_ATTENDEES } from '@/lib/parent-meeting'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // הרשמה לאסיפת הורים — תאריך ומפגשים ב-lib/parent-meeting.ts
@@ -10,6 +11,8 @@ import { MEETING_DATE_LABEL, LOCATION, SESSIONS, SESSION_LABEL, MAX_ATTENDEES } 
 // ============================================================
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 
 export default function AsefatHorimPage() {
   const [form, setForm] = useState({ parent_name: '', phone: '', rider_name: '', session: '', notes: '' })
@@ -69,7 +72,7 @@ export default function AsefatHorimPage() {
           className="px-6 pt-10 pb-9"
           style={{ background: 'linear-gradient(160deg,#1B1220 0%, #241A28 55%, #2E1224 100%)' }}
         >
-          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
+          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK_TEXT }}>
             טבע בייק · {MEETING_DATE_LABEL}
           </p>
           <h1 className="text-3xl font-extrabold mb-3">אסיפת הורים 💜🚵‍♂️</h1>
@@ -100,7 +103,7 @@ export default function AsefatHorimPage() {
             {SESSIONS.map((s) => (
               <li key={s.value} className="flex items-center justify-between gap-2 bg-stone-900 rounded-lg px-4 py-3 text-sm">
                 <span className="font-semibold">{s.label}</span>
-                <span className="font-bold" dir="ltr" style={{ color: PINK }}>
+                <span className="font-bold" dir="ltr" style={{ color: PINK_TEXT }}>
                   {s.hours}
                 </span>
               </li>
@@ -117,7 +120,7 @@ export default function AsefatHorimPage() {
               <p className="text-stone-400 text-sm">
                 {MEETING_DATE_LABEL} · {LOCATION}
               </p>
-              <p className="text-lg font-bold" style={{ color: PINK }}>
+              <p className="text-lg font-bold" style={{ color: PINK_TEXT }}>
                 מחכים לכם! 🚵‍♀️✨
               </p>
             </section>
@@ -133,8 +136,8 @@ export default function AsefatHorimPage() {
               />
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">לאיזה מפגש תגיעו? *</label>
-                <div className="grid gap-2">
+                <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">לאיזה מפגש תגיעו? *</p>
+                <div role="group" aria-labelledby="grp-1" className="grid gap-2">
                   {SESSIONS.map((s) => (
                     <Pill key={s.value} active={form.session === s.value} onClick={() => set('session', s.value)}>
                       {s.label} · <span dir="ltr">{s.hours}</span>
@@ -144,8 +147,8 @@ export default function AsefatHorimPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">כמה תגיעו? *</label>
-                <div className="grid grid-cols-4 gap-2">
+                <p id="grp-2" className="block text-sm text-stone-400 mb-1.5">כמה תגיעו? *</p>
+                <div role="group" aria-labelledby="grp-2" className="grid grid-cols-4 gap-2">
                   {Array.from({ length: MAX_ATTENDEES }, (_, i) => i + 1).map((n) => (
                     <Pill key={n} active={attendees === n} onClick={() => setAttendees(n)}>
                       {n}
@@ -155,13 +158,13 @@ export default function AsefatHorimPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">שאלה או נושא שתרצו שנעלה באסיפה (לא חובה)</label>
-                <textarea
+                <label htmlFor="notes" className="block text-sm text-stone-400 mb-1.5">שאלה או נושא שתרצו שנעלה באסיפה (לא חובה)</label>
+                <textarea id="notes"
                   value={form.notes}
                   onChange={(e) => set('notes', e.target.value)}
                   maxLength={500}
                   rows={3}
-                  className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+                  className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:outline-none focus:border-[#D4288A]"
                 />
               </div>
 
@@ -176,8 +179,15 @@ export default function AsefatHorimPage() {
                 <span>{WHATSAPP_OPTIN_LABEL}</span>
               </label>
 
+              <PrivacyNotice
+                purpose="להרשמה לאסיפה ולקשר איתכם"
+                missing="לרשום אתכם"
+                className="text-stone-300"
+                style={{ borderColor: '#57534e' }}
+              />
+
               {error && (
-                <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
+                <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
               )}
 
               <button
@@ -191,7 +201,7 @@ export default function AsefatHorimPage() {
             </section>
           )}
 
-          <p className="text-center text-sm text-stone-500 pt-2">מחכים לכם! 🚵‍♀️✨</p>
+          <p className="text-center text-sm text-stone-400 pt-2">מחכים לכם! 🚵‍♀️✨</p>
         </main>
       </div>
     </div>
@@ -209,16 +219,17 @@ function Field({
   onChange: (v: string) => void
   type?: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
-      <input
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <input id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={type === 'tel' ? 20 : 80}
         dir={type === 'tel' ? 'ltr' : undefined}
-        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:outline-none focus:border-[#D4288A]"
       />
     </div>
   )
@@ -228,6 +239,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className="py-3 px-2 rounded-lg border text-sm font-semibold transition"
       style={

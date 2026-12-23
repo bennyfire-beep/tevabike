@@ -4,6 +4,9 @@
 import { useEffect, useState } from "react";
 import { WHATSAPP_OPTIN_LABEL } from "@/lib/whatsapp-optin";
 import { CLUB_GROUPS } from "@/lib/workshop-payment";
+import PrivacyNotice from '@/components/PrivacyNotice'
+import CancellationTerms from '@/components/CancellationTerms'
+import { WORKSHOP_EXTRA } from '@/lib/cancellation'
 
 const OUTSIDE = "outside";
 
@@ -17,6 +20,7 @@ const WAZE_URL = "https://waze.com/ul/hsvc4fmbtz";
 const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${PLACE} משגב`)}`;
 
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   brand: "#D4288A",
   brandHover: "#B51E77",
   dark: "#0C1814",
@@ -148,8 +152,8 @@ export default function WorkshopAirbagPage() {
           >
             לתשלום מאובטח — {PRICE} ₪
           </a>
-          <p className="text-xs" style={{ color: "#7E948A" }}>
-            ביטול עד 14 יום לפני הסשן — החזר של 50% · פחות מ־3 ימים לפני — ללא החזר
+          <p className="text-xs" style={{ color: "#9FB3A8" }}>
+            תנאי הביטול נמצאים במייל האישור. לביטול: <a href="/cancel" className="underline">טופס ביטול עסקה</a>
           </p>
           </>
           )}
@@ -175,21 +179,21 @@ export default function WorkshopAirbagPage() {
             className="w-full rounded-2xl border shadow-lg"
             style={{ borderColor: `${C.brand}55` }}
           />
-          <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
+          <p className="font-bold tracking-widest text-sm" style={{ color: C.brandText }}>
             טבע בייק · סשן AIR BAG · שישי 13.11 · מגיל 11
           </p>
           <h1 className="text-4xl sm:text-5xl font-black leading-tight">
             לשלוט באוויר.
             <br />
-            <span style={{ color: C.brand }}>לא לפחד ממנו.</span>
+            <span style={{ color: C.brandText }}>לא לפחד ממנו.</span>
           </h1>
           <p className="text-lg leading-relaxed" style={{ color: "#D8E2DC" }}>
             ארבע שעות של קפיצות חופשיות על שתי כריות אוויר — לצבור עוד ועוד
             זמן אוויר, לנסות, ליפול רך ולחזור לרמפה.
           </p>
           <p className="leading-relaxed" style={{ color: "#D8E2DC" }}>
-            <b style={{ color: C.brand }}>שתי כריות אוויר</b> — ארבג קטנה וארבג
-            גדולה. <b style={{ color: C.brand }}>מגיל 11 ומעלה, פתוח לכל הרוכבים —
+            <b style={{ color: C.brandText }}>שתי כריות אוויר</b> — ארבג קטנה וארבג
+            גדולה. <b style={{ color: C.brandText }}>מגיל 11 ומעלה, פתוח לכל הרוכבים —
             גם מחוץ לטבע בייק.</b> מדריך נמצא בשטח לאורך כל הסשן לשמירה על
             הסדר והבטיחות — זהו סשן קפיצה חופשי, ללא הדרכה.
           </p>
@@ -212,7 +216,7 @@ export default function WorkshopAirbagPage() {
               className="rounded-xl p-4 border"
               style={{ background: C.green, borderColor: C.greenMid }}
             >
-              <div className="font-bold mb-1" style={{ color: C.brand }}>{k}</div>
+              <div className="font-bold mb-1" style={{ color: C.brandText }}>{k}</div>
               <div style={{ color: "#D8E2DC" }}>{v}</div>
             </div>
           ))}
@@ -228,7 +232,7 @@ export default function WorkshopAirbagPage() {
           <h2 className="font-bold text-lg mb-3">📍 איך מגיעים</h2>
           <p className="text-sm leading-relaxed mb-4" style={{ color: "#D8E2DC" }}>
             הסשן מתקיים ב<b style={{ color: C.offWhite }}>אתגר, משגב</b>.
-            לוחצים על כפתור ה־Waze למטה (או מחפשים בוויז <b style={{ color: C.brand }}>&quot;אתגר&quot;</b>) ונוסעים
+            לוחצים על כפתור ה־Waze למטה (או מחפשים בוויז <b style={{ color: C.brandText }}>&quot;אתגר&quot;</b>) ונוסעים
             עד המקום — כריות האוויר מחכות שם. מומלץ להגיע כמה דקות לפני 9:00
             כדי להתארגן ולהתמגן.
           </p>
@@ -263,9 +267,9 @@ export default function WorkshopAirbagPage() {
         >
           <h2 className="font-bold text-lg mb-3">הלו״ז</h2>
           <ul className="space-y-2 text-sm" style={{ color: "#D8E2DC" }}>
-            <li><b style={{ color: C.brand }}>9:00</b> — התכנסות וכללי בטיחות בשטח</li>
-            <li><b style={{ color: C.brand }}>9:15</b> — קפיצה חופשית על הארבג הקטנה והגדולה</li>
-            <li><b style={{ color: C.brand }}>13:00</b> — סיום</li>
+            <li><b style={{ color: C.brandText }}>9:00</b> — התכנסות וכללי בטיחות בשטח</li>
+            <li><b style={{ color: C.brandText }}>9:15</b> — קפיצה חופשית על הארבג הקטנה והגדולה</li>
+            <li><b style={{ color: C.brandText }}>13:00</b> — סיום</li>
           </ul>
         </div>
       </section>
@@ -309,65 +313,78 @@ export default function WorkshopAirbagPage() {
                   }
                 >
                   <div className="text-lg">{d.label}</div>
-                  <div className="text-xs opacity-80">{d.sub}</div>
+                  <div className="text-xs">{d.sub}</div>
                 </button>
               );
             })}
           </div>
 
-          <input
-            className={input}
-            style={inputStyle}
-            placeholder="שם הרוכב/ת *"
-            value={form.full_name}
-            onChange={(e) => set("full_name", e.target.value)}
-          />
+          <label className="block">
+            <span className="block text-sm font-bold mb-1">שם הרוכב/ת *</span>
+            <input
+              className={input}
+              style={inputStyle}
+              value={form.full_name}
+              onChange={(e) => set("full_name", e.target.value)}
+            />
+          </label>
           <div className="grid grid-cols-2 gap-3">
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="טלפון *"
-              inputMode="tel"
-              value={form.phone}
-              onChange={(e) => set("phone", e.target.value)}
-            />
-            <input
-              className={input}
-              style={inputStyle}
-              placeholder="גיל * (מגיל 11)"
-              inputMode="numeric"
-              value={form.age}
-              onChange={(e) => set("age", e.target.value)}
-            />
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">טלפון *</span>
+              <input
+                className={input}
+                style={inputStyle}
+                inputMode="tel"
+                value={form.phone}
+                onChange={(e) => set("phone", e.target.value)}
+              />
+            </label>
+            <label className="block">
+              <span className="block text-sm font-bold mb-1">גיל * (מגיל 11)</span>
+              <input
+                className={input}
+                style={inputStyle}
+                inputMode="numeric"
+                value={form.age}
+                onChange={(e) => set("age", e.target.value)}
+              />
+            </label>
           </div>
-          <input
-            className={input}
-            style={inputStyle}
-            placeholder="אימייל *"
-            inputMode="email"
-            value={form.email}
-            onChange={(e) => set("email", e.target.value)}
-          />
+          <label className="block">
+            <span className="block text-sm font-bold mb-1">אימייל *</span>
+            <input
+              className={input}
+              style={inputStyle}
+              inputMode="email"
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+            />
+          </label>
+          <label className="block">
+          <span className="block text-sm font-bold mb-1">קבוצה *</span>
           <select
             className={input}
             style={inputStyle}
             value={form.club_group}
             onChange={(e) => set("club_group", e.target.value)}
           >
-            <option value="" disabled>קבוצה *</option>
+            <option value="" disabled>בחרו קבוצה</option>
             {CLUB_GROUPS.map((g) => (
               <option key={g} value={g}>רוכב/ת טבע בייק — {g}</option>
             ))}
             <option value={OUTSIDE}>לא רוכב/ת בטבע בייק</option>
           </select>
-          <textarea
-            className={input}
-            style={inputStyle}
-            placeholder="הערות (לא חובה)"
-            rows={2}
-            value={form.notes}
-            onChange={(e) => set("notes", e.target.value)}
-          />
+          </label>
+          <label className="block">
+            <span className="block text-sm font-bold mb-1">הערות (לא חובה)</span>
+            <textarea
+              className={input}
+              style={inputStyle}
+              rows={2}
+              value={form.notes}
+              onChange={(e) => set("notes", e.target.value)}
+            />
+          </label>
 
           {/* תנאי השתתפות ואחריות */}
           <div
@@ -380,10 +397,7 @@ export default function WorkshopAirbagPage() {
             {WAIVER.map((line) => (
               <p key={line} className="mb-1">{line}</p>
             ))}
-            <p className="mt-2" style={{ color: "#7E948A" }}>
-              תנאי ביטול: ביטול עד 14 יום לפני הסשן — החזר של 50%. פחות מ־3 ימים
-              לפני הסשן — ללא החזר.
-            </p>
+            <CancellationTerms kind="one-time" until="הסשן" extra={WORKSHOP_EXTRA} className="mt-4" />
             <label className="flex items-start gap-2 mt-3 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -406,6 +420,13 @@ export default function WorkshopAirbagPage() {
             />
             <span style={{ color: "#D8E2DC" }}>{WHATSAPP_OPTIN_LABEL}</span>
           </label>
+
+          <PrivacyNotice
+            purpose="להרשמה לסשן, לקשר איתכם ולבטיחות"
+            missing="לרשום לסשן"
+            payment="arbox"
+            style={{ color: '#D8E2DC', borderColor: '#3B5A47' }}
+          />
 
           <button
             onClick={submit}

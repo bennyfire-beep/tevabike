@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // /interval/join — public, no login. A rider fills their name, grants push
 // permission (so a locked phone still buzzes at every work/rest change),
@@ -131,7 +132,7 @@ export default function IntervalJoinPage() {
   const label: React.CSSProperties = { display: 'block', fontSize: 14, fontWeight: 700, color: DARK, marginBottom: 6 }
 
   return (
-    <div dir="rtl" style={{ minHeight: '100vh', background: BG, fontFamily: 'Heebo, Arial, sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 16px' }}>
+    <main dir="rtl" style={{ minHeight: '100vh', background: BG, fontFamily: 'Heebo, Arial, sans-serif', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 16px' }}>
       <img src="/logo.png" alt="טבע בייק" style={{ height: 56, borderRadius: 8, marginBottom: 18 }} />
 
       <div style={{ width: '100%', maxWidth: 420, background: '#fff', borderRadius: 18, boxShadow: '0 8px 30px rgba(0,0,0,0.08)', padding: '28px 24px' }}>
@@ -152,7 +153,7 @@ export default function IntervalJoinPage() {
                 <input id="iv-last" value={lastName} onChange={e => setLastName(e.target.value)} required autoComplete="family-name" style={field} />
               </div>
               <div style={{ marginBottom: 20 }}>
-                <label style={label} htmlFor="iv-phone">טלפון <span style={{ color: '#9a9a9a', fontWeight: 500 }}>(לא חובה)</span></label>
+                <label style={label} htmlFor="iv-phone">טלפון <span style={{ color: '#5f5f5f', fontWeight: 500 }}>(לא חובה)</span></label>
                 <input id="iv-phone" type="tel" dir="ltr" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" style={{ ...field, textAlign: 'right' }} />
               </div>
 
@@ -161,7 +162,7 @@ export default function IntervalJoinPage() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                   <div>
                     <div style={{ fontWeight: 800, fontSize: 14.5, color: DARK }}>🔔 התראות פוש</div>
-                    <div style={{ fontSize: 12.5, color: '#777', marginTop: 2 }}>
+                    <div style={{ fontSize: 12.5, color: '#5f5f5f', marginTop: 2 }}>
                       {notifStatus === 'granted' && 'הופעלו — תקבלו אות בכל שלב באימון'}
                       {notifStatus === 'default' && 'חובה כדי לקבל אות כשהמסך נעול'}
                       {notifStatus === 'denied' && 'נחסמו בדפדפן — אפשר להפעיל מהגדרות האתר'}
@@ -187,6 +188,13 @@ export default function IntervalJoinPage() {
               {submitError && (
                 <p role="alert" style={{ margin: '0 0 14px', color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 12px', fontSize: 14, fontWeight: 600 }}>{submitError}</p>
               )}
+
+              <PrivacyNotice
+                purpose="כדי לדעת מי מחובר לטיימר ולשלוח אליו התראות באימון"
+                missing="לצרף אתכם"
+                required="שם פרטי ושם משפחה נחוצים לנו"
+                style={{ marginBottom: 16, borderColor: '#e4ddd0' }}
+              />
 
               <button
                 type="submit"
@@ -238,6 +246,6 @@ export default function IntervalJoinPage() {
           </>
         )}
       </div>
-    </div>
+    </main>
   )
 }

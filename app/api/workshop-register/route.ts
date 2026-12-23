@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
+import { WORKSHOP_EXTRA, cancellationHtml } from '@/lib/cancellation'
 import { CLUB_GROUPS, FREE_STATUS } from '@/lib/workshop-payment'
 
 export const dynamic = 'force-dynamic'
@@ -72,9 +73,7 @@ function confirmationHtml(name: string, dateLabel: string, free: boolean) {
       לתשלום מאובטח 💳
     </a>`}
 
-    <p style="font-size:12px;color:#7E948A;line-height:1.7">
-      תנאי ביטול: ביטול עד 14 יום לפני הסשן — החזר של 50%. פחות מ־3 ימים לפני הסשן — ללא החזר.
-    </p>
+    ${free ? '' : `<div style="font-size:13px;color:#C4D1C6;line-height:1.7"><p style="margin:0 0 8px"><b>תנאי ביטול</b></p>${cancellationHtml('one-time', 'הסשן', WORKSHOP_EXTRA)}</div>`}
 
     <p style="font-size:16px;color:#F5F2EE;margin-top:24px">
       נתראה בסשן!<br/>

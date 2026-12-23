@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // Volunteer parent sign-up for /open-session: name and phone (child's name and
 // how they can help are optional). No payment. Saved by /api/open-session/volunteer.
@@ -74,6 +75,11 @@ export default function VolunteerForm() {
         <label htmlFor="vol-website">Website</label>
         <input id="vol-website" tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => set('website', e.target.value)} />
       </div>
+      <PrivacyNotice
+        purpose="ליצירת קשר עם הורים מתנדבים"
+        missing="לחזור אליכם"
+      />
+
       {error && <p role="alert" className="font-bold text-[#B42318]">{error}</p>}
       <button type="submit" disabled={sending}
         className="w-full rounded-2xl py-3.5 text-lg font-black text-[var(--dark)] bg-white border-2 border-[var(--dark)] hover:bg-[var(--off-white)] disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]">

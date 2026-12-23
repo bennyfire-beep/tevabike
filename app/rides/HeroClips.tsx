@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DESKTOP_QUERY, clipEnd, type HeroClip } from '@/lib/hero-clips'
 
 // Plays the admin-managed hero clips (site_hero_clips) back to back, muted,
@@ -20,6 +20,20 @@ import { DESKTOP_QUERY, clipEnd, type HeroClip } from '@/lib/hero-clips'
 export default function HeroClips({ clips }: { clips: HeroClip[] }) {
   const aRef = useRef<HTMLVideoElement>(null)
   const bRef = useRef<HTMLVideoElement>(null)
+  // The stop button: `paused` draws it, the ref is what the video events read.
+  const [paused, setPaused] = useState(false)
+  const pausedRef = useRef(false)
+  const resumeRef = useRef<() => void>(() => {})
+
+  function toggle() {
+    const next = !pausedRef.current
+    pausedRef.current = next
+    setPaused(next)
+    if (next) {
+      aRef.current?.pause()
+      bRef.current?.pause()
+    } else resumeRef.current()
+  }
 
   useEffect(() => {
     const a = aRef.current
@@ -35,6 +49,7 @@ export default function HeroClips({ clips }: { clips: HeroClip[] }) {
     }
 
     const play = (el: HTMLVideoElement) => {
+      if (pausedRef.current) return
       el.muted = true
       el.play().catch(() => {
         // autoplay blocked (e.g. low-power mode) — the header background stays up
@@ -99,6 +114,7 @@ export default function HeroClips({ clips }: { clips: HeroClip[] }) {
     if (clips.length > 1) load(1, 1)
     show(0)
     play(a)
+    resumeRef.current = () => play(els[front])
 
     return () => {
       els.forEach((el) => {
@@ -123,9 +139,18 @@ export default function HeroClips({ clips }: { clips: HeroClip[] }) {
   )
 
   return (
-    <div aria-hidden="true" className="absolute inset-0 motion-reduce:hidden">
-      {video(aRef)}
-      {video(bRef)}
-    </div>
+    <>
+      <div aria-hidden="true" className="absolute inset-0 motion-reduce:hidden">
+        {video(aRef)}
+        {video(bRef)}
+      </div>
+      <button
+        type="button"
+        onClick={toggle}
+        className="absolute top-4 left-4 z-10 min-h-11 rounded-lg border border-white/60 bg-black/80 px-3.5 text-sm font-bold text-white motion-reduce:hidden"
+      >
+        <span aria-hidden="true">{paused ? '▶' : '⏸'}</span> {paused ? 'הפעלת הסרטון' : 'עצירת הסרטון'}
+      </button>
+    </>
   )
 }

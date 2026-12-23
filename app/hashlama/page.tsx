@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // הרשמה לאימון השלמה — יום שלישי 22.9, רקפת
@@ -9,6 +10,8 @@ import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 // ============================================================
 
 const PINK = '#D4288A'
+// Pink text on the dark background: PINK itself is under 4.5:1 there.
+const PINK_TEXT = '#F06BB5'
 
 // אותם חמשת הסניפים/שלוחות כמו בשאר האתר (app/register/page.tsx, groups.branch ב-DB) —
 // לא רשימה מקוצרת משלנו.
@@ -93,7 +96,7 @@ export default function HashlamaPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
+    <main dir="rtl" className="min-h-screen bg-stone-950 text-stone-100">
       <div className="max-w-lg mx-auto">
         {/* poster */}
         <img src="/hashlama-poster.jpg" alt="אימון השלמה מרוכז — טבע בייק" className="w-full h-auto block" />
@@ -103,7 +106,7 @@ export default function HashlamaPage() {
           className="px-6 pt-8 pb-9"
           style={{ background: 'linear-gradient(160deg,#1B1220 0%, #241A28 55%, #2E1224 100%)' }}
         >
-          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK }}>
+          <p className="text-xs font-bold tracking-[.14em] mb-2" style={{ color: PINK_TEXT }}>
             לכל רוכבי טבע בייק — כל הסניפים מוזמנים
           </p>
           <h1 className="text-3xl font-extrabold mb-3">הרשמה לאימון השלמה</h1>
@@ -119,7 +122,7 @@ export default function HashlamaPage() {
         </header>
 
         {/* card */}
-        <main className="px-5 py-7 space-y-6">
+        <div className="px-5 py-7 space-y-6">
           {count !== null && (
             <p className="text-sm font-semibold text-stone-400">{count} נרשמו עד כה</p>
           )}
@@ -127,7 +130,7 @@ export default function HashlamaPage() {
           {/* דגש: הגעה ופיזור עצמאיים */}
           <div
             className="rounded-xl p-4 text-center font-bold text-[15px]"
-            style={{ background: `${PINK}22`, color: PINK, border: `1px solid ${PINK}55` }}
+            style={{ background: `${PINK}22`, color: PINK_TEXT, border: `1px solid ${PINK}55` }}
           >
             🚗 שימו לב: ההגעה והפיזור באחריות עצמאית — אין הסעה מאורגנת ליום זה.
           </div>
@@ -140,6 +143,14 @@ export default function HashlamaPage() {
             <li>🛡️ ציוד מגן חובה: קסדה, כפפות ומגיני ברכיים.</li>
             <li>🚲 יש להגיע עם אופניים תקינים ומוכנים לרכיבה.</li>
           </ul>
+
+          <section aria-label="ביטול הגעה" className="bg-stone-900 rounded-xl p-4 text-sm text-stone-300 leading-relaxed">
+            <h2 className="text-base font-bold text-stone-100 mb-1">ביטול הגעה</h2>
+            <p>
+              האימון ללא עלות, ולכן אין דמי ביטול. לא מגיעים בסוף? עדכנו אותנו בטלפון{' '}
+              <a href="tel:0525708084" className="underline font-bold">052-5708084</a>.
+            </p>
+          </section>
 
           {/* form / confirm */}
           {done ? (
@@ -157,8 +168,8 @@ export default function HashlamaPage() {
               <Field label="טלפון *" type="tel" value={form.phone} onChange={(v) => set('phone', v)} />
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">סניפים ושלוחות *</label>
-                <div className="grid grid-cols-2 gap-2">
+                <p id="grp-1" className="block text-sm text-stone-400 mb-1.5">סניפים ושלוחות *</p>
+                <div role="group" aria-labelledby="grp-1" className="grid grid-cols-2 gap-2">
                   {BRANCHES.map((b) => (
                     <Pill key={b.value} active={form.branch === b.value} onClick={() => set('branch', b.value)}>
                       {b.label}
@@ -168,8 +179,8 @@ export default function HashlamaPage() {
               </div>
 
               <div>
-                <label className="block text-sm text-stone-400 mb-1.5">קבוצה *</label>
-                <div className="grid grid-cols-3 gap-2">
+                <p id="grp-2" className="block text-sm text-stone-400 mb-1.5">קבוצה *</p>
+                <div role="group" aria-labelledby="grp-2" className="grid grid-cols-3 gap-2">
                   {GROUPS.map((g) => (
                     <Pill key={g.value} active={form.group_type === g.value} onClick={() => set('group_type', g.value)}>
                       {g.label}
@@ -203,8 +214,15 @@ export default function HashlamaPage() {
                 <span>{WHATSAPP_OPTIN_LABEL}</span>
               </label>
 
+              <PrivacyNotice
+                purpose="להרשמה לאימון, לקשר איתכם ולבטיחות"
+                missing="לרשום לאימון"
+                className="text-stone-300"
+                style={{ borderColor: '#57534e' }}
+              />
+
               {error && (
-                <div className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
+                <div role="alert" className="bg-red-950 border border-red-800 text-red-200 rounded-lg p-3 text-sm">{error}</div>
               )}
 
               <button
@@ -218,12 +236,12 @@ export default function HashlamaPage() {
             </section>
           )}
 
-          <p className="text-center text-sm text-stone-500 pt-2">
+          <p className="text-center text-sm text-stone-400 pt-2">
             שאלות? אני כאן לכל שאלה — מחכים לכם ליום רכיבה ארוך, כיפי ומקצועי! 🌲🚵‍♂️💜
           </p>
-        </main>
+        </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -238,16 +256,17 @@ function Field({
   onChange: (v: string) => void
   type?: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm text-stone-400 mb-1.5">{label}</label>
-      <input
+      <label htmlFor={id} className="block text-sm text-stone-400 mb-1.5">{label}</label>
+      <input id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={40}
         dir={type === 'tel' ? 'ltr' : undefined}
-        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4288A]"
+        className="w-full bg-stone-900 border border-stone-700 rounded-lg px-3 py-3 text-stone-100 placeholder-stone-400 focus:outline-none focus:border-[#D4288A]"
       />
     </div>
   )
@@ -257,6 +276,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className="py-3 px-2 rounded-lg border text-sm font-semibold transition"
       style={

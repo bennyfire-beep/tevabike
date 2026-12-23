@@ -3,8 +3,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import TshirtSection from "./TshirtSection";
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   brand: "#D4288A",
   brandHover: "#B51E77",
   dark: "#0C1814",
@@ -259,13 +261,13 @@ export default function ShopPage() {
             alt="טבע בייק"
             style={{ height: 48, margin: "0 auto", display: "block" }}
           />
-          <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
+          <p className="font-bold tracking-widest text-sm" style={{ color: C.brandText }}>
             טבע בייק · חנות
           </p>
           <h1 className="text-4xl sm:text-5xl font-black leading-tight">
             הציוד שאנחנו אוהבים.
             <br />
-            <span style={{ color: C.brand }}>המחירים שאתם תאהבו.</span>
+            <span style={{ color: C.brandText }}>המחירים שאתם תאהבו.</span>
           </h1>
           <p className="text-lg leading-relaxed" style={{ color: "#D8E2DC" }}>
             בחרנו עבורכם את הפריטים שאנחנו בעצמנו רוכבים איתם — איכותיים, שימושיים ובמחירים משתלמים.
@@ -286,6 +288,7 @@ export default function ShopPage() {
             <button
               key={value}
               onClick={() => setTab(value)}
+              aria-pressed={tab === value}
               className="rounded-xl px-6 py-2.5 font-black text-sm transition"
               style={
                 tab === value
@@ -340,10 +343,10 @@ export default function ShopPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={currentImage} alt={`${p.name} ${p.variantImages ? currentVariant : ""}`.trim()} className="w-full h-full object-contain" />
                 </div>
-                <p className="text-xs font-bold tracking-widest mb-1" style={{ color: C.brand }}>
+                <p className="text-xs font-bold tracking-widest mb-1" style={{ color: C.brandText }}>
                   {p.brand}
                 </p>
-                <h3 className="text-lg font-black mb-1">{p.name}</h3>
+                <h2 className="text-lg font-black mb-1">{p.name}</h2>
                 <p className="text-xs mb-4 leading-relaxed flex-1" style={{ color: "#9FB3A8" }}>
                   {p.spec}
                 </p>
@@ -356,7 +359,7 @@ export default function ShopPage() {
                   )}
                 </div>
                 {discountPct > 0 && (
-                  <p className="text-xs font-bold mb-1" style={{ color: C.brand }}>
+                  <p className="text-xs font-bold mb-1" style={{ color: C.brandText }}>
                     {discountPct}% הנחה למזמינים באתר
                   </p>
                 )}
@@ -435,7 +438,7 @@ export default function ShopPage() {
           </p>
           <p>
             רוצים לבטל הזמנה?{" "}
-            <a href="/shop/cancel" className="underline font-bold" style={{ color: C.brand }}>
+            <a href="/shop/cancel" className="underline font-bold" style={{ color: C.brandText }}>
               מילוי טופס ביטול
             </a>
           </p>
@@ -449,6 +452,9 @@ export default function ShopPage() {
           onClick={() => setPanelOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="פרטי הזמנה"
             className="w-full max-w-md rounded-2xl p-6 space-y-4 border"
             style={{ background: C.green, borderColor: `${C.brand}55` }}
             onClick={(e) => e.stopPropagation()}
@@ -463,7 +469,7 @@ export default function ShopPage() {
                   סה״כ לתשלום: <b style={{ color: C.offWhite }}>{total} ₪</b>
                   <br />
                   <span style={{ color: "#9FB3A8", fontSize: 13 }}>
-                    אם לא הועברת אוטומטית, <a href={payLink} style={{ color: C.brand }}>לחץ כאן לתשלום</a>.
+                    אם לא הועברת אוטומטית, <a href={payLink} style={{ color: C.brandText }}>לחץ כאן לתשלום</a>.
                   </span>
                 </p>
               </div>
@@ -471,7 +477,7 @@ export default function ShopPage() {
               <>
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-black">פרטי הזמנה</h2>
-                  <button onClick={() => setPanelOpen(false)} className="text-xl opacity-70">✕</button>
+                  <button onClick={() => setPanelOpen(false)} aria-label="סגירה" className="text-xl opacity-70">✕</button>
                 </div>
 
                 <div
@@ -502,30 +508,36 @@ export default function ShopPage() {
                   )}
                 </div>
 
-                <input
-                  className={input}
-                  style={inputStyle}
-                  placeholder="שם מלא *"
-                  value={form.customer_name}
-                  onChange={(e) => set("customer_name", e.target.value)}
-                />
-                <input
-                  className={input}
-                  style={inputStyle}
-                  placeholder="טלפון *"
-                  inputMode="tel"
-                  value={form.customer_phone}
-                  onChange={(e) => set("customer_phone", e.target.value)}
-                />
-                <input
-                  className={input}
-                  style={inputStyle}
-                  placeholder="אימייל * (לאישור ההזמנה)"
-                  type="email"
-                  required
-                  value={form.customer_email}
-                  onChange={(e) => set("customer_email", e.target.value)}
-                />
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">שם מלא *</span>
+                  <input
+                    className={input}
+                    style={inputStyle}
+                    value={form.customer_name}
+                    onChange={(e) => set("customer_name", e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">טלפון *</span>
+                  <input
+                    className={input}
+                    style={inputStyle}
+                    inputMode="tel"
+                    value={form.customer_phone}
+                    onChange={(e) => set("customer_phone", e.target.value)}
+                  />
+                </label>
+                <label className="block">
+                  <span className="block text-sm font-bold mb-1">אימייל * (לאישור ההזמנה)</span>
+                  <input
+                    className={input}
+                    style={inputStyle}
+                    type="email"
+                    required
+                    value={form.customer_email}
+                    onChange={(e) => set("customer_email", e.target.value)}
+                  />
+                </label>
                 <label className="flex items-start gap-2 text-sm cursor-pointer" style={{ color: "#D8E2DC" }}>
                   <input
                     type="checkbox"
@@ -537,20 +549,24 @@ export default function ShopPage() {
                 </label>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <input
-                    className={input}
-                    style={inputStyle}
-                    placeholder="עיר *"
-                    value={form.delivery_city}
-                    onChange={(e) => set("delivery_city", e.target.value)}
-                  />
-                  <input
-                    className={input}
-                    style={inputStyle}
-                    placeholder="כתובת (רחוב ומספר) *"
-                    value={form.delivery_street}
-                    onChange={(e) => set("delivery_street", e.target.value)}
-                  />
+                  <label className="block">
+                    <span className="block text-sm font-bold mb-1">עיר *</span>
+                    <input
+                      className={input}
+                      style={inputStyle}
+                      value={form.delivery_city}
+                      onChange={(e) => set("delivery_city", e.target.value)}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block text-sm font-bold mb-1">כתובת (רחוב ומספר) *</span>
+                    <input
+                      className={input}
+                      style={inputStyle}
+                      value={form.delivery_street}
+                      onChange={(e) => set("delivery_street", e.target.value)}
+                    />
+                  </label>
                 </div>
 
                 <p className="text-xs leading-relaxed" style={{ color: "#7E948A" }}>
@@ -572,7 +588,7 @@ export default function ShopPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="underline"
-                      style={{ color: C.brand }}
+                      style={{ color: C.brandText }}
                       onClick={(e) => e.stopPropagation()}
                     >
                       תקנון האתר
@@ -586,6 +602,16 @@ export default function ShopPage() {
                     ונסדר את זה ידנית.
                   </p>
                 )}
+
+                <PrivacyNotice
+                  purpose="להזמנה, למשלוח ולקשר איתכם"
+                  missing="לשלוח את ההזמנה"
+                  payment="arbox"
+                  also={[
+                    'פאן רייד, שמספקת את המוצרים, מקבלת שם, טלפון וכתובת כדי לשלוח את ההזמנה.',
+                  ]}
+                  style={{ color: '#D8E2DC', borderColor: '#3B5A47' }}
+                />
 
                 <button
                   onClick={submit}

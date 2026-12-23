@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   brand: "#D4288A",
   dark: "#0C1814",
   green: "#152A1E",
@@ -38,7 +39,7 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
         מתבצעות בתיאום מראש מול מחסני הספק בלבד, בטלפון 0509446696, בשעות הפעילות:
         א&apos;–ה&apos; 08:00–16:00 (בימי שישי ושבת אין מענה). ביטול שלא עקב פגם עשוי לחייב
         דמי ביטול בשיעור של עד 5% ממחיר המוצר או 100 ₪, לפי הנמוך. למילוי טופס בקשת ביטול —{" "}
-        <a href="/shop/cancel" className="underline font-bold" style={{ color: C.brand }}>
+        <a href="/shop/cancel" className="underline font-bold" style={{ color: C.brandText }}>
           לחצו כאן
         </a>
         .
@@ -59,7 +60,7 @@ export default function ShopTermsPage() {
   return (
     <main dir="rtl" className="min-h-screen" style={{ background: C.dark, color: C.offWhite }}>
       <div className="max-w-2xl mx-auto px-6 py-16">
-        <a href="/shop" className="text-sm font-bold" style={{ color: C.brand }}>
+        <a href="/shop" className="text-sm font-bold" style={{ color: C.brandText }}>
           ← חזרה לחנות
         </a>
         <h1 className="text-3xl font-black mt-4 mb-8">תקנון רכישה — חנות טבע בייק</h1>
@@ -70,7 +71,7 @@ export default function ShopTermsPage() {
               className="rounded-xl p-5 border"
               style={{ background: C.green, borderColor: C.greenMid }}
             >
-              <h2 className="text-lg font-black mb-2" style={{ color: C.brand }}>
+              <h2 className="text-lg font-black mb-2" style={{ color: C.brandText }}>
                 {s.title}
               </h2>
               <p className="text-sm leading-relaxed" style={{ color: "#D8E2DC" }}>

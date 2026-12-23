@@ -286,12 +286,9 @@ export default function SchoolsPage() {
           </h2>
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {DETAILS.map(d => (
-              <div key={d.label} className="flex gap-4 rounded-2xl bg-white p-5" style={{ border: `1px solid ${C.line}` }}>
-                <span aria-hidden="true" className="text-3xl">{d.icon}</span>
-                <div>
-                  <dt className="mb-1 text-sm font-bold" style={{ color: C.purple }}>{d.label}</dt>
+              <div key={d.label} className="relative rounded-2xl bg-white p-5 pr-[4.25rem]" style={{ border: `1px solid ${C.line}` }}>
+                  <dt className="mb-1 text-sm font-bold" style={{ color: C.purple }}><span aria-hidden="true" className="absolute right-5 top-5 text-3xl font-normal">{d.icon}</span>{d.label}</dt>
                   <dd className="text-base font-semibold leading-relaxed" style={{ color: C.ink }}>{d.value}</dd>
-                </div>
               </div>
             ))}
           </dl>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
+import { CAMP_MISGAV_EXTRA, cancellationHtml } from '@/lib/cancellation'
 import {
   MISGAV_DAYS, MISGAV_PAY_LINKS, MISGAV_MIN_PER_DAY, MISGAV_RAIN_NOTE, misgavDayPrice,
   isMisgavDay, misgavDayLabel,
@@ -195,7 +196,7 @@ export async function POST(req: NextRequest) {
         </ul>
 
         <h3 style="margin:20px 0 8px">מדיניות ביטול</h3>
-        <p style="margin:0;line-height:1.8">ניתן לבטל עד 3 ימים לפני יום הפעילות.</p>
+        <div style="line-height:1.8">${cancellationHtml('leisure', 'יום הפעילות', CAMP_MISGAV_EXTRA)}</div>
 
         <h3 style="margin:20px 0 8px">גשם</h3>
         <p style="margin:0;line-height:1.8">${MISGAV_RAIN_NOTE}</p>

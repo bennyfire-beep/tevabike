@@ -142,7 +142,7 @@ function CalendarHeatmap({ heatmap }: { heatmap: Record<string, 'present' | 'abs
           {/* Day-of-week labels */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: GAP, marginLeft: 0, marginRight: 4, paddingTop: 0 }}>
             {dayLabels.map((d, i) => (
-              <div key={i} style={{ width: 12, height: CELL, fontSize: 8, color: '#b0b8b2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{d}</div>
+              <div key={i} style={{ width: 12, height: CELL, fontSize: 8, color: '#5C6961', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{d}</div>
             ))}
           </div>
 
@@ -432,22 +432,22 @@ export default function StudentPage() {
 
   const ghostBtn: React.CSSProperties = {
     width: '100%', padding: '13px 0', border: '1.5px solid #E2DDD8',
-    borderRadius: 12, background: 'transparent', color: '#7A8880',
+    borderRadius: 12, background: 'transparent', color: '#5C6961',
     fontFamily: 'inherit', fontWeight: 600, fontSize: 15, cursor: 'pointer',
   }
 
   // ─── Screens ───────────────────────────────────────────────────────────────
   const shell = (children: React.ReactNode) => (
-    <div dir="rtl" style={{ fontFamily: 'Heebo, Arial, sans-serif', background: BG, minHeight: '100vh', color: DARK }}>
+    <main dir="rtl" style={{ fontFamily: 'Heebo, Arial, sans-serif', background: BG, minHeight: '100vh', color: DARK }}>
       {children}
-    </div>
+    </main>
   )
 
   // Loading
   if (screen === 'loading') return shell(
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: 16 }}>
       <img src="/logo.png" alt="Tev Bike" style={{ height: 50, borderRadius: 8 }} />
-      <div style={{ color: '#7A8880', fontSize: 15 }}>מחפש את הנתונים שלך...</div>
+      <div style={{ color: '#5C6961', fontSize: 15 }}>מחפש את הנתונים שלך...</div>
       <div style={{ width: 36, height: 36, borderRadius: '50%', border: `3px solid ${PINK}`, borderTopColor: 'transparent', animation: 'spin 0.9s linear infinite' }} />
       <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>
@@ -458,7 +458,7 @@ export default function StudentPage() {
     <div style={{ maxWidth: 420, margin: '0 auto', padding: '80px 24px 40px', textAlign: 'center' }}>
       <div style={{ fontSize: 56, marginBottom: 18 }}>🔍</div>
       <h2 style={{ fontSize: 22, fontWeight: 900, margin: '0 0 10px' }}>מספר לא נמצא</h2>
-      <p style={{ color: '#7A8880', fontSize: 15, lineHeight: 1.7, margin: '0 0 28px' }}>
+      <p style={{ color: '#5C6961', fontSize: 15, lineHeight: 1.7, margin: '0 0 28px' }}>
         המספר הזה לא רשום במערכת.<br />פנה למדריך שלך להוספה.
       </p>
       <button onClick={handleLogout} style={primaryBtn}>חזור ←</button>
@@ -471,13 +471,13 @@ export default function StudentPage() {
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
         <img src="/logo.png" alt="Tev Bike" style={{ height: 54, borderRadius: 8, marginBottom: 24 }} />
         <h1 style={{ fontSize: 26, fontWeight: 900, margin: '0 0 6px' }}>פורטל חניך</h1>
-        <p style={{ color: '#7A8880', fontSize: 15, margin: 0 }}>הכנס מספר טלפון לקבלת קוד אימות</p>
+        <p style={{ color: '#5C6961', fontSize: 15, margin: 0 }}>הכנס מספר טלפון לקבלת קוד אימות</p>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
-          <label style={{ fontSize: 13, color: '#7A8880', display: 'block', marginBottom: 6, fontWeight: 600 }}>מספר טלפון</label>
-          <input
+          <label htmlFor="st-phone" style={{ fontSize: 13, color: '#5C6961', display: 'block', marginBottom: 6, fontWeight: 600 }}>מספר טלפון</label>
+          <input id="st-phone"
             type="tel" inputMode="numeric" placeholder="050-000-0000"
             value={phone} onChange={e => setPhone(e.target.value)}
             onFocus={e  => (e.target as HTMLInputElement).style.borderColor = PINK}
@@ -494,7 +494,7 @@ export default function StudentPage() {
         </button>
       </div>
 
-      <p style={{ textAlign: 'center', fontSize: 12, color: '#b0b8b2', marginTop: 28, lineHeight: 1.65 }}>
+      <p style={{ textAlign: 'center', fontSize: 12, color: '#5C6961', marginTop: 28, lineHeight: 1.65 }}>
         נשלח אליך קוד SMS חד-פעמי.<br />אין צורך בסיסמה.
       </p>
     </div>
@@ -506,7 +506,7 @@ export default function StudentPage() {
       <div style={{ textAlign: 'center', marginBottom: 36 }}>
         <div style={{ fontSize: 52, marginBottom: 14 }}>📱</div>
         <h2 style={{ fontSize: 24, fontWeight: 900, margin: '0 0 6px' }}>בדוק את ה-SMS</h2>
-        <p style={{ color: '#7A8880', fontSize: 15, margin: 0 }}>שלחנו קוד 6 ספרות ל-{phone}</p>
+        <p style={{ color: '#5C6961', fontSize: 15, margin: 0 }}>שלחנו קוד 6 ספרות ל-{phone}</p>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -594,7 +594,7 @@ export default function StudentPage() {
             <div style={{ fontSize: 34, fontWeight: 900, color: stats.streak > 0 ? ORANGE : '#c4bdb5', lineHeight: 1, marginBottom: 4 }}>
               {stats.streak}
             </div>
-            <div style={{ fontSize: 12, color: '#7A8880', fontWeight: 600 }}>אימונים ברצף</div>
+            <div style={{ fontSize: 12, color: '#5C6961', fontWeight: 600 }}>אימונים ברצף</div>
             {stats.streak >= 5 && (
               <div style={{ marginTop: 8, background: `${ORANGE}18`, color: ORANGE, borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700, display: 'inline-block' }}>
                 🏆 רצף מרשים!
@@ -608,7 +608,7 @@ export default function StudentPage() {
             <div style={{ fontSize: 34, fontWeight: 900, color: GREEN, lineHeight: 1, marginBottom: 4 }}>
               {stats.attended}
             </div>
-            <div style={{ fontSize: 12, color: '#7A8880', fontWeight: 600 }}>אימונים השנה</div>
+            <div style={{ fontSize: 12, color: '#5C6961', fontWeight: 600 }}>אימונים השנה</div>
             {stats.totalSessions > 0 && (
               <div style={{ marginTop: 8, background: `${GREEN}18`, color: GREEN, borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700, display: 'inline-block' }}>
                 מתוך {stats.totalSessions}
@@ -628,7 +628,7 @@ export default function StudentPage() {
         )}
 
         {stats.totalSessions === 0 && (
-          <Card style={{ textAlign: 'center', padding: '32px 24px', color: '#7A8880' }}>
+          <Card style={{ textAlign: 'center', padding: '32px 24px', color: '#5C6961' }}>
             <div style={{ fontSize: 36, marginBottom: 10 }}>📋</div>
             <div style={{ fontSize: 15 }}>
               {groupLabels.length > 0
@@ -645,7 +645,7 @@ export default function StudentPage() {
               <div style={{ fontWeight: 700, fontSize: 14, margin: '0 0 3px', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span>🔒</span> פרטיות
               </div>
-              <div style={{ fontSize: 12, color: '#7A8880', lineHeight: 1.55 }}>
+              <div style={{ fontSize: 12, color: '#5C6961', lineHeight: 1.55 }}>
                 הסתר את הנתונים שלי מהמדריך
               </div>
             </div>

@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useId } from 'react'
 import { useSearchParams, useParams } from 'next/navigation'
+import PrivacyNotice from '@/components/PrivacyNotice'
 
 // ============================================================
 // טופס הרשמה לקבוצה — טבע בייק
@@ -302,7 +303,7 @@ export default function TripRegistrationPage() {
                 </button>
               ))}
             </div>
-            <p className="px-6 sm:px-0 mt-3 text-sm text-stone-500">
+            <p className="px-6 sm:px-0 mt-3 text-sm text-stone-400">
               מתוך השאלה שהזמנו
             </p>
           </div>
@@ -332,8 +333,8 @@ export default function TripRegistrationPage() {
                                 key={i}
                                 scope="col"
                                 className={`py-2.5 px-3 font-normal text-xs tracking-[.08em] whitespace-nowrap border-b border-line
-                                  ${i === 0 ? 'text-stone-500' : 'text-center'}
-                                  ${i === lastCol ? 'text-brand' : i === 0 ? '' : 'text-stone-500'}`}
+                                  ${i === 0 ? 'text-stone-400' : 'text-center'}
+                                  ${i === lastCol ? 'text-brand' : i === 0 ? '' : 'text-stone-400'}`}
                               >
                                 {col}
                               </th>
@@ -588,13 +589,14 @@ export default function TripRegistrationPage() {
           )}
 
           <div>
-            <label className="block mb-2 text-base text-stone-300">
+            <label htmlFor="passport-file" className="block mb-2 text-base text-stone-300">
               צילום הדרכון
             </label>
-            <p className="text-sm text-stone-500 mb-3">
-              עמוד הפרטים בלבד. נשמר מוצפן ומשמש רק להזמנת הטיסה.
+            <p className="text-sm text-stone-400 mb-3">
+              עמוד הפרטים בלבד. לא חובה. מה קורה עם הצילום כתוב בסוף הטופס.
             </p>
             <input
+              id="passport-file"
               type="file"
               accept="image/*,application/pdf"
               onChange={(e) => setPassportFile(e.target.files?.[0] ?? null)}
@@ -608,10 +610,10 @@ export default function TripRegistrationPage() {
           <Divider>ציוד</Divider>
 
           <div>
-            <label className="block mb-3 text-base text-stone-300">
+            <p id="grp-1" className="block mb-3 text-base text-stone-300">
               מידת חולצה <span className="text-brand">*</span>
-            </label>
-            <Choices
+            </p>
+            <Choices labelledBy="grp-1"
               options={SHIRT_SIZES}
               value={form.shirt_size}
               onChange={(v) => set('shirt_size', v)}
@@ -634,10 +636,10 @@ export default function TripRegistrationPage() {
                   onChange={(v) => set('rental_height_cm', v)}
                 />
                 <div>
-                  <label className="block mb-3 text-base text-stone-300">
+                  <p id="grp-2" className="block mb-3 text-base text-stone-300">
                     מידת אופניים <span className="text-brand">*</span>
-                  </label>
-                  <Choices
+                  </p>
+                  <Choices labelledBy="grp-2"
                     options={BIKE_SIZES}
                     value={form.rental_size}
                     onChange={(v) => set('rental_size', v)}
@@ -689,7 +691,7 @@ export default function TripRegistrationPage() {
                 </a>
               )}
 
-              <p className="text-sm text-stone-500 mt-5 leading-relaxed">
+              <p className="text-sm text-stone-400 mt-5 leading-relaxed">
                 השכרת האופניים אינה חלק מהחבילה. ההתקשרות והתשלום הם בינך לבין
                 החנות.
               </p>
@@ -743,7 +745,7 @@ export default function TripRegistrationPage() {
 
       {/* terms */}
       <Section title="תנאי ביטול">
-        <div className="text-base text-stone-400 leading-relaxed space-y-4 max-h-72 overflow-y-auto border border-line p-5 bg-panel">
+        <div tabIndex={0} role="region" aria-label="תנאי הביטול המלאים" className="text-base text-stone-400 leading-relaxed space-y-4 max-h-72 overflow-y-auto border border-line p-5 bg-panel">
           <p>
             דמי ביטול ייכנסו לתוקף עם קבלת הודעת ביטול בכתב מאת הלקוח למייל
             bennyfire@gmail.com. באחריות הלקוח לוודא שההודעה הגיעה ליעדה ולקבל
@@ -802,10 +804,22 @@ export default function TripRegistrationPage() {
         </div>
       </Section>
 
+      <PrivacyNotice
+        purpose="להרשמה לטיול, לארגון הנסיעה ולקשר איתכם"
+        missing="לרשום לטיול"
+        health
+        also={[
+          'צילום הדרכון נשמר בתיקייה סגורה שרק הצוות נכנס אליה, ונשלח גם לשירות הבינה המלאכותית Gemini של Google, שקורא ממנו שם, מספר ותוקף. הוא לא נמחק מעצמו: אחרי הטיול אפשר לבקש מאיתנו למחוק אותו.',
+          'אם צריך, ספקי הלינה וההסעות מקבלים את הפרטים הנחוצים להזמנה.',
+        ]}
+        className="mt-14 text-stone-300"
+        style={{ borderColor: 'var(--line)', fontSize: 14 }}
+      />
+
       {/* submit */}
       <div className="mt-14 pt-10 border-t border-line">
         {error && (
-          <p className="mb-5 text-amber-400 text-base border-r-2 border-amber-400 pr-4">
+          <p role="alert" className="mb-5 text-amber-400 text-base border-r-2 border-amber-400 pr-4">
             {error}
           </p>
         )}
@@ -821,7 +835,7 @@ export default function TripRegistrationPage() {
         >
           {sending ? 'שולח…' : 'שולח/ת הרשמה'}
         </button>
-        <p className="mt-5 text-base text-stone-500 leading-relaxed">
+        <p className="mt-5 text-base text-stone-400 leading-relaxed">
           אחרי השליחה אשלח פרטי העברה למקדמה של ₪{trip.deposit_ils}. המקום נשמר
           ברגע שהמקדמה מתקבלת.
         </p>
@@ -941,7 +955,7 @@ function Stat({
 }) {
   return (
     <div className="py-4 pl-4 border-l border-line last:border-l-0">
-      <dt className="text-xs tracking-[.13em] text-stone-500 mb-1.5">
+      <dt className="text-xs tracking-[.13em] text-stone-400 mb-1.5">
         {label}
       </dt>
       <dd className="text-base text-stone-100 leading-snug">{children}</dd>
@@ -965,10 +979,10 @@ function PriceTier({
           המחיר כרגע
         </span>
       )}
-      <p className="text-xs tracking-[.13em] text-stone-500 mb-3">{label}</p>
+      <p className="text-xs tracking-[.13em] text-stone-400 mb-3">{label}</p>
       <p
         className={`font-display text-5xl ${
-          active ? 'text-brand' : 'text-stone-600'
+          active ? 'text-brand' : 'text-stone-400'
         }`}
       >
         €{price.toLocaleString()}
@@ -1010,9 +1024,9 @@ function TransferOption({
         €{price.toLocaleString()}
       </p>
       <p className="text-base text-stone-200 leading-snug">{title}</p>
-      {note && <p className="text-sm text-stone-500 mt-2">{note}</p>}
+      {note && <p className="text-sm text-stone-400 mt-2">{note}</p>}
       {children && (
-        <p className="text-sm text-stone-500 leading-relaxed">{children}</p>
+        <p className="text-sm text-stone-400 leading-relaxed">{children}</p>
       )}
     </button>
   )
@@ -1090,17 +1104,18 @@ function Field({
   required?: boolean
   textarea?: boolean
 }) {
+  const id = useId()
   const cls = `w-full bg-transparent border-b border-line py-2.5
-    text-stone-100 placeholder-stone-600 outline-none
+    text-stone-100 placeholder-stone-400 outline-none
     focus:border-brand transition-colors`
   return (
     <div>
-      <label className="block mb-1.5 text-base text-stone-300">
+      <label htmlFor={id} className="block mb-1.5 text-base text-stone-300">
         {label} {required && <span className="text-brand">*</span>}
       </label>
-      {hint && <p className="text-sm text-stone-500 mb-2">{hint}</p>}
+      {hint && <p className="text-sm text-stone-400 mb-2">{hint}</p>}
       {textarea ? (
-        <textarea
+        <textarea id={id}
           rows={3}
           value={value}
           dir={dir}
@@ -1108,7 +1123,7 @@ function Field({
           className={cls + ' resize-none'}
         />
       ) : (
-        <input
+        <input id={id}
           type={type}
           value={value}
           dir={dir}
@@ -1121,20 +1136,23 @@ function Field({
 }
 
 function Choices({
+  labelledBy,
   options,
   value,
   onChange,
 }: {
+  labelledBy: string
   options: string[]
   value: string
   onChange: (v: string) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div role="group" aria-labelledby={labelledBy} className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button
           key={o}
           type="button"
+          aria-pressed={value === o}
           onClick={() => onChange(o)}
           className={`px-5 py-2.5 border text-base transition-colors
             focus-visible:outline focus-visible:outline-2

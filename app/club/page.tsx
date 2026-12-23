@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 }
 
 const C = {
+  brandText: '#F06BB5', // pink text on dark: 4.5:1 and up
   brand: '#D4288A',
   dark: '#0C1814',
   green: '#152A1E',
@@ -40,7 +41,7 @@ export default function ClubPage() {
           style={{ background: `radial-gradient(ellipse at top, ${C.brand}2e, transparent 60%)` }}
         />
         <div className="relative max-w-2xl mx-auto space-y-5">
-          <p className="font-bold tracking-widest text-sm" style={{ color: C.brand }}>
+          <p className="font-bold tracking-widest text-sm" style={{ color: C.brandText }}>
             🚵‍♂️💜 טבע בייק מתחדשים
           </p>
           <h1 className="text-4xl md:text-5xl font-black leading-tight">
@@ -145,7 +146,7 @@ export default function ClubPage() {
             אנחנו ממשיכים להשקיע, להתפתח ולבנות עבורכם בית לרכיבה, לאימונים, למפגשים ולחוויות משותפות.
           </p>
           <p className="text-2xl font-black">💜🚵‍♂️ כי טבע בייק זה הרבה יותר מרכיבה — זה בית! 🏠🔥</p>
-          <p className="font-bold" style={{ color: C.brand }}>צוות טבע בייק 🚴‍♂️💜</p>
+          <p className="font-bold" style={{ color: C.brandText }}>צוות טבע בייק 🚴‍♂️💜</p>
         </div>
       </section>
     </main>

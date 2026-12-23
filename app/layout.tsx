@@ -34,12 +34,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${geistMono.variable}`}>
       <body className="min-h-full antialiased">
+        <a href="#main-content" className="skip-link">דילוג לתוכן</a>
         <SiteNav />
-        {children}
+        <div id="main-content" tabIndex={-1}>{children}</div>
+        <aside aria-label="יצירת קשר ונגישות">
         <ContactWidget />
-        <a href="/accessibility" aria-label="נגישות" style={{ position:"fixed", bottom:"24px", left:"24px", zIndex:9999, width:"48px", height:"48px", borderRadius:"50%", background:"#1565C0", color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"24px", textDecoration:"none", boxShadow:"0 4px 16px rgba(21,101,192,0.45)" }}>
-          ♿
+        <a href="/accessibility" aria-label="הצהרת נגישות" style={{ position:"fixed", bottom:"24px", left:"24px", zIndex:9999, width:"48px", height:"48px", borderRadius:"50%", background:"#1565C0", color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"24px", textDecoration:"none", boxShadow:"0 4px 16px rgba(21,101,192,0.45)" }}>
+          <span aria-hidden="true">♿</span>
         </a>
+        </aside>
       </body>
     </html>
   );
