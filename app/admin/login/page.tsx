@@ -72,26 +72,27 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
+  const [checking, setChecking] = useState(true)
 
-  // Redirect if already logged in
+  // Still signed in on this device: go straight in, without showing the form.
+  // The proxy's cookie expires with the access token while the Supabase session
+  // lives on and refreshes itself, so the cookie is renewed here.
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return
+    async function resume(): Promise<boolean> {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return false
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return false
       // Every role row, not `.single()` — someone who is both coordinator and
       // instructor has two, and `.single()` errors on two rather than choosing.
-      supabase.from('admin_roles').select('role').eq('user_id', user.id)
-        .then(async ({ data }) => {
-          const roles = rolesOf(data)
-          if (roles.length === 0) return
-          // The proxy's cookie expires with the access token while the Supabase
-          // session here lives on and refreshes itself. Renew the cookie, or the
-          // proxy sends them straight back to this form.
-          const { data: { session } } = await supabase.auth.getSession()
-          if (!session) return
-          await setAdminSession(session.access_token, roles)
-          window.location.replace(destination(homeFor(roles)))
-        })
-    })
+      const { data } = await supabase.from('admin_roles').select('role').eq('user_id', user.id)
+      const roles = rolesOf(data)
+      if (roles.length === 0) return false
+      await setAdminSession(session.access_token, roles)
+      window.location.replace(destination(homeFor(roles)))
+      return true
+    }
+    resume().catch(() => false).then((resumed) => { if (!resumed) setChecking(false) })
   }, [])
 
   async function handleLogin(e: React.FormEvent) {
@@ -127,7 +128,7 @@ export default function AdminLoginPage() {
       .eq('user_id', data.user.id)
 
     if (roleErr) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       setError('שגיאה בבדיקת ההרשאות. נסה שוב בעוד רגע')
       setLoading(false)
       return
@@ -135,7 +136,7 @@ export default function AdminLoginPage() {
 
     const roles = rolesOf(rd)
     if (roles.length === 0) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       setError('לחשבון זה אין הרשאות גישה למערכת הניהול. פנה למנהל המערכת')
       setLoading(false)
       return
@@ -146,7 +147,7 @@ export default function AdminLoginPage() {
     // of one of their own areas at the edge.
     const session = data.session
     if (!session) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       setError('ההתחברות לא הושלמה. נסה שוב')
       setLoading(false)
       return
@@ -182,12 +183,16 @@ export default function AdminLoginPage() {
           <ResetSuccessBanner />
         </Suspense>
 
-        {/* Form */}
-        <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {checking && <p role="status" style={{ textAlign: 'center', color: '#7a8f7d', fontSize: 14 }}>נכנסים…</p>}
+
+        {/* Form. name + autoComplete let the phone offer to save the password. */}
+        <form onSubmit={handleLogin} style={{ display: checking ? 'none' : 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <label style={S.label}>אימייל</label>
             <input
               type="email"
+              name="email"
+              autoComplete="username"
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="admin@tevbike.com"
@@ -199,6 +204,8 @@ export default function AdminLoginPage() {
             <label style={S.label}>סיסמה</label>
             <input
               type="password"
+              name="password"
+              autoComplete="current-password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"

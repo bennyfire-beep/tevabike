@@ -1160,7 +1160,7 @@ export default function InstructorPage() {
   }, [router])
 
   async function logout() {
-    await Promise.all([supabase.auth.signOut(), clearAdminSession()])
+    await Promise.all([supabase.auth.signOut({ scope: 'local' }), clearAdminSession()])
     router.push('/admin/login')
   }
 
