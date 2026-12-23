@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  SESSIONS, isPast, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, MEMBER_PRICE, RENTAL_PRICE,
+  SESSIONS, isPast, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, MEMBER_PRICE,
 } from '@/lib/ride-sessions'
 import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
 import { TRIP_TITLE, TRIP_DATES, EVENT_SLUG as DAROM_SLUG, MIN_RIDERS as DAROM_MIN_RIDERS } from '@/lib/darom-2027'
@@ -210,7 +210,7 @@ function rideTripsText(): string | null {
   const pricing =
     `מחיר: מנוי חודשי ${SUBSCRIPTION_PRICE} ₪ (כולל ${TRIPS_PER_MONTH} טיולים בחודש, פתוח לכולם), ` +
     `או טיול בודד לרוכבי טבע בייק ${MEMBER_PRICE} ₪ (אין טיול בודד למי שאינו רוכב טבע בייק). ` +
-    `השכרת אופניים חשמליים ${RENTAL_PRICE} ₪ לטיול. הרשמה: https://tevabike.com/rides`
+    `אין השכרת אופניים חשמליים, מגיעים עם אופניים אישיים. הרשמה: https://tevabike.com/rides`
   if (upcoming.length === 0) return `${pricing}\nאין כרגע טיול פתוח להרשמה — הטיולים הבאים יעלו לאתר בקרוב.`
   const list = upcoming
     .map((s) => `${s.title} — ${s.dateLabel} ${s.hours}, ${s.location}, מפגש: ${s.meetingPoint}, מדריך: ${s.guide}, ${s.distanceKm} ק״מ, רמה ${s.technicalLevel} — https://tevabike.com/rides/${s.slug}`)

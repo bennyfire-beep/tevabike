@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
-  LEVELS, RENTAL_PRICE, SUBSCRIPTION_PRICE, MEMBER_PRICE, TRIPS_PER_MONTH, priceFor, type RiderType,
+  LEVELS, SUBSCRIPTION_PRICE, MEMBER_PRICE, TRIPS_PER_MONTH, priceFor, type RiderType,
 } from '@/lib/ride-sessions'
 
 // ============================================================
@@ -25,15 +25,13 @@ type Props = {
 
 type Done = {
   first_name: string; rider_type: RiderType; price: number; included: boolean
-  wantsRental: boolean; payUrl: string | null; rentalPayUrl: string | null
+  payUrl: string | null
 }
 
 export default function RideRegistration({ slug, title, dateLabel, capacity, monthName }: Props) {
   const [status, setStatus] = useState<{ count: number; closed: boolean } | null>(null)
   const [riderType, setRiderType] = useState<RiderType>('subscriber')
   const [form, setForm] = useState({ first_name: '', last_name: '', phone: '', email: '', level: '', notes: '' })
-  const [wantsRental, setWantsRental] = useState(false)
-  const [rentalHeight, setRentalHeight] = useState('')
   const [consent, setConsent] = useState(false)
   const [whatsappOptin, setWhatsappOptin] = useState(false)
   const [sending, setSending] = useState(false)
@@ -68,10 +66,6 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
     if (!form.first_name.trim() || !form.last_name.trim()) return setError('חסרים שם פרטי ושם משפחה')
     if (form.phone.replace(/\D/g, '').length < 9) return setError('מספר טלפון לא תקין')
     if (!form.level) return setError('יש לבחור רמת רכיבה')
-    if (wantsRental) {
-      const h = Number(rentalHeight)
-      if (!(h >= 100 && h <= 220)) return setError('לשכירת אופניים צריך גובה בס״מ (100–220)')
-    }
     if (!consent) return setError('יש לאשר את הצהרת הבריאות והאחריות')
 
     setSending(true)
@@ -81,7 +75,6 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           slug, ...form, rider_type: riderType, consent: true, whatsapp_optin: whatsappOptin,
-          wants_rental: wantsRental, rental_height_cm: wantsRental ? Number(rentalHeight) : null,
         }),
       })
       const data = await res.json()
@@ -91,7 +84,7 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
         if (data?.closed) await loadStatus()
         return
       }
-      setDone({ first_name: form.first_name, rider_type: data.rider_type, price: data.price, included: Boolean(data.included), wantsRental: Boolean(data.wants_rental), payUrl: data.payUrl ?? null, rentalPayUrl: data.rentalPayUrl ?? null })
+      setDone({ first_name: form.first_name, rider_type: data.rider_type, price: data.price, included: Boolean(data.included), payUrl: data.payUrl ?? null })
       await loadStatus()
     } catch {
       setError('לא הצלחנו לשלוח. בדקו את החיבור ונסו שוב.')
@@ -174,22 +167,6 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
           )}
             </>
           )}
-          {done.wantsRental && (
-            <div className="bg-stone-800 rounded-xl p-3 space-y-2.5">
-              <p className="text-sm text-stone-300">🚲 ביקשת אופניים חשמליים בהשכרה — {RENTAL_PRICE} ₪, בתשלום נפרד.</p>
-              {done.rentalPayUrl && (
-                <a
-                  href={done.rentalPayUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full font-bold py-3 rounded-xl border"
-                  style={{ borderColor: PINK, color: PINK }}
-                >
-                  תשלום על השכרת האופניים · {RENTAL_PRICE} ₪
-                </a>
-              )}
-            </div>
-          )}
           {!done.included && <p className="text-xs text-stone-500">המקום נשמר אך ורק לאחר ביצוע תשלום בפועל.</p>}
         </section>
       ) : closed ? (
@@ -220,25 +197,6 @@ export default function RideRegistration({ slug, title, dateLabel, capacity, mon
                 </Pill>
               ))}
             </div>
-          </div>
-
-          <div className="bg-stone-950 rounded-xl p-3.5 space-y-3">
-            <label className="flex items-start gap-2.5 cursor-pointer text-sm text-stone-300 select-none">
-              <input
-                type="checkbox"
-                checked={wantsRental}
-                onChange={(e) => setWantsRental(e.target.checked)}
-                className="mt-0.5 w-[18px] h-[18px] cursor-pointer shrink-0"
-                style={{ accentColor: PINK }}
-              />
-              <span>
-                <b className="text-stone-100">🚲 צריך/ה אופניים חשמליים בהשכרה</b>
-                <span className="block text-stone-400 text-xs mt-0.5">{RENTAL_PRICE} ₪ לטיול, בתשלום נפרד ממחיר הטיול</span>
-              </span>
-            </label>
-            {wantsRental && (
-              <Field label="גובה הרוכב/ת בס״מ * (להתאמת מידת האופניים)" type="number" value={rentalHeight} onChange={setRentalHeight} />
-            )}
           </div>
 
           <div>

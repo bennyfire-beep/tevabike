@@ -1,7 +1,7 @@
 import { Resend } from 'resend'
 import { buildICS } from '@/lib/ics'
 import {
-  RENTAL_PRICE, RENTAL_PAY_URL, TRIPS_PER_MONTH, monthOf, monthLabel, type RideSession, type RiderType,
+  TRIPS_PER_MONTH, monthOf, monthLabel, type RideSession, type RiderType,
 } from '@/lib/ride-sessions'
 
 // ============================================================
@@ -92,7 +92,6 @@ export async function sendRideConfirmation(s: RideSession, r: {
   price: number
   included: boolean
   payUrl: string | null
-  wants_rental: boolean
 }): Promise<boolean> {
   const month = monthLabel(monthOf(s.date))
   const pay = r.included
@@ -102,9 +101,6 @@ export async function sendRideConfirmation(s: RideSession, r: {
         : `נרשמת לטיול בודד כרוכב/ת טבע בייק (${r.price} ₪).`}</p>
        <p><b>המקום נשמר אך ורק לאחר ביצוע תשלום.</b></p>
        ${r.payUrl ? button(r.payUrl, `לתשלום · ${r.price} ₪`) : '<p>קישור לתשלום יישלח אליך בוואטסאפ.</p>'}`
-  const rental = r.wants_rental
-    ? `<p>🚲 ביקשת אופניים חשמליים בהשכרה — ${RENTAL_PRICE} ₪, בתשלום נפרד.</p>${button(RENTAL_PAY_URL, `תשלום על השכרת האופניים · ${RENTAL_PRICE} ₪`, true)}`
-    : ''
 
   return send(
     r.email,
@@ -113,7 +109,6 @@ export async function sendRideConfirmation(s: RideSession, r: {
      <p>שמחים שבאת איתנו לטיול <b>${esc(s.title)}</b>.</p>
      ${detailsTable(s)}
      ${pay}
-     ${rental}
      <p><b>מה להביא:</b> ${EQUIPMENT}</p>
      <p>צירפנו את הטיול ליומן. יומיים לפני נשלח תזכורת עם כל הפרטים.</p>
      ${button(`${SITE}/rides/${s.slug}`, 'לדף הטיול', true)}

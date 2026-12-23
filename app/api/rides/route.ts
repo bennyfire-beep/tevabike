@@ -4,7 +4,7 @@ import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { sendRegistrationConfirmation } from '@/lib/whatsapp-templates'
 import { sendRideConfirmation } from '@/lib/ride-emails'
 import {
-  SESSIONS, SESSION_SLUGS, sessionBySlug, isPast, priceFor, phoneKey, RENTAL_PRICE, RENTAL_PAY_URL, RIDER_TYPES, PAY_URL,
+  SESSIONS, SESSION_SLUGS, sessionBySlug, isPast, priceFor, phoneKey, RIDER_TYPES, PAY_URL,
   monthOf, monthLabel, TRIPS_PER_MONTH,
   LEVEL_VALUES, LEVEL_LABEL, RIDER_TYPE_LABEL, type RiderType, type RideSession,
 } from '@/lib/ride-sessions'
@@ -75,8 +75,6 @@ async function notifyBenny(session: RideSession, r: {
   price: number
   included: boolean
   notes: string | null
-  wants_rental: boolean
-  rental_height_cm: number | null
   count: number
 }) {
   const key = process.env.RESEND_API_KEY
@@ -90,7 +88,6 @@ async function notifyBenny(session: RideSession, r: {
     ['אימייל', r.email ?? '—'],
     ['רמה', LEVEL_LABEL[r.level] ?? r.level],
     ['סוג', `${RIDER_TYPE_LABEL[r.rider_type]} · ${r.included ? `כלול במנוי של ${monthLabel(monthOf(session.date))}` : `₪${r.price}`}`],
-    ['השכרת אופניים חשמליים', r.wants_rental ? `כן — גובה ${r.rental_height_cm} ס״מ · ₪${RENTAL_PRICE}` : 'לא'],
     ['הערות', r.notes ?? '—'],
     ['נרשמו עד כה', `${r.count} / ${session.capacity}`],
   ]
@@ -126,8 +123,6 @@ export async function POST(req: NextRequest) {
     const email = String(body.email ?? '').trim().slice(0, 120) || null
     const level = String(body.level ?? '')
     const notes = String(body.notes ?? '').trim().slice(0, 500) || null
-    const wants_rental = body.wants_rental === true
-    const rental_height_cm = wants_rental ? Math.round(Number(body.rental_height_cm)) : null
     const rider_type: RiderType = RIDER_TYPES.includes(body.rider_type) ? body.rider_type : 'subscriber'
     const consent = body.consent === true
 
@@ -149,9 +144,6 @@ export async function POST(req: NextRequest) {
     }
     if (!LEVEL_VALUES.includes(level)) {
       return NextResponse.json({ error: 'יש לבחור רמת רכיבה' }, { status: 400 })
-    }
-    if (wants_rental && !(rental_height_cm && rental_height_cm >= 100 && rental_height_cm <= 220)) {
-      return NextResponse.json({ error: 'לשכירת אופניים צריך גובה בס״מ (100–220)' }, { status: 400 })
     }
     if (!consent) {
       return NextResponse.json({ error: 'יש לאשר את הצהרת הבריאות והאחריות' }, { status: 400 })
@@ -219,7 +211,6 @@ export async function POST(req: NextRequest) {
       .insert({
         session_slug: slug, first_name, last_name, phone, email, level,
         rider_type, price_ils: price, subscription_month, notes, consent, ...optin,
-        wants_rental, rental_height_cm, rental_price_ils: wants_rental ? RENTAL_PRICE : null,
       })
       .select('id, created_at')
       .single()
@@ -250,19 +241,18 @@ export async function POST(req: NextRequest) {
     // be cut off once the response is sent. Each of these swallows its own
     // errors, so none of them can fail the registration.
     await Promise.allSettled([
-      notifyBenny(session, { first_name, last_name, phone, email, level, rider_type, price, included, notes, wants_rental, rental_height_cm, count }),
+      notifyBenny(session, { first_name, last_name, phone, email, level, rider_type, price, included, notes, count }),
       email
-        ? sendRideConfirmation(session, { email, first_name, rider_type, price, included, payUrl, wants_rental })
+        ? sendRideConfirmation(session, { email, first_name, rider_type, price, included, payUrl })
         : Promise.resolve(false),
       // No-op until Meta approves the registration_confirmation template.
       sendRegistrationConfirmation(phone, first_name, `טיול רכיבה ${session.title}`, session.dateLabel),
     ])
 
     return NextResponse.json({
-      ok: true, rider_type, price, included, wants_rental, count,
+      ok: true, rider_type, price, included, count,
       month: subscription_month ? monthLabel(subscription_month) : null,
       payUrl,
-      rentalPayUrl: wants_rental ? RENTAL_PAY_URL : null,
     })
   } catch (e) {
     console.error('[rides] POST error:', e)

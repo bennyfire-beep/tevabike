@@ -39,10 +39,6 @@ export const PAY_URL: Record<RiderType, string> = {
   member: 'https://arbox.link/LmQ75_Cw',
 }
 
-// Electric-bike rental, paid separately on top of the trip.
-export const RENTAL_PRICE = 400
-export const RENTAL_PAY_URL = 'https://arbox.link/dh-JXeGi'
-
 /** 'YYYY-MM' of a trip — a subscription covers the trips of one calendar month. */
 export const monthOf = (date: string) => date.slice(0, 7)
 
