@@ -1,6 +1,6 @@
 'use client'
 import { useState, useSyncExternalStore } from 'react'
-import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME, parseIsraeliId } from '@/lib/payment-links'
+import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME } from '@/lib/payment-links'
 
 const noop = () => () => {}
 
@@ -18,7 +18,6 @@ export default function PayForm({ code, name }: { code: string; name: string }) 
     e.preventDefault()
     setError('')
     const data = Object.fromEntries(new FormData(e.currentTarget))
-    if (!parseIsraeliId(data.id_number)) return setError('מספר תעודת זהות לא תקין. בדקו את הספרות, כולל ספרת הביקורת.')
     setBusy(true)
     try {
       const res = await fetch(`/api/pay/${code}`, {
@@ -43,8 +42,6 @@ export default function PayForm({ code, name }: { code: string; name: string }) 
         <label className="text-sm space-y-1 block"><span>שם משפחה</span>
           <input name="last_name" required maxLength={MAX_LAST_NAME} autoComplete="family-name" defaultValue={rest.join(' ')} className={field} /></label>
       </div>
-      <label className="text-sm space-y-1 block"><span>תעודת זהות</span>
-        <input name="id_number" dir="ltr" inputMode="numeric" required maxLength={11} autoComplete="off" className={field} /></label>
       <label className="text-sm space-y-1 block"><span>מייל (אליו תישלח החשבונית)</span>
         <input name="email" type="email" dir="ltr" required maxLength={MAX_EMAIL} autoComplete="email" className={field} /></label>
       <label className="text-sm space-y-1 block"><span>נייד</span>
