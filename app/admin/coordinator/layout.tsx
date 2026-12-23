@@ -19,7 +19,7 @@ const HEADER_H = 58
 //
 // Salary visibility is limited to the two salary admins. The list mirrors
 // is_salary_admin() in the database, which is the real enforcement.
-type NavItem = { href: string; label: string; icon: string; exact?: boolean; salaryOnly?: boolean }
+type NavItem = { href: string; label: string; icon: string; exact?: boolean; salaryOnly?: boolean; fullLoad?: boolean }
 type NavGroup = { title: string; items: NavItem[] }
 
 const NAV: NavGroup[] = [
@@ -46,7 +46,7 @@ const NAV: NavGroup[] = [
     { href: '/admin/coordinator/darom-2027', label: 'טיול הדרום', icon: '🏜️' },
     { href: '/admin/coordinator/sleep-ride-2027', label: 'Sleep & Ride', icon: '🏕️' },
     { href: '/admin/coordinator/open-session', label: 'Open Session', icon: '🍔' },
-    { href: '/admin/coordinator/payment-links', label: 'קישור לתשלום', icon: '🔗' },
+    { href: '/admin/coordinator/payment-links', label: 'קישור לתשלום', icon: '🔗', fullLoad: true },
     { href: '/admin/coordinator/paid-events', label: 'אירועים בתשלום', icon: '💳' },
     { href: '/admin/coordinator/rentals', label: 'השכרת אופניים', icon: '🚲' },
     { href: '/admin/coordinator/calendar', label: 'לוח שנה', icon: '📅' },
@@ -77,8 +77,11 @@ const NAV: NavGroup[] = [
 function SidebarLink({ item, active, collapsed, badge, onNavigate }: {
   item: NavItem; active: boolean; collapsed: boolean; badge?: number; onNavigate?: () => void
 }) {
+  // fullLoad: a screen with its own home-screen icon. iPhone may save the icon
+  // with the settings of the page that was loaded first, so really load this one.
+  const Tag = item.fullLoad ? 'a' : Link
   return (
-    <Link
+    <Tag
       href={item.href}
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
@@ -104,7 +107,7 @@ function SidebarLink({ item, active, collapsed, badge, onNavigate }: {
           {badge}
         </span>
       )}
-    </Link>
+    </Tag>
   )
 }
 
