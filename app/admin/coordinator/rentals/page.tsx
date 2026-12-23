@@ -8,7 +8,7 @@ import { SIZES, SIZE_LABEL, SLOT_BY_ID, STATUS_LABEL, AGREED_VALUE_DEFAULT, isSi
 // ============================================================
 // השכרת אופניים — צי (תמונות, מידות) והזמנות עם ההסכם החתום
 // נתיב: app/admin/coordinator/rentals/page.tsx
-// דף ציבורי: app/rent/page.tsx · API: app/api/rent/route.ts
+// ההשכרה נסגרה (דצמבר 2026) והדף הציבורי הוסר; המסך נשאר לתיעוד.
 // ============================================================
 
 type BikeRow = {
@@ -32,7 +32,7 @@ type Item = {
   rental_bikes: { name: string; size: string } | null
 }
 
-// Pre-ride checklist status per bike (app/rent/checklist): ✅ ok · ⚠️ a "no" · ⏳ not done yet.
+// Pre-ride checklist status per bike: ✅ ok · ⚠️ a "no" · ⏳ not done yet.
 const checkMark = (i: Item) => (i.checklist_ok === true ? ' ✅' : i.checklist_ok === false ? ' ⚠️' : ' ⏳')
 type Booking = {
   id: string
@@ -84,7 +84,7 @@ export default function RentalsAdminPage() {
     <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto', color: C.text }}>
       <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>🚲 השכרת אופניים</h1>
       <p style={{ color: C.muted, fontSize: 13, marginBottom: 16 }}>
-        דף ציבורי: <a href="/rent?preview=1" target="_blank" style={{ color: C.accent }}>/rent</a> · מחירים ומדיניות: lib/rental.ts
+        ההשכרה סגורה והדף הציבורי הוסר. כאן נשארות ההזמנות וההסכמים שכבר נחתמו.
       </p>
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         <button style={{ ...btn, ...(tab === 'bookings' ? { background: C.accent, color: '#0d0f0e' } : {}) }} onClick={() => setTab('bookings')}>הזמנות</button>
