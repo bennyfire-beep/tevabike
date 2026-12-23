@@ -46,6 +46,7 @@ const NAV: NavGroup[] = [
     { href: '/admin/coordinator/darom-2027', label: 'טיול הדרום', icon: '🏜️' },
     { href: '/admin/coordinator/sleep-ride-2027', label: 'Sleep & Ride', icon: '🏕️' },
     { href: '/admin/coordinator/open-session', label: 'Open Session', icon: '🍔' },
+    { href: '/admin/coordinator/payment-links', label: 'קישור לתשלום', icon: '🔗' },
     { href: '/admin/coordinator/paid-events', label: 'אירועים בתשלום', icon: '💳' },
     { href: '/admin/coordinator/rentals', label: 'השכרת אופניים', icon: '🚲' },
     { href: '/admin/coordinator/calendar', label: 'לוח שנה', icon: '📅' },

@@ -11,6 +11,7 @@ import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 // Esc/backdrop close, keyboard nav, AA-contrast colours. Also hidden on
 // /interval — that's a full-screen kiosk-style PWA screen for the interval
 // timer, not a marketing page.
+// Hidden on /pay/ too, where it covered the pay button on phones.
 
 const PURPLE = '#7c3aed'   // violet-600 — AA contrast with white text
 const PINK   = '#db2777'   // pink-600
@@ -18,7 +19,7 @@ const INK    = '#1a1230'
 
 export default function ContactWidget() {
   const pathname = usePathname()
-  const isAdmin = (pathname?.startsWith('/admin') || pathname?.startsWith('/interval')) ?? false
+  const isAdmin = (pathname?.startsWith('/admin') || pathname?.startsWith('/interval') || pathname?.startsWith('/pay/')) ?? false
 
   const [mounted, setMounted]     = useState(false)
   const [open, setOpen]           = useState(false)
