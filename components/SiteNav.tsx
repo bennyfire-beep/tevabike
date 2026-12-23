@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 
 // Pages with their own dedicated chrome — the public site nav shouldn't
 // overlay these (staff dashboards, login, auth callback, API routes).
-const HIDE_PREFIXES = ['/pay/', '/admin', '/student', '/auth', '/login', '/api', '/interval']
+const HIDE_PREFIXES = ['/pay/', '/gift/', '/admin', '/student', '/auth', '/login', '/api', '/interval']
 
 export default function SiteNav() {
   const [scrolled, setScrolled] = useState(false)
@@ -51,6 +51,7 @@ export default function SiteNav() {
             <a href="/instructors-course" className="nav-link" style={{ color: '#f0b90b', fontWeight: 700 }}>טבע בייק אקדמי</a>
             <a href="/#why" className="nav-link">למה אנחנו</a>
             <a href="/shop" className="nav-link">חנות</a>
+            <a href="/gift" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>גיפט קארד</a>
             <a href="/register" className="btn-primary" style={{ padding: '8px 22px', fontSize: 14, borderRadius: 8 }}>
               הרשמה
             </a>
