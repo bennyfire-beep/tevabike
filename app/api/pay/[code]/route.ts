@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/admin-api'
-import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME, TABLE } from '@/lib/payment-links'
+import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME, TABLE, parseIsraeliId } from '@/lib/payment-links'
 import { ICREDIT_API, RIVHIT_DOC_INVOICE_RECEIPT, getLinkByCode } from '@/lib/payment-links-server'
 
 // ============================================================
@@ -55,6 +55,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (!EMAIL.test(email) || email.length > MAX_EMAIL) return fail('כתובת מייל לא תקינה', 400)
   if (phone.length < 9 || phone.length > 15) return fail('מספר נייד לא תקין', 400)
 
+  // Goes to iCredit/Rivhit for the invoice only; never stored or logged here.
+  const idNumber = parseIsraeliId(body?.id_number)
+  if (!idNumber) return fail('מספר תעודת זהות לא תקין', 400)
+
   const origin = req.nextUrl.origin
   let page: { URL?: string; Status?: number; PrivateSaleToken?: string; DebugMessage?: string | null } = {}
   try {
@@ -72,6 +76,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
         CustomerLastName: last,
         EmailAddress: email,
         PhoneNumber: phone,
+        IdNumber: Number(idNumber),
         Custom1: link.id,
         Order: link.code,
         DocumentType: RIVHIT_DOC_INVOICE_RECEIPT,

@@ -40,5 +40,17 @@ export function parseAmount(v: unknown): number | null {
   return n >= MIN_AMOUNT && n <= MAX_AMOUNT ? n : null
 }
 
+/** Israeli ID (or company number): up to 9 digits with a valid check digit. Returns 9 digits, or null. */
+export function parseIsraeliId(v: unknown): string | null {
+  const digits = String(v ?? '').replace(/[\s-]/g, '')
+  if (!/^\d{5,9}$/.test(digits)) return null
+  const id = digits.padStart(9, '0')
+  const sum = [...id].reduce((acc, d, i) => {
+    const n = Number(d) * (i % 2 ? 2 : 1)
+    return acc + (n > 9 ? n - 9 : n)
+  }, 0)
+  return sum > 0 && sum % 10 === 0 ? id : null
+}
+
 export const shekels = (n: number) =>
   `${Number(n).toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} ₪`
