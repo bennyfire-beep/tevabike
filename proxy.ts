@@ -101,6 +101,8 @@ export function proxy(request: NextRequest): NextResponse {
     const token    = request.cookies.get('sb_auth_token')?.value
     const userRole = request.cookies.get('sb_user_role')?.value
     const loginUrl = new URL(ADMIN_LOGIN, request.url)
+    // The login screen returns here afterwards (path only, no query).
+    loginUrl.searchParams.set('next', pathname)
 
     // No token
     if (!token) return NextResponse.redirect(loginUrl)

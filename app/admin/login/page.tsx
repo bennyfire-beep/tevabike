@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { setAdminSession, checkRateLimit, resetRateLimit } from '@/lib/auth-actions'
 import { rolesOf, homeFor, ROLE_LABEL } from '@/lib/roles'
@@ -48,6 +48,14 @@ const ROLE_LABELS: Record<string, string> = {
   accountant:  ROLE_LABEL.accountant,
 }
 
+// Where to go after login: the admin page the proxy turned away (?next=), or the
+// role's home. Admin paths only, so a crafted link cannot send anyone off-site;
+// proxy.ts still decides whether this role may open the page.
+function destination(home: string): string {
+  const next = new URLSearchParams(window.location.search).get('next') ?? ''
+  return /^\/admin\/[a-z0-9/-]+$/.test(next) && !next.startsWith('/admin/login') ? next : home
+}
+
 // useSearchParams must live inside a <Suspense> boundary to allow static export
 function ResetSuccessBanner() {
   const searchParams = useSearchParams()
@@ -64,7 +72,6 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
-  const router = useRouter()
 
   // Redirect if already logged in
   useEffect(() => {
@@ -73,12 +80,19 @@ export default function AdminLoginPage() {
       // Every role row, not `.single()` — someone who is both coordinator and
       // instructor has two, and `.single()` errors on two rather than choosing.
       supabase.from('admin_roles').select('role').eq('user_id', user.id)
-        .then(({ data }) => {
+        .then(async ({ data }) => {
           const roles = rolesOf(data)
-          if (roles.length > 0) router.replace(homeFor(roles))
+          if (roles.length === 0) return
+          // The proxy's cookie expires with the access token while the Supabase
+          // session here lives on and refreshes itself. Renew the cookie, or the
+          // proxy sends them straight back to this form.
+          const { data: { session } } = await supabase.auth.getSession()
+          if (!session) return
+          await setAdminSession(session.access_token, roles)
+          window.location.replace(destination(homeFor(roles)))
         })
     })
-  }, [router])
+  }, [])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -142,11 +156,9 @@ export default function AdminLoginPage() {
     await resetRateLimit(email.toLowerCase(), 'login')
 
     // Land on the strongest role's dashboard (bypasses the hub).
-    // refresh() after push re-runs proxy.ts and the server render with the
-    // cookies that were just set — without it the client router can replay a
-    // cached pre-login payload and the page appears stuck.
-    router.push(homeFor(roles))
-    router.refresh()
+    // A full page load, not router.push: the client router remembers that the
+    // proxy redirected this page to login and would stay on the form.
+    window.location.assign(destination(homeFor(roles)))
   }
 
 
