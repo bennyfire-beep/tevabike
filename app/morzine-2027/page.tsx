@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { shrinkImage } from '@/lib/shrink-image'
 
 // ============================================================
 // נתיב: app/morzine-2027/page.tsx
@@ -16,12 +17,16 @@ const PINK = '#ec4899'
 
 const DEPOSIT = 1800
 
+// השרת (Vercel) דוחה בקשה מעל 4.5MB, ושני הקבצים נשלחים יחד
+const MAX_UPLOAD_TOTAL = 4.2 * 1024 * 1024
+
 export default function MorzineYouthPage() {
   const [form, setForm] = useState({
     rider_name_he: '', rider_name_en: '', birth_date: '', id_number: '',
     rider_phone: '', parent_phone: '', email: '', address: '',
   })
   const [passportFile, setPassportFile] = useState<File | null>(null)
+  const [facePhoto, setFacePhoto] = useState<File | null>(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [healthDeclared, setHealthDeclared] = useState(false)
   const [insuranceCommitted, setInsuranceCommitted] = useState(false)
@@ -60,18 +65,27 @@ export default function MorzineYouthPage() {
     const required = Object.values(form).every(v => v.trim() !== '')
     if (!required) { setError('נא למלא את כל השדות'); return }
     if (!passportFile) { setError('יש להעלות צילום דרכון בתוקף'); return }
+    if (!facePhoto) { setError('יש להעלות תמונת פנים לבייק-פס'); return }
     if (!termsAccepted || !healthDeclared || !insuranceCommitted) {
       setError('יש לאשר את שלוש ההצהרות כדי להירשם'); return
     }
 
     setSending(true)
     try {
+      const passport = await shrinkImage(passportFile)
+      const face = await shrinkImage(facePhoto)
+      if (passport.size + face.size > MAX_UPLOAD_TOTAL) {
+        setError('הקבצים גדולים מדי. אפשר לצלם מסך של הדרכון או של התמונה ולהעלות את הצילום.')
+        setSending(false); return
+      }
+
       const fd = new FormData()
       Object.entries(form).forEach(([k, v]) => fd.append(k, v))
       fd.append('terms_accepted', String(termsAccepted))
       fd.append('health_declared', String(healthDeclared))
       fd.append('insurance_committed', String(insuranceCommitted))
-      fd.append('passport', passportFile)
+      fd.append('passport', passport)
+      fd.append('face_photo', face)
 
       const res = await fetch('/api/morzine-youth-register', { method: 'POST', body: fd })
       const data = await res.json()
@@ -214,6 +228,27 @@ export default function MorzineYouthPage() {
           </p>
         </div>
 
+        {/* מה צריך להזמנת הבייק-פס */}
+        <h2 style={h2}>🎫 מה צריך מכל רוכב בשביל הבייק-פס?</h2>
+        <div style={card}>
+          <p style={{ margin: '0 0 12px' }}>
+            הבייק-פס הוא כרטיס אישי, ואנחנו מזמינים אותו מראש לכל רוכב. בשביל זה צריך להעלות בטופס ההרשמה שלמטה:
+          </p>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>שם באנגלית ותאריך לידה:</b> בדיוק כמו בדרכון. סוג הכרטיס (ילד עד גיל 15, נוער מגיל 16) נקבע לפי הגיל.
+          </p>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>צילום דרכון:</b> מפעילת הרכבלים מבקשת מסמך מזהה עם תאריך לידה.
+          </p>
+          <p style={{ margin: '0 0 12px' }}>
+            <b>תמונת פנים עדכנית:</b> מישירה מבט למצלמה, בלי משקפי שמש ובלי כובע או קסדה. היא חובה בכל כרטיס של 8 ימים ומעלה.
+          </p>
+          <p style={{ margin: 0, color: MUTED, fontSize: 13, lineHeight: 1.7 }}>
+            הקבצים נשמרים באחסון פרטי שפתוח רק להנהלת טבע בייק, ונמסרים למפעילת הרכבלים רק לצורך הנפקת הכרטיס.
+            הדרישות הן לפי תנאי קיץ 2026 של אתר מורזין. אם הן ישתנו לקראת קיץ 2027, נעדכן את הנרשמים.
+          </p>
+        </div>
+
         {/* עלויות ותנאי תשלום */}
         <h2 style={h2}>💳 עלויות ותנאי תשלום</h2>
         <div style={card}>
@@ -341,6 +376,18 @@ export default function MorzineYouthPage() {
               onChange={e => setPassportFile(e.target.files?.[0] ?? null)}
               style={{ ...input, padding: '9px 13px' }}
             />
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={label} htmlFor="face-photo">תמונת פנים לבייק-פס *</label>
+            <input
+              id="face-photo"
+              type="file" accept="image/*"
+              onChange={e => setFacePhoto(e.target.files?.[0] ?? null)}
+              style={{ ...input, padding: '9px 13px' }}
+            />
+            <div style={{ color: MUTED, fontSize: 13, marginTop: 6 }}>
+              תמונה עדכנית של הרוכב/ת, מלפנים, בלי משקפי שמש ובלי כובע.
+            </div>
           </div>
         </div>
 

@@ -28,6 +28,12 @@ const FROM = 'טבע בייק <info@mail.tevabike.com>'
 const MAX_FILE = 10 * 1024 * 1024 // 10MB
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/heic', 'image/webp', 'application/pdf']
 
+// תמונת פנים לבייק-פס: מפעילת הרכבלים דורשת אותה לכל כרטיס של 8 ימים ומעלה.
+// תמונה בלבד (לא PDF). הסיומת נקבעת לפי סוג הקובץ ולא לפי השם שהגיע מהדפדפן.
+const FACE_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp',
+}
+
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -136,6 +142,15 @@ export async function POST(req: NextRequest) {
   if (!termsAccepted || !healthDeclared || !insuranceCommitted)
     return NextResponse.json({ ok: false, error: 'יש לאשר את כל ההצהרות כדי להירשם' }, { status: 400 })
 
+  // ---- תמונת פנים לבייק-פס: נבדקת לפני כל העלאה, כדי לא להשאיר קבצים יתומים ----
+  const face = fd.get('face_photo')
+  if (!(face instanceof File) || face.size === 0)
+    return NextResponse.json({ ok: false, error: 'יש להעלות תמונת פנים לבייק-פס' }, { status: 400 })
+  if (face.size > MAX_FILE)
+    return NextResponse.json({ ok: false, error: 'תמונת הפנים גדולה מדי (מקסימום 10MB)' }, { status: 400 })
+  if (!FACE_EXT[face.type])
+    return NextResponse.json({ ok: false, error: 'תמונת הפנים צריכה להיות קובץ תמונה (JPG או PNG)' }, { status: 400 })
+
   // ---- passport upload ----
   let passportPath: string | null = null
   const file = fd.get('passport')
@@ -161,6 +176,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'יש להעלות צילום דרכון בתוקף' }, { status: 400 })
   }
 
+  // ---- העלאת תמונת הפנים — אותו דלי פרטי של הדרכונים ----
+  const faceName = riderNameEn.replace(/[^a-zA-Z0-9]/g, '-').slice(0, 40)
+  let facePath: string | null = `${SLUG}/face/${Date.now()}-${faceName}.${FACE_EXT[face.type]}`
+  const { error: faceErr } = await supabase.storage
+    .from('passports')
+    .upload(facePath, face, { contentType: face.type, upsert: false })
+  if (faceErr) {
+    console.error('[morzine-youth] face photo upload failed:', faceErr)
+    facePath = null // כמו בדרכון: ההרשמה נשמרת, ובמסך הניהול יופיע "חסר"
+  }
+
   // נועלים את המחיר לנרשם/ת לפי מספר הנרשמים הפעילים ברגע ההרשמה
   const activeCount = await countActiveRegistrations(supabase, trip.id)
   const packagePrice = activeCount < EARLY_BIRD_SLOTS ? EARLY_BIRD_PRICE : REGULAR_PRICE
@@ -176,6 +202,7 @@ export async function POST(req: NextRequest) {
     id_number: idNumber,
     email,
     passport_file: passportPath,
+    face_photo_file: facePath,
     notes,
     terms_accepted: termsAccepted,
     terms_accepted_at: new Date().toISOString(),
@@ -271,6 +298,7 @@ export async function POST(req: NextRequest) {
       `מייל: ${email}`,
       `כתובת מגורים: ${address}`,
       `צילום דרכון: ${passportPath ? 'הועלה' : 'לא הועלה'}`,
+      `תמונת פנים לבייק-פס: ${facePath ? 'הועלה' : 'לא הועלה'}`,
       `הצהרות: תנאים כלליים ${termsAccepted ? '✔' : '✘'} · בריאות ${healthDeclared ? '✔' : '✘'} · התחייבות ביטוח ${insuranceCommitted ? '✔' : '✘'}`,
       priceLine,
       ``,

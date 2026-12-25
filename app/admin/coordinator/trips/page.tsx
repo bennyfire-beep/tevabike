@@ -37,6 +37,7 @@ type Reg = {
   passport_number: string | null
   passport_expiry: string | null
   passport_file: string | null
+  face_photo_file: string | null
   shirt_size: string | null
   wants_rental: boolean
   rental_size: string | null
@@ -57,6 +58,9 @@ type Reg = {
 
 // רק בני ושיר. תואם ל-is_salary_admin() בבסיס הנתונים.
 const TRIP_ADMINS = ['bennyfire@gmail.com', 'shirkobi8@gmail.com']
+
+// הטיול היחיד שבו נדרשת תמונת פנים (בייק-פס של 8 ימים ומעלה)
+const YOUTH_SLUG = 'morzine-2027-youth'
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'ממתין למקדמה',
@@ -167,6 +171,26 @@ export default function TripsAdminPage() {
       prev.map((r) => (r.id === reg.id ? { ...r, payment_status } : r))
     )
     setSavingId(null)
+  }
+
+  // הקבצים בדלי פרטי (רק is_salary_admin קורא). נפתחים בקישור זמני ל-10 דקות.
+  // החלון נפתח לפני ה-await, אחרת חוסם החלונות הקופצים בנייד עוצר אותו.
+  async function openFile(path: string) {
+    const win = window.open('', '_blank')
+    const { data, error } = await supabase.storage
+      .from('passports')
+      .createSignedUrl(path, 600)
+    if (error || !data?.signedUrl) {
+      win?.close()
+      alert('לא הצלחתי לפתוח את הקובץ')
+      return
+    }
+    if (win) {
+      win.opener = null
+      win.location.href = data.signedUrl
+    } else {
+      window.location.assign(data.signedUrl)
+    }
   }
 
   async function remove(reg: Reg) {
@@ -506,6 +530,13 @@ export default function TripsAdminPage() {
                         v={r.passport_file ? 'הועלה' : 'חסר'}
                         warn={!r.passport_file}
                       />
+                      {(r.face_photo_file || trip.slug === YOUTH_SLUG) && (
+                        <Row
+                          k="תמונת פנים לבייק-פס"
+                          v={r.face_photo_file ? 'הועלה' : 'חסר'}
+                          warn={!r.face_photo_file}
+                        />
+                      )}
                       {r.shirt_size && <Row k="חולצה" v={r.shirt_size} />}
                       <Row
                         k="השכרת אופניים"
@@ -539,6 +570,30 @@ export default function TripsAdminPage() {
                     </div>
 
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {[
+                        { path: r.passport_file, text: 'פתח דרכון' },
+                        { path: r.face_photo_file, text: 'פתח תמונת פנים' },
+                      ].map(
+                        ({ path, text }) =>
+                          path && (
+                            <button
+                              key={text}
+                              onClick={() => openFile(path)}
+                              style={{
+                                background: 'transparent',
+                                border: '1px solid #3a4a40',
+                                color: '#e8efe9',
+                                padding: '6px 12px',
+                                borderRadius: 5,
+                                fontSize: 12,
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              {text}
+                            </button>
+                          )
+                      )}
                       {NEXT_STATUS.filter((s) => s !== r.payment_status).map(
                         (s) => (
                           <button
