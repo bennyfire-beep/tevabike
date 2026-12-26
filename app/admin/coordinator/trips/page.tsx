@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
+import { YOUTH_OPTION_LIST, YOUTH_SLUG, youthOption } from '@/lib/morzine-youth'
 
 // ============================================================
 // נתיב: app/admin/coordinator/trips/page.tsx
@@ -37,6 +38,8 @@ type Reg = {
   passport_number: string | null
   passport_expiry: string | null
   passport_file: string | null
+  face_photo_file: string | null
+  trip_option: string | null
   shirt_size: string | null
   wants_rental: boolean
   rental_size: string | null
@@ -169,6 +172,26 @@ export default function TripsAdminPage() {
     setSavingId(null)
   }
 
+  // הקבצים בדלי פרטי (רק is_salary_admin קורא). נפתחים בקישור זמני ל-10 דקות.
+  // החלון נפתח לפני ה-await, אחרת חוסם החלונות הקופצים בנייד עוצר אותו.
+  async function openFile(path: string) {
+    const win = window.open('', '_blank')
+    const { data, error } = await supabase.storage
+      .from('passports')
+      .createSignedUrl(path, 600)
+    if (error || !data?.signedUrl) {
+      win?.close()
+      alert('לא הצלחתי לפתוח את הקובץ')
+      return
+    }
+    if (win) {
+      win.opener = null
+      win.location.href = data.signedUrl
+    } else {
+      window.location.assign(data.signedUrl)
+    }
+  }
+
   async function remove(reg: Reg) {
     if (!confirm(`למחוק לצמיתות את ההרשמה של ${reg.name_he}?`)) return
     const { error } = await supabase
@@ -283,7 +306,17 @@ export default function TripsAdminPage() {
               label="מקדמות שהתקבלו"
               value={`₪${(paidDeposit.length * trip.deposit_ils).toLocaleString()}`}
             />
-            <Card label="מחיר בתוקף" value={`${priceSymbol}${currentPrice}`} />
+            {trip.slug === YOUTH_SLUG ? (
+              YOUTH_OPTION_LIST.map((o) => (
+                <Card
+                  key={o.id}
+                  label={`${o.title} (₪${o.price.toLocaleString()})`}
+                  value={String(active.filter((r) => r.trip_option === o.id).length)}
+                />
+              ))
+            ) : (
+              <Card label="מחיר בתוקף" value={`${priceSymbol}${currentPrice}`} />
+            )}
             <Card
               label="ימים ליציאה"
               value={String(daysUntil(trip.trip_start))}
@@ -395,8 +428,9 @@ export default function TripsAdminPage() {
           )}
 
           {shown.map((r, i) => {
+            const option = youthOption(r.trip_option)
             const c = STATUS_COLOR[r.payment_status] ?? STATUS_COLOR.pending
-            const expiring = passportExpiringSoon(r.passport_expiry, trip.trip_end)
+            const expiring = passportExpiringSoon(r.passport_expiry, option?.end ?? trip.trip_end)
             const open = openRow === r.id
             return (
               <div
@@ -451,6 +485,11 @@ export default function TripsAdminPage() {
                       דרכון
                     </span>
                   )}
+                  {option && (
+                    <span style={{ fontSize: 12, color: '#c4b5fd' }}>
+                      {option.title}
+                    </span>
+                  )}
                   {r.wants_rental && (
                     <span style={{ fontSize: 12, color: '#7dd3fc' }}>
                       השכרה {r.rental_size}
@@ -483,6 +522,9 @@ export default function TripsAdminPage() {
                         padding: '14px 0',
                       }}
                     >
+                      {option && (
+                        <Row k="אפשרות" v={`${option.title}, ${option.dates}`} />
+                      )}
                       <Row k="שם בדרכון" v={r.name_passport} ltr />
                       <Row k="תאריך לידה" v={fmtDay(r.birth_date)} />
                       <Row k="טלפון" v={r.phone} ltr />
@@ -506,6 +548,13 @@ export default function TripsAdminPage() {
                         v={r.passport_file ? 'הועלה' : 'חסר'}
                         warn={!r.passport_file}
                       />
+                      {(r.face_photo_file || trip.slug === YOUTH_SLUG) && (
+                        <Row
+                          k="תמונת פנים לבייק-פס"
+                          v={r.face_photo_file ? 'הועלה' : 'חסר'}
+                          warn={!r.face_photo_file}
+                        />
+                      )}
                       {r.shirt_size && <Row k="חולצה" v={r.shirt_size} />}
                       <Row
                         k="השכרת אופניים"
@@ -539,6 +588,30 @@ export default function TripsAdminPage() {
                     </div>
 
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {[
+                        { path: r.passport_file, text: 'פתח דרכון' },
+                        { path: r.face_photo_file, text: 'פתח תמונת פנים' },
+                      ].map(
+                        ({ path, text }) =>
+                          path && (
+                            <button
+                              key={text}
+                              onClick={() => openFile(path)}
+                              style={{
+                                background: 'transparent',
+                                border: '1px solid #3a4a40',
+                                color: '#e8efe9',
+                                padding: '6px 12px',
+                                borderRadius: 5,
+                                fontSize: 12,
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              {text}
+                            </button>
+                          )
+                      )}
                       {NEXT_STATUS.filter((s) => s !== r.payment_status).map(
                         (s) => (
                           <button

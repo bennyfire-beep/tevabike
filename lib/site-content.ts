@@ -4,6 +4,7 @@ import {
 } from '@/lib/ride-sessions'
 import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
 import { TRIP_TITLE, TRIP_DATES, EVENT_SLUG as DAROM_SLUG, MIN_RIDERS as DAROM_MIN_RIDERS } from '@/lib/darom-2027'
+import { YOUTH_OPTION_LIST, YOUTH_SLUG } from '@/lib/morzine-youth'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The dynamic half of the WhatsApp reply-suggestion context: prices/dates that
@@ -55,6 +56,9 @@ async function fetchPageText(path: string, maxChars = 2500): Promise<string | nu
   }
 }
 
+/** The youth trip comes in two lengths; the trips table holds only one end date. */
+const YOUTH_DATES = YOUTH_OPTION_LIST.map((o) => `${o.title} (${o.dates})`).join(' או ')
+
 /** Trips abroad that have a public page; any other open trip registers through Tal. */
 const TRIP_PAGE: Record<string, string> = {
   'morzine-2027-youth': 'https://www.tevabike.com/morzine-2027',
@@ -77,7 +81,7 @@ async function fetchOpenTrips(admin: SupabaseClient): Promise<string | null> {
       // the table's price columns don't match it (e.g. the youth trip's page
       // says 10,900 ₪, the table holds other numbers), so they're left out.
       TRIP_PAGE[t.slug]
-        ? `${t.title} (${t.destination}), ${t.trip_start}–${t.trip_end}. מחיר, מה כלול והרשמה — רק לפי הדף: ${TRIP_PAGE[t.slug]}`
+        ? `${t.title} (${t.destination}), ${t.slug === YOUTH_SLUG ? YOUTH_DATES : `${t.trip_start}–${t.trip_end}`}. מחיר, מה כלול והרשמה — רק לפי הדף: ${TRIP_PAGE[t.slug]}`
         : `${t.title} (${t.destination}), ${t.trip_start}–${t.trip_end}: החל מ-€${t.price_small_group} לאדם ` +
           `(או €${t.price_large_group} בקבוצה גדולה), מקדמה ₪${t.deposit_ils}. הרשמה אישית מול טל ברקן, 050-5358071 — בלי קישור.`
     )

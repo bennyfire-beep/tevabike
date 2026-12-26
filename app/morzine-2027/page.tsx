@@ -1,9 +1,15 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { shrinkImage } from '@/lib/shrink-image'
+import {
+  EARLY_BIRD_SLOTS, FLIGHT_ESTIMATE, LAST_DAYS_TEXT, YOUTH_OPTIONS, YOUTH_OPTION_LIST,
+  type YouthOption, type YouthOptionId,
+} from '@/lib/morzine-youth'
 
 // ============================================================
 // נתיב: app/morzine-2027/page.tsx
-// חופשת רכיבה לנוער במורזין 2027 (05.07–19.07.2027) — עמוד מידע + הרשמה
+// חופשת רכיבה לנוער במורזין 2027 — עמוד מידע + הרשמה
+// שתי אפשרויות (שבועיים / 19 יום). תאריכים ומחירים: lib/morzine-youth.ts
 // (חלק המבוגרים יתווסף בהמשך לאותו עמוד)
 // ============================================================
 
@@ -16,12 +22,17 @@ const PINK = '#ec4899'
 
 const DEPOSIT = 1800
 
+// השרת (Vercel) דוחה בקשה מעל 4.5MB, ושני הקבצים נשלחים יחד
+const MAX_UPLOAD_TOTAL = 4.2 * 1024 * 1024
+
 export default function MorzineYouthPage() {
   const [form, setForm] = useState({
     rider_name_he: '', rider_name_en: '', birth_date: '', id_number: '',
     rider_phone: '', parent_phone: '', email: '', address: '',
   })
+  const [optionId, setOptionId] = useState<YouthOptionId | null>(null)
   const [passportFile, setPassportFile] = useState<File | null>(null)
+  const [facePhoto, setFacePhoto] = useState<File | null>(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [healthDeclared, setHealthDeclared] = useState(false)
   const [insuranceCommitted, setInsuranceCommitted] = useState(false)
@@ -32,9 +43,8 @@ export default function MorzineYouthPage() {
   const [done, setDone] = useState(false)
 
   // מחיר עדכני (כולל מחיר השקה ל-8 הנרשמים הראשונים) — נטען מה-API
-  const [price, setPrice] = useState(10900)
-  const [regularPrice, setRegularPrice] = useState(11200)
-  const [earlyBirdPrice, setEarlyBirdPrice] = useState(10900)
+  const twoWeeks = YOUTH_OPTIONS.two_weeks
+  const [twoWeeksPrice, setTwoWeeksPrice] = useState(twoWeeks.price)
   const [earlyBirdSlotsLeft, setEarlyBirdSlotsLeft] = useState(0)
 
   useEffect(() => {
@@ -42,14 +52,16 @@ export default function MorzineYouthPage() {
       .then(r => r.json())
       .then(d => {
         if (d.ok) {
-          setPrice(d.price)
-          setRegularPrice(d.regularPrice)
-          setEarlyBirdPrice(d.earlyBirdPrice)
+          setTwoWeeksPrice(d.price)
           setEarlyBirdSlotsLeft(d.earlyBirdSlotsLeft)
         }
       })
       .catch(() => {})
   }, [])
+
+  const priceOf = (o: YouthOption) => (o.id === 'two_weeks' ? twoWeeksPrice : o.price)
+  const chosen = optionId ? YOUTH_OPTIONS[optionId] : null
+  const flightEstimate = FLIGHT_ESTIMATE.out + FLIGHT_ESTIMATE.back
 
   function set(field: string, value: string) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -57,21 +69,32 @@ export default function MorzineYouthPage() {
 
   async function submit() {
     setError('')
+    if (!optionId) { setError('יש לבחור אפשרות: שבועיים או 19 יום'); return }
     const required = Object.values(form).every(v => v.trim() !== '')
     if (!required) { setError('נא למלא את כל השדות'); return }
     if (!passportFile) { setError('יש להעלות צילום דרכון בתוקף'); return }
+    if (!facePhoto) { setError('יש להעלות תמונת פנים לבייק-פס'); return }
     if (!termsAccepted || !healthDeclared || !insuranceCommitted) {
       setError('יש לאשר את שלוש ההצהרות כדי להירשם'); return
     }
 
     setSending(true)
     try {
+      const passport = await shrinkImage(passportFile)
+      const face = await shrinkImage(facePhoto)
+      if (passport.size + face.size > MAX_UPLOAD_TOTAL) {
+        setError('הקבצים גדולים מדי. אפשר לצלם מסך של הדרכון או של התמונה ולהעלות את הצילום.')
+        setSending(false); return
+      }
+
       const fd = new FormData()
       Object.entries(form).forEach(([k, v]) => fd.append(k, v))
+      fd.append('trip_option', optionId)
       fd.append('terms_accepted', String(termsAccepted))
       fd.append('health_declared', String(healthDeclared))
       fd.append('insurance_committed', String(insuranceCommitted))
-      fd.append('passport', passportFile)
+      fd.append('passport', passport)
+      fd.append('face_photo', face)
 
       const res = await fetch('/api/morzine-youth-register', { method: 'POST', body: fd })
       const data = await res.json()
@@ -127,10 +150,10 @@ export default function MorzineYouthPage() {
 
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '32px 20px 140px' }}>
 
-        {/* תמונת שער — מורזין 2027, 05.07–19.07.2027 */}
+        {/* תמונת שער — מורזין 2027 (על התמונה עצמה כתובים תאריכי השבועיים) */}
         <img
           src="/morzine-youth-cover.jpg"
-          alt="מורזין 2027 — חופשת רכיבה לנוער, 05.07–19.07.2027 — טבע בייק"
+          alt="מורזין 2027 — חופשת רכיבה לנוער — טבע בייק"
           style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 14, marginBottom: 26 }}
         />
 
@@ -152,9 +175,21 @@ export default function MorzineYouthPage() {
         <h2 style={h2}>📅 פרטי החופשה</h2>
         <div style={card}>
           <p style={{ margin: '0 0 8px' }}><b>יעד:</b> מורזין (Morzine), צרפת</p>
-          <p style={{ margin: '0 0 8px' }}><b>תאריכים:</b> 05.07–19.07.2027 (שבועיים)</p>
+          <p style={{ margin: '0 0 8px' }}><b>יציאה:</b> שני 05.07.2027, ואפשר לבחור בין שבועיים ל-19 יום:</p>
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', margin: '0 0 12px' }}>
+            {YOUTH_OPTION_LIST.map(o => (
+              <div key={o.id} style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 16px' }}>
+                <div style={{ fontWeight: 800, fontSize: 17 }}>{o.title}</div>
+                <div dir="ltr" style={{ textAlign: 'right' }}>{o.dates}</div>
+                <div style={{ color: MUTED, fontSize: 13 }}>{o.length}</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{o.ridingDays} ימי רכיבה</div>
+                <div style={{ color: PINK, fontWeight: 800, fontSize: 19, marginTop: 6 }}>{priceOf(o).toLocaleString()} ₪</div>
+              </div>
+            ))}
+          </div>
+          <p style={{ margin: '0 0 8px' }}><b>למי שבא ל-19 יום:</b> {LAST_DAYS_TEXT}</p>
           <p style={{ margin: 0 }}>
-            <b>תכנית רכיבה:</b> החופשה כוללת 13 ימי רכיבה מלאים.{' '}
+            <b>תכנית רכיבה:</b> {YOUTH_OPTION_LIST.map(o => `${o.ridingDays} ימי רכיבה ב${o.id === 'two_weeks' ? 'שבועיים' : '-19 יום'}`).join(', ')}.{' '}
             <span style={{ color: MUTED, fontSize: 13 }}>
               (שימו לב: ייתכנו שינויים בלו&quot;ז בהתאם לתנאי מזג האוויר בשטח)
             </span>
@@ -164,7 +199,7 @@ export default function MorzineYouthPage() {
         {/* מה כלול */}
         <h2 style={h2}>🏠 מה החבילה כוללת?</h2>
         <div style={card}>
-          <p style={{ margin: '0 0 8px' }}><b>הובלה והדרכה:</b> ליווי צמוד של צוות המועדון במסלולים.</p>
+          <p style={{ margin: '0 0 8px' }}><b>הובלה והדרכה:</b> ליווי צמוד של צוות המועדון במסלולים בשבועיים הראשונים.</p>
           <p style={{ margin: '0 0 8px' }}><b>לינה:</b> מתחם מגורים מפנק ומותאם לרוכבים.</p>
           <p style={{ margin: '0 0 8px' }}><b>לוגיסטיקה:</b> הסעות הלוך ושוב משדה התעופה בז&apos;נבה למגורים במורזין.</p>
           <p style={{ margin: '0 0 8px' }}><b>כרטיסים:</b> &quot;בייק-פס&quot; (Bike Pass) חופשי לרכבלים לאורך כל ימי הרכיבה.</p>
@@ -184,8 +219,15 @@ export default function MorzineYouthPage() {
           <div style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 16px', margin: '0 0 8px', fontSize: 14, lineHeight: 1.7 }}>
             <div><b style={{ color: PINK }}>✈️ הלוך — שני 05.07.2027</b></div>
             <div>אל על LY345 · תל אביב (נתב&quot;ג) ← ז&apos;נבה (טיסת בוקר)</div>
-            <div style={{ marginTop: 8 }}><b style={{ color: PINK }}>✈️ חזור — שני 19.07.2027</b></div>
+            <div style={{ marginTop: 8 }}><b style={{ color: PINK }}>✈️ חזור — {YOUTH_OPTIONS.two_weeks.flightBack} (שבועיים) או {YOUTH_OPTIONS.nineteen_days.flightBack} (19 יום)</b></div>
             <div>אל על LY346 · ז&apos;נבה ← תל אביב (נתב&quot;ג)</div>
+            <div style={{ marginTop: 10 }}>
+              <b>עלות משוערת:</b> כ-{flightEstimate.toLocaleString()} ₪ לנוסע, הלוך ושוב
+              (כ-{FLIGHT_ESTIMATE.out.toLocaleString()} ₪ הלוך וכ-{FLIGHT_ESTIMATE.back.toLocaleString()} ₪ חזור).
+            </div>
+            <div style={{ color: MUTED, fontSize: 13 }}>
+              הערכה בלבד, לפי בדיקה מ-{FLIGHT_ESTIMATE.checkedOn}, בלי תוספת למזוודות ולהטסת אופניים. המחיר הסופי נקבע ביום הזמנת הכרטיס.
+            </div>
           </div>
           <p style={{ margin: '0 0 12px', color: MUTED, fontSize: 13 }}>
             שעות הטיסה הסופיות ייקבעו לפי לוח הקיץ של אל על ויימסרו לנרשמים.
@@ -214,6 +256,27 @@ export default function MorzineYouthPage() {
           </p>
         </div>
 
+        {/* מה צריך להזמנת הבייק-פס */}
+        <h2 style={h2}>🎫 מה צריך מכל רוכב בשביל הבייק-פס?</h2>
+        <div style={card}>
+          <p style={{ margin: '0 0 12px' }}>
+            הבייק-פס הוא כרטיס אישי, ואנחנו מזמינים אותו מראש לכל רוכב. בשביל זה צריך להעלות בטופס ההרשמה שלמטה:
+          </p>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>שם באנגלית ותאריך לידה:</b> בדיוק כמו בדרכון. סוג הכרטיס (ילד עד גיל 15, נוער מגיל 16) נקבע לפי הגיל.
+          </p>
+          <p style={{ margin: '0 0 8px' }}>
+            <b>צילום דרכון:</b> מפעילת הרכבלים מבקשת מסמך מזהה עם תאריך לידה.
+          </p>
+          <p style={{ margin: '0 0 12px' }}>
+            <b>תמונת פנים עדכנית:</b> מישירה מבט למצלמה, בלי משקפי שמש ובלי כובע או קסדה. היא חובה בכל כרטיס של 8 ימים ומעלה.
+          </p>
+          <p style={{ margin: 0, color: MUTED, fontSize: 13, lineHeight: 1.7 }}>
+            הקבצים נשמרים באחסון פרטי שפתוח רק להנהלת טבע בייק, ונמסרים למפעילת הרכבלים רק לצורך הנפקת הכרטיס.
+            הדרישות הן לפי תנאי קיץ 2026 של אתר מורזין. אם הן ישתנו לקראת קיץ 2027, נעדכן את הנרשמים.
+          </p>
+        </div>
+
         {/* עלויות ותנאי תשלום */}
         <h2 style={h2}>💳 עלויות ותנאי תשלום</h2>
         <div style={card}>
@@ -222,7 +285,7 @@ export default function MorzineYouthPage() {
               background: 'rgba(236,72,153,0.12)', border: `1px solid ${PINK}`, borderRadius: 12,
               padding: '12px 16px', marginBottom: 14, fontSize: 14, fontWeight: 700, textAlign: 'center',
             }}>
-              🔥 רק 8 הנרשמים הראשונים נהנים ממחיר השקה: {earlyBirdPrice.toLocaleString()} ₪ במקום {regularPrice.toLocaleString()} ₪!
+              🔥 רק {EARLY_BIRD_SLOTS} הנרשמים הראשונים לשבועיים נהנים ממחיר השקה: {twoWeeks.price.toLocaleString()} ₪ במקום {twoWeeks.regularPrice?.toLocaleString()} ₪!
               <div style={{ fontSize: 15, fontWeight: 800, color: PINK, marginTop: 6 }}>
                 נשארו עוד {earlyBirdSlotsLeft} מקומות בלבד — הירשמו עכשיו לפני שהמחיר עולה
               </div>
@@ -231,7 +294,11 @@ export default function MorzineYouthPage() {
               </div>
             </div>
           )}
-          <p style={{ margin: '0 0 8px' }}><b>מחיר החופשה:</b> {price.toLocaleString()} ש&quot;ח — <b>לא כולל כרטיס טיסה</b></p>
+          {YOUTH_OPTION_LIST.map(o => (
+            <p key={o.id} style={{ margin: '0 0 8px' }}>
+              <b>{o.title}</b> (<span dir="ltr">{o.dates}</span>): {priceOf(o).toLocaleString()} ש&quot;ח, <b>לא כולל כרטיס טיסה</b>
+            </p>
+          ))}
           <p style={{ margin: '0 0 8px' }}>
             <b>דמי רישום והבטחת מקום:</b> {DEPOSIT.toLocaleString()} ש&quot;ח — מקדמה זו אינה ניתנת להחזר.
           </p>
@@ -317,6 +384,28 @@ export default function MorzineYouthPage() {
 
         {/* טופס הרשמה */}
         <h2 style={h2}>הרשמה</h2>
+        <fieldset style={{ border: 'none', padding: 0, margin: '0 0 18px' }}>
+          <legend style={{ ...label, padding: 0 }}>לכמה זמן מצטרפים? *</legend>
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            {YOUTH_OPTION_LIST.map(o => (
+              <label key={o.id} style={{
+                display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', background: PANEL,
+                border: `1px solid ${optionId === o.id ? PINK : BORDER}`, borderRadius: 10, padding: '12px 14px',
+              }}>
+                <input type="radio" name="trip_option" value={o.id} checked={optionId === o.id} onChange={() => setOptionId(o.id)}
+                  style={{ width: 20, height: 20, marginTop: 2, accentColor: PINK, cursor: 'pointer', flexShrink: 0 }} />
+                <span style={{ lineHeight: 1.6 }}>
+                  <b>{o.title}</b> · {priceOf(o).toLocaleString()} ₪<br />
+                  <span dir="ltr" style={{ color: MUTED, fontSize: 13 }}>{o.dates}</span><br />
+                  <span style={{ color: MUTED, fontSize: 13 }}>{o.ridingDays} ימי רכיבה</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {optionId === 'nineteen_days' && (
+            <p style={{ color: MUTED, fontSize: 13, lineHeight: 1.7, margin: '10px 0 0' }}>{LAST_DAYS_TEXT}</p>
+          )}
+        </fieldset>
         <div style={grid}>
           <div><label style={label}>שם מלא (שם פרטי ושם משפחה) *</label>
             <input style={input} value={form.rider_name_he} onChange={e => set('rider_name_he', e.target.value)} /></div>
@@ -341,6 +430,18 @@ export default function MorzineYouthPage() {
               onChange={e => setPassportFile(e.target.files?.[0] ?? null)}
               style={{ ...input, padding: '9px 13px' }}
             />
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={label} htmlFor="face-photo">תמונת פנים לבייק-פס *</label>
+            <input
+              id="face-photo"
+              type="file" accept="image/*"
+              onChange={e => setFacePhoto(e.target.files?.[0] ?? null)}
+              style={{ ...input, padding: '9px 13px' }}
+            />
+            <div style={{ color: MUTED, fontSize: 13, marginTop: 6 }}>
+              תמונה עדכנית של הרוכב/ת, מלפנים, בלי משקפי שמש ובלי כובע.
+            </div>
           </div>
         </div>
 
@@ -380,8 +481,10 @@ export default function MorzineYouthPage() {
         display: 'flex', alignItems: 'center', gap: 16, justifyContent: 'center', flexWrap: 'wrap',
       }}>
         <div style={{ minWidth: 150 }}>
-          <div style={{ color: MUTED, fontSize: 12 }}>מורזין 2027 · לא כולל כרטיס טיסה</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: PINK }}>{price.toLocaleString()} ₪</div>
+          <div style={{ color: MUTED, fontSize: 12 }}>{chosen ? chosen.title : 'מורזין 2027'} · לא כולל כרטיס טיסה</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: PINK }}>
+            {chosen ? '' : 'החל מ-'}{priceOf(chosen ?? twoWeeks).toLocaleString()} ₪
+          </div>
         </div>
         <button
           onClick={submit}

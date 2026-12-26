@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { buildICS } from '@/lib/ics'
+import {
+  EARLY_BIRD_SLOTS, FLIGHT_ESTIMATE, LAST_DAYS_TEXT, YOUTH_OPTIONS, YOUTH_SLUG,
+  youthOption, youthOptionPrice, type YouthOptionId,
+} from '@/lib/morzine-youth'
 
 // ============================================================
 // נתיב: app/api/morzine-youth-register/route.ts
@@ -15,18 +19,22 @@ import { buildICS } from '@/lib/ics'
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SLUG = 'morzine-2027-youth'
+const SLUG = YOUTH_SLUG
 
-// מחיר השקה: 8 הנרשמים הפעילים הראשונים (לא מבוטלים) משלמים 10,900 ₪.
+// המחירים והתאריכים ב-lib/morzine-youth.ts.
+// מחיר השקה (שבועיים בלבד): 8 הנרשמים הפעילים הראשונים לאפשרות הזאת.
 // ביטול משחרר מקום — הנרשם הבא בתור מקבל את מחיר ההשקה.
-const EARLY_BIRD_SLOTS = 8
-const EARLY_BIRD_PRICE = 10900
-const REGULAR_PRICE = 11200
 const ADMIN_EMAILS = ['bennyfire@gmail.com', 'talmatoki@gmail.com']
 const FROM = 'טבע בייק <info@mail.tevabike.com>'
 
 const MAX_FILE = 10 * 1024 * 1024 // 10MB
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/heic', 'image/webp', 'application/pdf']
+
+// תמונת פנים לבייק-פס: מפעילת הרכבלים דורשת אותה לכל כרטיס של 8 ימים ומעלה.
+// תמונה בלבד (לא PDF). הסיומת נקבעת לפי סוג הקובץ ולא לפי השם שהגיע מהדפדפן.
+const FACE_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/webp': 'webp',
+}
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -52,12 +60,13 @@ async function sendEmail(to: string[], subject: string, text: string, attachment
   }
 }
 
-// סופר נרשמים פעילים (לא מבוטלים) לטיול
-async function countActiveRegistrations(supabase: NonNullable<ReturnType<typeof db>>, tripId: number) {
+// סופר נרשמים פעילים (לא מבוטלים) לאפשרות אחת של הטיול
+async function countActiveRegistrations(supabase: NonNullable<ReturnType<typeof db>>, tripId: number, option: YouthOptionId) {
   const { count, error } = await supabase
     .from('trip_registrations')
     .select('id', { count: 'exact', head: true })
     .eq('trip_id', tripId)
+    .eq('trip_option', option)
     .or('payment_status.is.null,payment_status.neq.cancelled')
   if (error) console.error('[morzine-youth] count failed:', error.message)
   return count ?? 0
@@ -77,15 +86,15 @@ export async function GET() {
 
   if (!trip) return NextResponse.json({ ok: false }, { status: 404 })
 
-  const activeCount = await countActiveRegistrations(supabase, trip.id)
-  const currentPrice = activeCount < EARLY_BIRD_SLOTS ? EARLY_BIRD_PRICE : REGULAR_PRICE
+  const twoWeeks = YOUTH_OPTIONS.two_weeks
+  const activeCount = await countActiveRegistrations(supabase, trip.id, 'two_weeks')
   const earlyBirdSlotsLeft = Math.max(0, EARLY_BIRD_SLOTS - activeCount)
 
   return NextResponse.json({
     ok: true,
-    price: currentPrice,
-    regularPrice: REGULAR_PRICE,
-    earlyBirdPrice: EARLY_BIRD_PRICE,
+    price: youthOptionPrice(twoWeeks, activeCount),
+    regularPrice: twoWeeks.regularPrice,
+    earlyBirdPrice: twoWeeks.price,
     earlyBirdSlotsLeft,
     deposit: Number(trip.deposit_ils),
     tripStart: trip.trip_start,
@@ -127,14 +136,26 @@ export async function POST(req: NextRequest) {
   const email       = s('email')
   const address     = s('address')
   const notes       = s('address') ? `כתובת מגורים: ${address}` : ''
+  const option      = youthOption(s('trip_option'))
   const termsAccepted      = s('terms_accepted') === 'true'
   const healthDeclared     = s('health_declared') === 'true'
   const insuranceCommitted = s('insurance_committed') === 'true'
 
   if (!riderNameHe || !riderNameEn || !birthDate || !idNumber || !riderPhone || !parentPhone || !email || !address)
     return NextResponse.json({ ok: false, error: 'חסרים שדות חובה' }, { status: 400 })
+  if (!option)
+    return NextResponse.json({ ok: false, error: 'יש לבחור אפשרות: שבועיים או 19 יום' }, { status: 400 })
   if (!termsAccepted || !healthDeclared || !insuranceCommitted)
     return NextResponse.json({ ok: false, error: 'יש לאשר את כל ההצהרות כדי להירשם' }, { status: 400 })
+
+  // ---- תמונת פנים לבייק-פס: נבדקת לפני כל העלאה, כדי לא להשאיר קבצים יתומים ----
+  const face = fd.get('face_photo')
+  if (!(face instanceof File) || face.size === 0)
+    return NextResponse.json({ ok: false, error: 'יש להעלות תמונת פנים לבייק-פס' }, { status: 400 })
+  if (face.size > MAX_FILE)
+    return NextResponse.json({ ok: false, error: 'תמונת הפנים גדולה מדי (מקסימום 10MB)' }, { status: 400 })
+  if (!FACE_EXT[face.type])
+    return NextResponse.json({ ok: false, error: 'תמונת הפנים צריכה להיות קובץ תמונה (JPG או PNG)' }, { status: 400 })
 
   // ---- passport upload ----
   let passportPath: string | null = null
@@ -161,10 +182,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'יש להעלות צילום דרכון בתוקף' }, { status: 400 })
   }
 
+  // ---- העלאת תמונת הפנים — אותו דלי פרטי של הדרכונים ----
+  const faceName = riderNameEn.replace(/[^a-zA-Z0-9]/g, '-').slice(0, 40)
+  let facePath: string | null = `${SLUG}/face/${Date.now()}-${faceName}.${FACE_EXT[face.type]}`
+  const { error: faceErr } = await supabase.storage
+    .from('passports')
+    .upload(facePath, face, { contentType: face.type, upsert: false })
+  if (faceErr) {
+    console.error('[morzine-youth] face photo upload failed:', faceErr)
+    facePath = null // כמו בדרכון: ההרשמה נשמרת, ובמסך הניהול יופיע "חסר"
+  }
+
   // נועלים את המחיר לנרשם/ת לפי מספר הנרשמים הפעילים ברגע ההרשמה
-  const activeCount = await countActiveRegistrations(supabase, trip.id)
-  const packagePrice = activeCount < EARLY_BIRD_SLOTS ? EARLY_BIRD_PRICE : REGULAR_PRICE
-  const priceLine = `מחיר החבילה שנקבע: ${packagePrice.toLocaleString()} ש"ח${packagePrice === EARLY_BIRD_PRICE ? ' (מחיר השקה)' : ''}`
+  const activeCount = await countActiveRegistrations(supabase, trip.id, option.id)
+  const packagePrice = youthOptionPrice(option, activeCount)
+  const isEarlyBird = option.regularPrice !== null && packagePrice < option.regularPrice
+  const optionLine = `האפשרות שנבחרה: ${option.title}, ${option.dates}`
+  const priceLine = `מחיר החבילה שנקבע: ${packagePrice.toLocaleString()} ש"ח${isEarlyBird ? ' (מחיר השקה)' : ''}`
 
   const { error } = await supabase.from('trip_registrations').insert({
     trip_id: trip.id,
@@ -176,6 +210,8 @@ export async function POST(req: NextRequest) {
     id_number: idNumber,
     email,
     passport_file: passportPath,
+    face_photo_file: facePath,
+    trip_option: option.id,
     notes,
     terms_accepted: termsAccepted,
     terms_accepted_at: new Date().toISOString(),
@@ -226,6 +262,7 @@ export async function POST(req: NextRequest) {
       `ההרשמה של ${riderNameHe} ל${trip.title} התקבלה.`,
       ``,
       `--------------------------------------------`,
+      optionLine,
       priceLine,
       `מקדמה: ${deposit.toLocaleString()} ש"ח (אינה ניתנת להחזר)`,
       `--------------------------------------------`,
@@ -240,10 +277,14 @@ export async function POST(req: NextRequest) {
       `--------------------------------------------`,
       `כרטיס טיסה — לא כלול במחיר החבילה`,
       `--------------------------------------------`,
+      `הלוך: שני 05.07.2027 · חזור: ${option.flightBack}`,
+      `עלות משוערת לכרטיס הלוך ושוב: כ-${(FLIGHT_ESTIMATE.out + FLIGHT_ESTIMATE.back).toLocaleString()} ש"ח (הערכה, נבדק ב-${FLIGHT_ESTIMATE.checkedOn}, המחיר משתנה)`,
       `את כרטיס הטיסה מזמינים דרך סוכנת הנסיעות שלנו, עלית ברק, ומצטרפים לטיסת הקבוצה (אל על, תל אביב ⇄ ז'נבה).`,
       `עלית ברק: 050-994-7666`,
       `וואטסאפ: https://wa.me/972509947666`,
       `ההסעות משדה התעופה בז'נבה למורזין ובחזרה כלולות בחבילה.`,
+      ``,
+      option.id === 'nineteen_days' ? LAST_DAYS_TEXT : '',
       ``,
       meetingLine,
       ``,
@@ -271,7 +312,9 @@ export async function POST(req: NextRequest) {
       `מייל: ${email}`,
       `כתובת מגורים: ${address}`,
       `צילום דרכון: ${passportPath ? 'הועלה' : 'לא הועלה'}`,
+      `תמונת פנים לבייק-פס: ${facePath ? 'הועלה' : 'לא הועלה'}`,
       `הצהרות: תנאים כלליים ${termsAccepted ? '✔' : '✘'} · בריאות ${healthDeclared ? '✔' : '✘'} · התחייבות ביטוח ${insuranceCommitted ? '✔' : '✘'}`,
+      optionLine,
       priceLine,
       ``,
       `ממתינים לאישור העברה של מקדמה ₪${deposit} — ההורה התבקש להשיב למייל עם צילום. אחרי קבלה: להוציא קבלה בריווחית ולשלוח.`,
