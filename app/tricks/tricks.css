@@ -39,7 +39,9 @@
 /* טפסים */
 .tg-form label:not(.tg-check),.tg-form legend{display:block;font-weight:700;margin:20px 0 8px;padding:0}
 .tg-form fieldset{border:0;padding:0;margin:20px 0 0}.tg-form legend{margin-top:0!important}
-.tg-form input:not([type=checkbox]),.tg-pick select{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 16px;font-size:17px}
+.tg-form input:not([type=checkbox]),.tg-form select,.tg-pick select{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 16px;font-size:17px}
+.tg-form .ltr{direction:ltr;text-align:left}
+.tg-row{display:grid;gap:10px}.tg-row.two{grid-template-columns:1fr 1fr}.tg-row.three{grid-template-columns:1fr 1.35fr 1.15fr}.tg-form .tg-row select{padding-inline:10px}
 .tg-form small{color:var(--mut);display:block;margin-top:6px;font-size:14px}
 .tg-form .tg-btn{width:100%;margin-top:24px}.tg-form>p{margin-top:10px;color:var(--mut)}
 .tg-check{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}

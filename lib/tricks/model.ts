@@ -47,8 +47,33 @@ export function pointsFor(id: TrickId, amount: number): number {
   return Math.floor(Math.min(amount, t.max) / t.perPoint)
 }
 
-export const AGE_GROUPS = ['8-10', '11-13', '14-16'] as const
-export type AgeGroup = (typeof AGE_GROUPS)[number]
+/** גבולות קבוצות הגיל. זה המקום היחיד שמשנים: ההרשמה, הטבלה והבוט נגזרים מכאן. */
+export const AGE_BANDS = [
+  { min: 8, max: 10 },
+  { min: 11, max: 13 },
+  { min: 14, max: 16 },
+]
+export type AgeGroup = string
+const label = (b: { min: number; max: number }): AgeGroup => `${b.min}-${b.max}`
+export const AGE_GROUPS: AgeGroup[] = AGE_BANDS.map(label)
+
+/** גיל לפי שנתון: השנה הנוכחית פחות שנת הלידה. כל השנתון עולה יחד ב-1 בינואר. */
+export const yearAge = (birthDate: string, now = new Date()) => now.getFullYear() - Number(birthDate.slice(0, 4))
+
+/** קבוצת הגיל לפי תאריך לידה (YYYY-MM-DD), או null אם השנתון מחוץ לטווח המשחק. */
+export function ageGroupOf(birthDate: string, now = new Date()): AgeGroup | null {
+  const age = yearAge(birthDate, now)
+  const band = AGE_BANDS.find(b => age >= b.min && age <= b.max)
+  return band ? label(band) : null
+}
+
+/** תאריך תקין בפורמט YYYY-MM-DD, או null אם אין תאריך כזה (למשל 31 בפברואר) או שהוא בעתיד. */
+export function toBirthDate(year: string, month: string, day: string, now = new Date()): string | null {
+  if (!year || !month || !day) return null
+  const d = new Date(Number(year), Number(month) - 1, Number(day))
+  if (d.getMonth() !== Number(month) - 1 || d.getDate() !== Number(day) || d > now) return null
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+}
 
 /** האתגר מוגרל רק כשהמצלמה כבר פתוחה, כדי שאי אפשר יהיה להכין סרטון מראש. */
 export const CHALLENGES = [
@@ -78,8 +103,16 @@ export interface Clip {
 
 export interface Rider {
   id: string
+  /** השם היחיד שילדים אחרים רואים. */
   username: string
-  age: AgeGroup
+  // פרטים אישיים: לא להציג בטבלה או בכל מסך שילדים אחרים רואים.
+  // חסרים אצל מי שנרשם לפני שההרשמה ביקשה אותם.
+  firstName?: string
+  lastName?: string
+  birthDate?: string
+  parentEmail?: string
+  /** רק ברישומים ישנים, שבהם הקבוצה נבחרה ביד. לקריאה משתמשים ב-riderGroup. */
+  age?: AgeGroup
   color: string
   salt: string
   codeHash: string
@@ -91,23 +124,30 @@ export interface Rider {
   best: number
 }
 
+/** הקבוצה של רוכב רשום, מחושבת מחדש בכל פעם. מי שמחוץ לטווח נשאר בקבוצה הקרובה, כדי לא להיעלם מהטבלה. */
+export function riderGroup(r: Pick<Rider, 'birthDate' | 'age'>, now = new Date()): AgeGroup {
+  const age = r.birthDate ? yearAge(r.birthDate, now) : parseInt(r.age ?? '', 10)
+  const band = AGE_BANDS.find(b => age <= b.max) ?? (Number.isNaN(age) ? AGE_BANDS[0] : AGE_BANDS[AGE_BANDS.length - 1])
+  return label(band)
+}
+
 /** רוכבים לדוגמה בטבלה. לא ילדים אמיתיים — מסומנים במסך כ"לדוגמה". */
 export const DEMO: { username: string; age: AgeGroup; by: Partial<Record<TrickId, number>> }[] = [
-  { username: 'ברק_על_גלגל', age: '11-13', by: { bunnyhop: 6, manual: 4, trackstand: 8 } },
-  { username: 'שועל_השביל', age: '11-13', by: { wheelie: 7, endo: 2 } },
-  { username: 'סלע22', age: '11-13', by: { bunnyhop: 4, trackstand: 2 } },
-  { username: 'רוח_צפונית', age: '14-16', by: { bunnyhop: 9, manual: 8, wheelie: 10, endo: 4 } },
-  { username: 'חרמון', age: '14-16', by: { trackstand: 14, manual: 5 } },
-  { username: 'טורבו', age: '14-16', by: { bunnyhop: 7 } },
-  { username: 'צבי_קטן', age: '8-10', by: { trackstand: 5, bunnyhop: 2 } },
-  { username: 'לביאה', age: '8-10', by: { trackstand: 3, manual: 2, wheelie: 2 } },
-  { username: 'דרקון_ירוק', age: '8-10', by: { bunnyhop: 1 } },
+  { username: 'ברק_על_גלגל', age: AGE_GROUPS[1], by: { bunnyhop: 6, manual: 4, trackstand: 8 } },
+  { username: 'שועל_השביל', age: AGE_GROUPS[1], by: { wheelie: 7, endo: 2 } },
+  { username: 'סלע22', age: AGE_GROUPS[1], by: { bunnyhop: 4, trackstand: 2 } },
+  { username: 'רוח_צפונית', age: AGE_GROUPS[2], by: { bunnyhop: 9, manual: 8, wheelie: 10, endo: 4 } },
+  { username: 'חרמון', age: AGE_GROUPS[2], by: { trackstand: 14, manual: 5 } },
+  { username: 'טורבו', age: AGE_GROUPS[2], by: { bunnyhop: 7 } },
+  { username: 'צבי_קטן', age: AGE_GROUPS[0], by: { trackstand: 5, bunnyhop: 2 } },
+  { username: 'לביאה', age: AGE_GROUPS[0], by: { trackstand: 3, manual: 2, wheelie: 2 } },
+  { username: 'דרקון_ירוק', age: AGE_GROUPS[0], by: { bunnyhop: 1 } },
 ]
 
 export interface BoardRow { username: string; points: number; me: boolean; demo: boolean }
 
 export function board(riders: Rider[], clips: Clip[], meId: string, age: AgeGroup, trick: TrickId | 'all'): BoardRow[] {
-  const real = riders.filter(r => r.age === age).map(r => ({
+  const real = riders.filter(r => riderGroup(r) === age).map(r => ({
     username: r.username, me: r.id === meId, demo: false,
     points: clips.filter(c => c.userId === r.id && c.status === 'approved' && (trick === 'all' || c.trick === trick)).reduce((s, c) => s + c.points, 0),
   }))
@@ -132,3 +172,17 @@ export function usernameError(name: string, taken: string[]): string | null {
   if (taken.some(t => t.toLowerCase() === n.toLowerCase())) return 'השם הזה כבר תפוס. נסו שם אחר.'
   return null
 }
+
+export function personNameError(name: string, what: string): string | null {
+  const n = name.trim()
+  return n.length < 2 || !/^[\p{L}\p{M} '"׳״.-]+$/u.test(n) ? `צריך לכתוב ${what}, באותיות בלבד.` : null
+}
+
+/** שם המשתמש גלוי לכולם, ולכן אסור שיהיו בו גם השם הפרטי וגם שם המשפחה. */
+export function revealsFullName(username: string, first: string, last: string): boolean {
+  const u = username.toLowerCase()
+  const has = (x: string) => u.includes(x.trim().toLowerCase().replace(/[^\p{L}]+/gu, '_')) || u.includes(x.trim().toLowerCase().replace(/[^\p{L}]+/gu, ''))
+  return has(first) && has(last)
+}
+
+export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(s.trim())

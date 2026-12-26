@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { type TrickId, board, trickById } from '@/lib/tricks/model'
+import { type TrickId, board, riderGroup, trickById } from '@/lib/tricks/model'
 import { type State, type Style, setStyle, useTricks } from '@/lib/tricks/store'
 import { Icon, type IconName } from './Art'
 import Welcome from './Welcome'
@@ -77,6 +77,6 @@ export function PilotBar({ style }: { style: Style }) {
 
 export function rankOf(s: State, meId: string) {
   const me = s.riders.find(r => r.id === meId)!
-  return board(s.riders, s.clips, meId, me.age, 'all').findIndex(r => r.me) + 1
+  return board(s.riders, s.clips, meId, riderGroup(me), 'all').findIndex(r => r.me) + 1
 }
 export const trickName = (id: TrickId) => trickById(id).name

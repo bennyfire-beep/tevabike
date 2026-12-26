@@ -1,5 +1,5 @@
 'use client'
-import { type Rider, TRICKS, dailyTrick } from '@/lib/tricks/model'
+import { type Rider, TRICKS, dailyTrick, riderGroup } from '@/lib/tricks/model'
 import { type State, logout, removeRider } from '@/lib/tricks/store'
 import { Hills, Lives, RiderG, TrickIcon } from './Art'
 import { type Go, rankOf } from './TricksApp'
@@ -37,7 +37,7 @@ export default function Home({ s, me, go }: { s: State; me: Rider; go: Go }) {
       ) : (
         <>
           <header className="tg-hello">
-            <div><h1>{me.username}</h1><p>מקום {rank} בגילאי {me.age}</p></div>
+            <div><h1>{me.username}</h1><p>מקום {rank} בגילאי {riderGroup(me)}</p></div>
             <TrickIcon trick="ride" size={92} accent={me.color} />
           </header>
           <section className="tg-score"><div><strong>{pts}</strong><span>נקודות</span></div><div><Lives n={me.lives} size={30} /><span>{me.lives === 1 ? 'חיים אחד' : `${me.lives} חיים`} למשחק</span></div></section>

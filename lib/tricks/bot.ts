@@ -5,7 +5,7 @@
 // מ-18. כאן שום דבר שהילד כותב לא נשלח לשרת. אם בוחרים בהמשך ספק AI שמתאים
 // לילדים, מחליפים רק את ה-fallback שבסוף; כללי הבטיחות חייבים להישאר לפניו.
 
-import { type Clip, type Rider, type TrickId, TRICKS, dailyTrick, trickById } from './model'
+import { type Clip, type Rider, type TrickId, TRICKS, dailyTrick, riderGroup, trickById } from './model'
 
 export interface BotCtx { rider: Rider; clips: Clip[]; rank: number; now?: Date }
 export type BotAction = { label: string; go: 'capture' | 'game' | 'board'; trick?: TrickId }
@@ -50,7 +50,7 @@ export function reply(input: string, ctx: BotCtx): BotReply {
   if (has(/אתה (אמיתי|בן אדם|רובוט|בוט)|מי אתה|איך קוראים לך|מה השם שלך/))
     return { intent: 'who', text: 'אני חישוק, הבוט של טבע בייק. אני תוכנה ולא בן אדם. אני מכיר טריקים, ניקוד ואת המשחק. על דברים אחרים כדאי לשאול הורה או מדריך.' }
   if (has(/כמה נקודות|הנקודות שלי|מה הניקוד שלי|מקום|דירוג|טבלה|מוביל/) && !trick)
-    return { intent: 'points', text: `יש לך ${pts} נקודות, ואתה במקום ${ctx.rank} בגילאי ${ctx.rider.age}.`, action: { label: 'לטבלה', go: 'board' } }
+    return { intent: 'points', text: `יש לך ${pts} נקודות, ואתה במקום ${ctx.rank} בגילאי ${riderGroup(ctx.rider, ctx.now)}.`, action: { label: 'לטבלה', go: 'board' } }
   if (has(/חיים|נגמרו לי|לשחק|משחק/))
     return { intent: 'lives', text: ctx.rider.lives > 0
       ? `יש לך ${ctx.rider.lives === 1 ? 'חיים אחד' : `${ctx.rider.lives} חיים`}. כל טריק אמיתי שמדריך מאשר נותן לך עוד אחד.`

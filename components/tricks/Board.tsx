@@ -1,10 +1,10 @@
 'use client'
 import { useState } from 'react'
-import { AGE_GROUPS, type AgeGroup, type Rider, TRICKS, type TrickId, board } from '@/lib/tricks/model'
+import { AGE_GROUPS, type AgeGroup, type Rider, TRICKS, type TrickId, board, riderGroup } from '@/lib/tricks/model'
 import type { State } from '@/lib/tricks/store'
 
 export default function Board({ s, me }: { s: State; me: Rider }) {
-  const [age, setAge] = useState<AgeGroup>(me.age)
+  const [age, setAge] = useState<AgeGroup>(riderGroup(me))
   const [trick, setTrick] = useState<TrickId | 'all'>('all')
   const rows = board(s.riders, s.clips, me.id, age, trick)
   const top = Math.max(1, rows[0]?.points ?? 1)
@@ -22,7 +22,7 @@ export default function Board({ s, me }: { s: State; me: Rider }) {
           <strong>{r.points}</strong>
         </li>
       ))}</ol>
-      <p className="tg-fine">מוצגים רק שם משתמש ונקודות. שמות שמסומנים ״לדוגמה״ הם לא רוכבים אמיתיים.</p>
+      <p className="tg-fine">מוצגים רק שם משתמש, קבוצת גיל ונקודות. שמות שמסומנים ״לדוגמה״ הם לא רוכבים אמיתיים.</p>
     </section>
   )
 }

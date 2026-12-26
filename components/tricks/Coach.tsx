@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { type Clip, type Rider, pointsFor, trickById } from '@/lib/tricks/model'
+import { type Clip, type Rider, pointsFor, riderGroup, trickById } from '@/lib/tricks/model'
 import { decide, useTricks, videos } from '@/lib/tricks/store'
 import { TrickIcon } from './Art'
 import { PilotBar } from './TricksApp'
@@ -44,7 +44,7 @@ function Card({ c, rider }: { c: Clip; rider?: Rider }) {
   }, [c.id])
   return (
     <article className="tg-card">
-      <header><TrickIcon trick={c.trick} size={60} accent={rider?.color} /><div><h2>{rider?.username}, {t.name}</h2><p>גילאי {rider?.age}. הרוכב כתב: {c.claimed} {t.unit}</p></div></header>
+      <header><TrickIcon trick={c.trick} size={60} accent={rider?.color} /><div><h2>{rider?.username}, {t.name}</h2><p>{rider && `גילאי ${riderGroup(rider)}. `}הרוכב כתב: {c.claimed} {t.unit}</p></div></header>
       {url ? <video className="tg-play" src={url} controls playsInline muted /> : <p className="tg-empty">{gone ? 'הסרטון לא נמצא במכשיר הזה.' : 'טוען סרטון...'}</p>}
       {[`בתחילת הסרטון רואים: ${c.challenge}`, 'יש קסדה סגורה', `רואים ${t.name} אמיתי`].map((x, i) => (
         <label className="tg-check" key={x}><input type="checkbox" checked={checks[i]} onChange={e => setChecks(checks.map((v, j) => j === i ? e.target.checked : v))} /><span>{x}</span></label>

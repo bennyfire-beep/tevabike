@@ -2,7 +2,7 @@
 // שמירה מקומית לפיילוט: הכול נשאר במכשיר הזה. אין כאן שרת ואין מסד נתונים.
 // הקוד בן 4 הספרות מפריד בין ילדים על אותו מכשיר. הוא לא הגנה אמיתית.
 import { useSyncExternalStore } from 'react'
-import { type AgeGroup, type Clip, type Rider, type TrickId, pointsFor } from './model'
+import { type Clip, type Rider, type TrickId, pointsFor } from './model'
 
 export type Style = 'clean' | 'trail'
 export interface Msg { id: string; userId: string; from: 'bot' | 'me'; text: string; at: number; read: boolean }
@@ -39,11 +39,15 @@ async function hash(salt: string, code: string) {
   return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function signup(p: { username: string; age: AgeGroup; color: string; code: string; parentName: string; voiceOk: boolean }) {
+export interface SignupData {
+  username: string; firstName: string; lastName: string; birthDate: string; color: string; code: string
+  parentName: string; parentEmail: string; voiceOk: boolean
+}
+export async function signup(p: SignupData) {
   const salt = uid()
   const rider: Rider = {
-    id: uid(), username: p.username.trim(), age: p.age, color: p.color, salt, codeHash: await hash(salt, p.code),
-    parentName: p.parentName.trim(), voiceOk: p.voiceOk, consentAt: Date.now(), lives: 1, level: 0, best: 0,
+    id: uid(), username: p.username.trim(), firstName: p.firstName.trim(), lastName: p.lastName.trim(), birthDate: p.birthDate, color: p.color, salt, codeHash: await hash(salt, p.code),
+    parentName: p.parentName.trim(), parentEmail: p.parentEmail.trim(), voiceOk: p.voiceOk, consentAt: Date.now(), lives: 1, level: 0, best: 0,
   }
   set({ riders: [...state.riders, rider], meId: rider.id })
   botSend(rider.id, `היי ${rider.username}, אני חישוק, הבוט של טבע בייק. קיבלת חיים אחד מתנה, כדי שתכיר את המשחק. חיים נוספים מרוויחים בטריקים אמיתיים.`)
