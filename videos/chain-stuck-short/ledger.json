@@ -1,7 +1,75 @@
-{"fps":30,"seams":[
-{"id":"jam-question","cut":5.2,"exit":{"selector":"#s1","axis":"x","dir":1},"entry":{"selector":"#s2","axis":"x","dir":1}},
-{"id":"question-fix","cut":9.4,"exit":{"selector":"#s2","axis":"x","dir":1},"entry":{"selector":"#s3","axis":"x","dir":1}},
-{"id":"fix-run","cut":15.2,"exit":{"selector":"#s3","axis":"x","dir":1},"entry":{"selector":"#s4","axis":"x","dir":1}},
-{"id":"run-vote","cut":21.0,"exit":{"selector":"#s4","axis":"x","dir":1},"entry":{"selector":"#s5","axis":"x","dir":1}},
-{"id":"vote-logo","cut":25.6,"exit":{"selector":"#s5","axis":"x","dir":1},"entry":{"selector":"#s6","axis":"x","dir":1}}
-]}
+{
+ "fps": 30,
+ "seams": [
+  {
+   "id": "jam-question",
+   "cut": 6.6,
+   "exit": {
+    "selector": "#s1",
+    "axis": "x",
+    "dir": 1
+   },
+   "entry": {
+    "selector": "#s2",
+    "axis": "x",
+    "dir": 1
+   }
+  },
+  {
+   "id": "question-fix",
+   "cut": 10.6,
+   "exit": {
+    "selector": "#s2",
+    "axis": "x",
+    "dir": 1
+   },
+   "entry": {
+    "selector": "#s3",
+    "axis": "x",
+    "dir": 1
+   }
+  },
+  {
+   "id": "fix-run",
+   "cut": 19.6,
+   "exit": {
+    "selector": "#s3",
+    "axis": "x",
+    "dir": 1
+   },
+   "entry": {
+    "selector": "#s4",
+    "axis": "x",
+    "dir": 1
+   }
+  },
+  {
+   "id": "run-vote",
+   "cut": 27.1,
+   "exit": {
+    "selector": "#s4",
+    "axis": "x",
+    "dir": 1
+   },
+   "entry": {
+    "selector": "#s5",
+    "axis": "x",
+    "dir": 1
+   }
+  },
+  {
+   "id": "vote-logo",
+   "cut": 31.1,
+   "exit": {
+    "selector": "#s5",
+    "axis": "x",
+    "dir": 1
+   },
+   "entry": {
+    "selector": "#s6",
+    "axis": "x",
+    "dir": 1
+   }
+  }
+ ]
+}

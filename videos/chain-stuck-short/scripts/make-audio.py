@@ -1,7 +1,10 @@
-"""Synthesize the soundtrack (music bed + effects) for the short. No samples, no licences."""
-import os, wave
+"""Synthesize the soundtrack (music bed + effects), then lay the narration in assets/vo/NN.mp3 over it."""
+import json, os, subprocess, wave
 import numpy as np
-SR, D = 48000, 29.0
+HERE = os.path.dirname(os.path.abspath(__file__))
+TIMING = json.load(open(os.path.join(HERE, "timing.json")))
+M = lambda t: float(np.interp(t, *zip(*TIMING["warp"])))   # silent-cut time -> narrated time
+SR, D = 48000, TIMING["duration"]
 N = int(SR * D); mix = np.zeros((N, 2)); rng = np.random.default_rng(7)
 def add(s, t, g=1.0, pan=0.0):
     i = int(t * SR); s = s[: max(0, N - i)]
@@ -24,16 +27,16 @@ def tick(f): t = T(.05); return np.sin(2*np.pi*f*t) * np.exp(-t / .008)
 # freewheeling chain, then the jam
 for t in np.arange(0, 1.58, 1.6/46): add(hat(.006), t, .5, .2)
 add(metal([310, 523, 847, 1310, 2140], 1.1), 1.6, 1.0); add(kick(), 1.6, 1.1); add(snare(), 1.6, .8)
-for t in (2.55, 3.05, 4.35): add(metal([210, 390, 640], .3), t + .12, .45)
+for t in (2.55, 3.05, 4.35): add(metal([210, 390, 640], .3), M(t) + .12, .45)
 # clock ticks through the whole race
-for s in range(26):
-    if s < 25.6: add(tick(2100 if s % 2 else 1650), s, .3)
+for s in range(32):
+    if s < M(25.6): add(tick(2100 if s % 2 else 1650), s, .3)
 # groove starts after the jam: 120 bpm, silence in the comma before it
 B = .5; notes = [55, 55, 65.41, 49]
-for b in range(int((25.6 - 5.2) / B) + 1):
-    t = 5.2 + b * B
-    if t >= 25.55: break
-    calm = 11.75 <= t < 13.45                          # "every second feels like a minute"
+for b in range(int((M(25.6) - M(5.2)) / B) + 1):
+    t = M(5.2) + b * B
+    if t >= M(25.6) - .05: break
+    calm = M(11.75) <= t < M(13.45)                          # "every second feels like a minute"
     f = notes[(b // 4) % 4]
     if not calm:
         add(kick(), t, .75)
@@ -42,14 +45,23 @@ for b in range(int((25.6 - 5.2) / B) + 1):
         add(bass(f, .24), t, .26); add(bass(f, .2), t + B/2, .2)
         for j, m in enumerate((4, 6, 8, 6)[b % 4:b % 4 + 1]): add(pluck(f * m), t + B/2, .1, .4)
     else: add(kick(), t, .45); add(kick(), t + .16, .3)
-for c in (5.2, 9.4, 15.2, 21.0, 25.6): add(whoosh(), c - .25, 1.3)
-for t in (10.4, 10.95, 11.5): add(metal([480, 910, 1480], .18), t, .3)
-add(metal([620, 1180, 1960], .5), 13.2, .5)
-for i in range(34): add(hat(.006), 13.5 + 1.7 * ((i + 1) / 34) ** (1/3), .4)
-for i, f in enumerate((220, 277.2, 329.6, 440)): add(pluck(f), 25.65 + i * .11, .45); add(pluck(f), 26.75, .28)
-add(bass(55, 2.6), 25.65, .35); add(kick(), 25.65, .8)
+for c in (5.2, 9.4, 15.2, 21.0, 25.6): add(whoosh(), M(c) - .25, 1.3)
+for t in (10.4, 10.95, 11.5): add(metal([480, 910, 1480], .18), M(t), .3)
+add(metal([620, 1180, 1960], .5), M(13.2), .5)
+for i in range(34): add(hat(.006), M(13.5) + (M(15.2) - M(13.5)) * ((i + 1) / 34) ** (1/3), .4)
+for i, f in enumerate((220, 277.2, 329.6, 440)): add(pluck(f), M(25.65) + i * .11, .45); add(pluck(f), M(26.75), .28)
+add(bass(55, 2.6), M(25.65), .35); add(kick(), M(25.65), .8)
 mix = np.tanh(mix * 1.15); mix *= .84 / np.abs(mix).max()
+# narration: duck the bed under every line
+vo = np.zeros(N); duck = np.ones(N)
+for i, t in enumerate(TIMING["vo"]):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(HERE, "..", "assets", "vo", f"{i:02d}.mp3"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], stdout=subprocess.PIPE, check=True).stdout
+    v = np.frombuffer(raw, "<f4"); a = int(t * SR); v = v[: N - a]
+    vo[a:a + len(v)] += v; duck[max(0, a - 2400):a + len(v)] = .3
+k = int(.12 * SR); c = np.cumsum(np.pad(duck, (k, 0), mode="edge")); duck = (c[k:] - c[:-k]) / k
+mix *= duck[:, None]; mix += (vo * .8 / np.abs(vo).max())[:, None]
+mix *= .92 / np.abs(mix).max()
 fade = int(.6 * SR); mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "mix.wav")
+out = os.path.join(HERE, "..", "assets", "mix.wav")
 with wave.open(out, "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype("<i2").tobytes())

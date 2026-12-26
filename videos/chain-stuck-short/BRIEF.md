@@ -7,7 +7,7 @@ destination: youtube-shorts
 aspect: 1080x1920
 language: he
 length: 29s
-narration: no
+narration: yes
 ---
 
 Animated (no footage) short for Teva Bike. A race clock runs through the whole piece.
