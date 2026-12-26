@@ -1,0 +1,10 @@
+{
+  "name": "chain-stuck-short",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.75 preview",
+    "check": "npx --yes hyperframes@0.10.75 check",
+    "render": "npx --yes hyperframes@0.10.75 render"
+  }
+}

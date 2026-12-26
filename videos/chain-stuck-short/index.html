@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<title>השרשרת נתקעה</title>
+<script src="vendor/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Heebo";src:url("assets/fonts/heebo-hebrew-wght-normal.woff2") format("woff2");font-weight:100 900;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Heebo";src:url("assets/fonts/heebo-latin-wght-normal.woff2") format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0C1814}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0C1814;font-family:"Heebo",sans-serif;font-weight:900;color:#F5F2EE;direction:rtl}
+.scene{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+.art{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.hills{position:absolute;left:0;top:1500px;width:1080px;height:420px;fill:#152A1E}
+#s3 .hills{fill:#DDE3DB}#s5 .hills{fill:#9C1866}
+.line{position:absolute;left:80px;width:820px;text-align:center;font-size:98px;line-height:1.08;letter-spacing:-2px}
+.sub{font-size:61px;line-height:1.2;letter-spacing:-1px}
+.pink{color:#FF5DB4}
+#timer{position:absolute;left:280px;top:206px;width:420px;height:116px;border-radius:24px;background:#08110D;border:4px solid #F5F2EE;color:#F5F2EE;font-size:78px;line-height:106px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+#dot{position:absolute;left:30px;top:44px;width:22px;height:22px;border-radius:50%;background:#FF5DB4}
+#clock{position:absolute;left:62px;top:0;width:330px;height:106px}
+#s1,#s2{background:#0C1814}
+#s3{background:#F5F2EE;color:#0C1814}
+#s4{background:#1F3D2A}
+#s5{background:#B51E77}
+#s6{background:#0C1814}
+#s3 .pink{color:#B51E77}
+.card{position:absolute;left:90px;width:800px;height:270px;border-radius:44px}
+.card .t{position:absolute;right:60px;top:55px;width:420px;font-size:138px;line-height:1.15;text-align:right}
+.card svg{position:absolute;left:60px;top:20px;width:230px;height:230px}
+#cA{top:610px;background:#F5F2EE;color:#0C1814}
+#cB{top:910px;background:#D4288A;color:#fff}
+#vA{top:560px;background:#F5F2EE;color:#0C1814}
+#vB{top:850px;background:#0C1814;color:#F5F2EE}
+#logo{position:absolute;left:115px;top:560px;width:750px;height:197px}
+#url{position:absolute;left:190px;top:960px;width:600px;height:120px;border-radius:60px;background:#D4288A;color:#fff;font-size:64px;line-height:116px;text-align:center;direction:ltr}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="35.2" data-width="1080" data-height="1920">
+  <audio id="mix" src="assets/mix.wav" data-start="0" data-duration="35.2" data-track-index="9" data-volume="1"></audio>
+
+  <section id="scene1" class="scene clip" data-start="0" data-duration="6.6" data-track-index="0"><div id="s1" class="scene"><svg class="hills" viewBox="0 0 1080 420" data-layout-ignore><path d="M0 420V210L150 90L270 200L430 40L600 230L740 120L900 250L1080 110V420Z"/></svg>
+    <svg class="art" id="art1" viewBox="0 0 1080 1920"></svg>
+    <div class="line" id="s1a" style="top:350px">השעון רץ.</div>
+    <div class="line pink" id="s1b" style="top:450px">והשרשרת תקועה.</div>
+    <div class="line sub" id="s1c" style="top:1070px">קרה לנו באליפות ישראל באנדורו, בטבריה</div>
+  </div></section>
+
+  <section id="scene2" class="scene clip" data-start="6.6" data-duration="4" data-track-index="1"><div id="s2" class="scene"><svg class="hills" viewBox="0 0 1080 420" data-layout-ignore><path d="M0 420V210L150 90L270 200L430 40L600 230L740 120L900 250L1080 110V420Z"/></svg>
+    <div class="line" id="s2a" style="top:345px">מה הייתם עושים עכשיו?</div>
+    <div class="card" id="cA"><div class="t">לתקן?</div><svg viewBox="0 0 340 340" class="wrench"></svg></div>
+    <div class="card" id="cB"><div class="t">לרוץ?</div><svg viewBox="0 0 340 340" class="runner"></svg></div>
+  </div></section>
+
+  <section id="scene3" class="scene clip" data-start="10.6" data-duration="9" data-track-index="0"><div id="s3" class="scene"><svg class="hills" viewBox="0 0 1080 420" data-layout-ignore><path d="M0 420V210L150 90L270 200L430 40L600 230L740 120L900 250L1080 110V420Z"/></svg>
+    <svg class="art" id="art3" viewBox="0 0 1080 1920"></svg>
+    <div class="line pink" id="s3t" style="top:325px;font-size:150px">מתקנים</div>
+    <div class="line sub" id="s3a" style="top:1080px">עוצרים. הידיים שחורות משמן.</div>
+    <div class="line sub" id="s3b" style="top:1080px">כל שנייה מרגישה כמו דקה.</div>
+    <div class="line sub" id="s3c" style="top:1080px">אבל אפשר לדווש עד הסוף.</div>
+  </div></section>
+
+  <section id="scene4" class="scene clip" data-start="19.6" data-duration="7.5" data-track-index="1"><div id="s4" class="scene">
+    <svg class="art" id="art4" viewBox="0 0 1080 1920"></svg>
+    <div class="line pink" id="s4t" style="top:325px;font-size:150px">רצים</div>
+    <div class="line sub" id="s4a" style="top:510px">לא עוצרים לשנייה.</div>
+    <div class="line sub" id="s4b" style="top:510px">בירידה עוד מתגלגלים.</div>
+    <div class="line sub" id="s4c" style="top:510px">בעלייה? משלמים ברגליים.</div>
+  </div></section>
+
+  <section id="scene5" class="scene clip" data-start="27.1" data-duration="4" data-track-index="0"><div id="s5" class="scene"><svg class="hills" viewBox="0 0 1080 420" data-layout-ignore><path d="M0 420V210L150 90L270 200L430 40L600 230L740 120L900 250L1080 110V420Z"/></svg>
+    <div class="line" id="s5a" style="top:335px">אז מה אתם הייתם בוחרים?</div>
+    <div class="card" id="vA"><div class="t">לתקן</div><svg viewBox="0 0 340 340" class="wrench"></svg></div>
+    <div class="card" id="vB"><div class="t">לרוץ</div><svg viewBox="0 0 340 340" class="runner"></svg></div>
+    <div class="line sub" id="s5b" style="top:1140px;font-size:72px">תכתבו לנו בתגובות</div>
+  </div></section>
+
+  <section id="scene6" class="scene clip" data-start="31.1" data-duration="4.1" data-track-index="1"><div id="s6" class="scene"><svg class="hills" viewBox="0 0 1080 420" data-layout-ignore><path d="M0 420V210L150 90L270 200L430 40L600 230L740 120L900 250L1080 110V420Z"/></svg>
+    <img id="logo" src="assets/teva-bike-logo.png" alt="Teva Bike" />
+    <div class="line sub" id="s6a" style="top:800px">בית ספר לאופני הרים</div>
+    <div id="url">tevabike.com</div>
+  </div></section>
+
+  <div id="timer" class="clip" data-start="0" data-duration="31.1" data-track-index="5"><div id="dot"></div><div id="clock">00:00.0</div></div>
+</div>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+const el=(p,n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const tl=gsap.timeline({paused:true});
+const TAU=Math.PI*2;
+
+/* The choreography below is written on the original silent cut. WARP moves it onto the
+   narration (same knots as scripts/timing.json): positions are remapped, and moves longer
+   than a second stretch with their scene. raw() bypasses it for real-time elements. */
+const WARP=[[0,0],[3.3,3.3],[5.2,6.6],[5.25,6.65],[6.3,8.25],[7.2,9.2],[7.4,9.4],[9.4,10.6],[9.95,11.6],[11.55,14.4],[11.75,14.65],[13.3,16.95],[13.5,17.15],[15.2,19.6],[15.7,20.45],[16.85,22.05],[17,22.2],[18.65,24.2],[18.8,24.4],[21,27.1],[21.7,27.9],[22,28.2],[22.7,29.2],[25.6,31.1],[26.75,32.6],[29,35.2]];
+const M=t=>{for(let i=1;i<WARP.length;i++){const [a,b]=WARP[i-1],[c,d]=WARP[i];if(t<=c)return b+(t-a)*(d-b)/(c-a)}return WARP[WARP.length-1][1]};
+let warping=true;const raw=f=>{warping=false;f();warping=true};
+["to","fromTo","set"].forEach(k=>{const base=tl[k].bind(tl);tl[k]=(...a)=>{const p=a[a.length-1];
+  if(warping&&typeof p==="number"){const v=a[a.length-2];if(v.duration>1)v.duration=M(p+v.duration)-M(p);a[a.length-1]=M(p)}
+  base(...a);return tl}});
+
+/* ---------- drivetrain ---------- */
+const R=235,r=105,CX=740,CY=1010,cx=235,cy=1010;
+function chainPts(mode){           // same point count in both modes, so the paths can be tweened
+  const pts=[],th=Math.acos((R-r)/(CX-cx)); // tangent angle from the line of centres
+  const A=t=>[CX+R*Math.cos(t),CY+R*Math.sin(t)], B=t=>[cx+r*Math.cos(t),cy+r*Math.sin(t)];
+  const u=Math.PI+th,l=Math.PI-th;
+  const a0=A(u),b0=B(u),a1=A(l),b1=B(l);
+  for(let i=0;i<=40;i++)pts.push(A(u+(TAU-2*th)*i/40));        // round the big ring
+  for(let i=1;i<20;i++)pts.push([a1[0]+(b1[0]-a1[0])*i/20,a1[1]+(b1[1]-a1[1])*i/20]);
+  for(let i=0;i<=16;i++)pts.push(B(l+(2*th)*i/16));            // round the cog
+  for(let i=1;i<20;i++)pts.push([b0[0]+(a0[0]-b0[0])*i/20,b0[1]+(a0[1]-b0[1])*i/20]);
+  if(mode==="jam")pts.forEach((p,i)=>{
+    if(i<=40){const k=Math.sin(Math.PI*Math.min(1,i/40));       // fallen off the ring
+      p[0]=CX+(p[0]-CX)*(1-.30*k)-30*k;p[1]=CY+(p[1]-CY)*(1-.12*k)+120*k}
+    else if(i<60){const k=Math.sin(Math.PI*(i-40)/20);p[1]+=120*k}
+    else if(i>76){const k=(i-76)/20;p[1]+=70*Math.sin(k*Math.PI*3)*Math.sin(Math.PI*k)+60*Math.sin(Math.PI*k)}
+  });
+  return "M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")+" Z";
+}
+const GOOD=chainPts("good"),JAM=chainPts("jam");
+function gear(p,x,y,rad,teeth,fill,hole,id){
+  const g=el(p,"g",{id});let d="";
+  for(let i=0;i<teeth;i++){const a=i/teeth*TAU,w=TAU/teeth;
+    [[-.32,rad-16],[-.14,rad+13],[.14,rad+13],[.32,rad-16]].forEach(([o,q],j)=>{d+=(i+j?"L":"M")+(x+q*Math.cos(a+o*w)).toFixed(1)+" "+(y+q*Math.sin(a+o*w)).toFixed(1)})}
+  el(g,"path",{d:d+"Z",fill});
+  for(let i=0;i<5;i++){const a=i/5*TAU;el(g,"circle",{cx:x+rad*.58*Math.cos(a),cy:y+rad*.58*Math.sin(a),r:rad*.19,fill:hole})}
+  el(g,"circle",{cx:x,cy:y,r:rad*.2,fill:hole});return g}
+function drive(id,k,dark){
+  const s=document.getElementById(id),g=el(el(s,"g",{transform:"translate(78 -8) scale(.8)"}),"g",{id:"drv"+k});
+  const hole=dark?"#0C1814":"#F5F2EE",metal=dark?"#5E7A6B":"#1F3D2A";
+  gear(g,CX,CY,R,34,metal,hole,"ring"+k);gear(g,cx,cy,r,15,metal,hole,"cog"+k);
+  const crank=el(g,"g",{id:"crank"+k});
+  el(crank,"line",{x1:CX,y1:CY,x2:CX,y2:CY+255,stroke:"#D4288A","stroke-width":46,"stroke-linecap":"round"});
+  el(crank,"rect",{x:CX-80,y:CY+232,width:160,height:46,rx:14,fill:"#D4288A"});
+  el(crank,"circle",{cx:CX,cy:CY,r:40,fill:"#D4288A"});
+  const c=el(g,"g",{class:"ch"+k}),base={fill:"none","stroke-linejoin":"round"};
+  const link=dark?"#F5F2EE":"#5B6B62",pin=dark?"#0C1814":"#F5F2EE";
+  el(c,"path",{...base,d:GOOD,stroke:link,"stroke-width":14});
+  el(c,"path",{...base,d:GOOD,stroke:link,"stroke-width":34,"stroke-dasharray":"36 12"});
+  el(c,"path",{...base,d:GOOD,stroke:pin,"stroke-width":11,"stroke-linecap":"round","stroke-dasharray":"0.1 23.9","stroke-dashoffset":-6});
+}
+drive("art1",1,true);drive("art3",3,false);
+function spin(k,t,dur,links,ease){  // everything turns together: one ring turn = one circumference of chain
+  const px=links*48;
+  tl.to(`.ch${k} path`,{strokeDashoffset:`-=${px}`,duration:dur,ease},t);
+  tl.to(`#ring${k},#crank${k}`,{rotation:`+=${px/R*180/Math.PI}`,svgOrigin:`${CX} ${CY}`,duration:dur,ease},t);
+  tl.to(`#cog${k}`,{rotation:`+=${px/r*180/Math.PI}`,svgOrigin:`${cx} ${cy}`,duration:dur,ease},t);
+}
+
+/* ---------- icons ---------- */
+document.querySelectorAll("svg.wrench").forEach(s=>{
+  const g=el(s,"g",{transform:"rotate(45 170 170)"});
+  el(g,"path",{d:"M145 130 L145 300 A25 25 0 0 0 195 300 L195 130 A75 75 0 0 0 205 5 L205 65 L170 85 L135 65 L135 5 A75 75 0 0 0 145 130Z",fill:"currentColor"});
+  el(g,"circle",{cx:170,cy:290,r:11,fill:"#D4288A"});
+});
+function bikeShape(g,c){ // travelling left, wheels on y=0
+  const w={fill:"none",stroke:c,"stroke-width":14};
+  [-150,150].forEach((x,i)=>{const h=el(g,"g",{class:"wh"});el(h,"circle",{cx:x,cy:-80,r:73,...w});
+    for(let a=0;a<3;a++)el(h,"line",{x1:x-68*Math.cos(a*1.047),y1:-80-68*Math.sin(a*1.047),x2:x+68*Math.cos(a*1.047),y2:-80+68*Math.sin(a*1.047),stroke:c,"stroke-width":4});h.dataset.x=x});
+  el(g,"path",{d:"M150 -80 L20 -75 L60 -200 L-100 -215 L20 -75 M60 -200 L150 -80 M-150 -80 L-95 -240 L-125 -262",fill:"none",stroke:"#FF5DB4","stroke-width":16,"stroke-linejoin":"round","stroke-linecap":"round"});
+  el(g,"path",{d:"M60 -200 L70 -235 M35 -238 L105 -238",fill:"none",stroke:c,"stroke-width":16,"stroke-linecap":"round"});
+}
+const limb=(g,pts,c,w)=>el(g,"polyline",{points:pts,fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-linejoin":"round"});
+function head(g,x,y,c,h){el(g,"circle",{cx:x,cy:y,r:34,fill:c});el(g,"path",{d:`M${x+42} ${y+8} A44 44 0 0 0 ${x-40} ${y-14} L${x-66} ${y-10} L${x-44} ${y+4} Z`,fill:h})}
+document.querySelectorAll("svg.runner").forEach(s=>{
+  const g=el(s,"g",{}),c="currentColor";
+  limb(g,"195,190 250,235 315,225",c,30);limb(g,"190,190 120,215 125,300",c,30);
+  limb(g,"195,185 160,95",c,46);limb(g,"165,100 215,140 265,115",c,24);limb(g,"160,100 100,135 60,95",c,24);
+  head(g,140,45,c,"#0C1814"===getComputedStyle(s.parentNode).backgroundColor?"#FF5DB4":"#FF9BD0");
+});
+
+/* ---------- scene 4: hillside ---------- */
+const a4=document.getElementById("art4");
+const tilt=el(a4,"g",{id:"tilt"});
+const far=el(tilt,"g",{id:"far"}),near=el(tilt,"g",{id:"near"});
+for(let i=-12;i<6;i++){const x=i*330,h=300+((i*7+70)%5)*45;
+  el(far,"path",{d:`M${x} 1230 L${x+120} ${1230-h} L${x+240} 1230Z`,fill:"#2B5239"})}
+el(tilt,"rect",{x:-3000,y:1220,width:7000,height:2400,fill:"#0C1814"});
+for(let i=-34;i<14;i++){const x=i*140,k=((i*13+520)%7);
+  el(near,"rect",{x:x,y:1280+k*70,width:60+k*12,height:14,rx:7,fill:"#2B5239"});
+  if(i%3===0)el(near,"path",{d:`M${x} 1224 l22 -${26+k*4} l34 -8 l26 ${34+k*4}Z`,fill:"#5E7A6B"})}
+const hero=el(tilt,"g",{transform:"translate(480 1216) scale(1.3)"});
+const bike=el(hero,"g",{id:"bike"});bikeShape(bike,"#F5F2EE");
+const run=el(hero,"g",{id:"run"}),ride=el(hero,"g",{id:"ride"});
+const K="#F5F2EE",SH="#D4288A";
+const leg=(p,id)=>{const g=el(p,"g",{id});limb(g,"0,0 -14,72",K,30);const sh=el(g,"g",{id:id+"b"});limb(sh,"-14,72 14,146 -14,150",K,26);return g};
+const hip=el(run,"g",{transform:"translate(215 -152)"});
+leg(hip,"legA");
+limb(hip,"0,0 -48,-118",SH,54);limb(hip,"-46,-108 -140,-70 -262,-82",K,22);
+leg(hip,"legB");head(hip,-74,-178,K,"#FF9BD0");
+limb(ride,"95,-262 45,-170 30,-62 0,-60",K,28);
+limb(ride,"95,-262 -10,-352",SH,54);limb(ride,"-6,-346 -62,-300 -112,-262",K,22);head(ride,-46,-400,K,"#FF9BD0");
+
+/* ---------- helpers ---------- */
+const inn=(s,t,o={})=>tl.fromTo(s,{x:-90,autoAlpha:0},{x:0,autoAlpha:1,duration:.38,ease:"power3.out",...o},t);
+const pop=(s,t)=>tl.fromTo(s,{scale:.55,autoAlpha:0},{scale:1,autoAlpha:1,duration:.34,ease:"back.out(1.6)"},t);
+const out=(s,t)=>tl.to(s,{x:90,autoAlpha:0,duration:.2,ease:"power2.in"},t);
+
+/* race clock: real elapsed time of the video */
+raw(()=>{for(let i=0;i<311;i++){const t=i/10;tl.set("#clock",{textContent:`00:${String(Math.floor(t)).padStart(2,"0")}.${i%10}`},t)}
+for(let s=0;s<31;s++)tl.fromTo("#dot",{opacity:1},{opacity:.15,duration:.5,ease:"none",immediateRender:false},s)});
+
+/* S1: spin, jam, consequence */
+spin(1,0,1.6,46,"none");
+inn("#s1a",.05);
+tl.to(".ch1 path",{attr:{d:JAM},duration:.16,ease:"power4.out"},1.6);
+tl.fromTo("#drv1",{x:0,y:0},{keyframes:[{x:26,y:-14,duration:.05},{x:-22,y:12,duration:.05},{x:14,y:-8,duration:.05},{x:-8,y:4,duration:.05},{x:0,y:0,duration:.07}],immediateRender:false},1.6);
+tl.to("#crank1,#ring1",{rotation:"-=9",svgOrigin:`${CX} ${CY}`,duration:.3,ease:"power2.out"},1.62);
+tl.fromTo("#timer",{scale:1},{scale:1.22,duration:.14,ease:"power3.out"},1.6);
+tl.to("#timer",{scale:1,duration:.4,ease:"power2.inOut"},1.8);
+pop("#s1b",1.72);
+[2.55,3.05,4.35].forEach(t=>{ // the rider pushes the pedal and it will not move
+  tl.to("#crank1,#ring1",{rotation:"+=8",svgOrigin:`${CX} ${CY}`,duration:.12,ease:"power3.in"},t);
+  tl.to("#crank1,#ring1",{rotation:"-=8",svgOrigin:`${CX} ${CY}`,duration:.22,ease:"power2.out"},t+.12)});
+inn("#s1c",3.4);
+
+/* S2 */
+inn("#s2a",5.25);
+tl.fromTo("#cA",{x:-1050},{x:0,duration:.45,ease:"power3.out"},6.3);
+tl.fromTo("#cA svg",{rotation:-50},{rotation:0,transformOrigin:"50% 50%",duration:.6,ease:"back.out(1.7)"},6.55);
+tl.fromTo("#cB",{x:-1050},{x:0,duration:.45,ease:"power3.out"},7.2);
+tl.fromTo("#cB svg",{x:-120},{x:0,duration:.5,ease:"power3.out"},7.4);
+tl.to("#cA",{scale:1.05,duration:.18,ease:"power2.out"},8.0).to("#cA",{scale:1,duration:.22},8.2);
+tl.to("#cB",{scale:1.05,duration:.18,ease:"power2.out"},8.5).to("#cB",{scale:1,duration:.22},8.7);
+
+/* S3: chain goes back on, then turns */
+tl.set(".ch3 path",{attr:{d:JAM}},0);
+pop("#s3t",9.55);inn("#s3a",9.95);
+[10.4,10.95,11.5].forEach(t=>tl.fromTo("#drv3",{y:0},{keyframes:[{y:-16,duration:.12},{y:0,duration:.2}],immediateRender:false},t));
+out("#s3a",11.55);inn("#s3b",11.75);
+tl.to(".ch3 path",{attr:{d:GOOD},duration:1.35,ease:"power2.inOut"},11.85);
+tl.fromTo("#timer",{scale:1},{scale:1.16,duration:.7,ease:"power1.in",immediateRender:false},11.9);
+tl.to("#timer",{scale:1,duration:.25,ease:"power2.out"},13.2);
+out("#s3b",13.3);inn("#s3c",13.5);
+spin(3,13.5,1.7,34,"power2.in");
+
+/* S4: run, coast, climb */
+tl.set("#ride",{autoAlpha:0},0);
+pop("#s4t",15.35);inn("#s4a",15.7);out("#s4a",16.85);inn("#s4b",17.05);out("#s4b",18.65);inn("#s4c",18.85);
+tl.fromTo("#near",{x:0},{x:900,duration:1.8,ease:"none"},15.2).to("#near",{x:2900,duration:1.8,ease:"power1.in"},17).to("#near",{x:3500,duration:2.2,ease:"power2.out"},18.8);
+tl.fromTo("#far",{x:0},{x:1100,duration:5.8,ease:"sine.inOut"},15.2);
+tl.fromTo("#tilt",{rotation:0},{rotation:-11,svgOrigin:"480 1220",duration:.6,ease:"power2.inOut"},16.8).to("#tilt",{rotation:13,svgOrigin:"480 1220",duration:.7,ease:"power2.inOut"},18.5);
+tl.set("#run",{autoAlpha:0},17).set("#ride",{autoAlpha:1},17).set("#ride",{autoAlpha:0},18.85).set("#run",{autoAlpha:1},18.85);
+document.querySelectorAll("#bike .wh").forEach(w=>{const o={svgOrigin:`${w.dataset.x} -80`};
+  tl.fromTo(w,{rotation:0},{rotation:-480,...o,duration:1.8,ease:"none"},15.2).to(w,{rotation:-1550,...o,duration:1.8,ease:"power1.in"},17).to(w,{rotation:-1870,...o,duration:2.2,ease:"power2.out"},18.8)});
+function stride(t0,t1,step){let i=0;for(let t=t0;t+step<=t1+.01;t+=step,i++){const f=i%2;
+  [["#legA",f],["#legB",1-f]].forEach(([l,q])=>{
+    tl.fromTo(l,{rotation:q?-42:42},{rotation:q?42:-42,svgOrigin:"0 0",duration:step,ease:"sine.inOut",immediateRender:false},t);
+    tl.fromTo(l+"b",{rotation:q?-8:-55},{rotation:q?-55:-8,svgOrigin:"-14 72",duration:step,ease:"sine.inOut",immediateRender:false},t)})}}
+raw(()=>{stride(M(15.2),M(17),.225);stride(M(18.85),M(21),.36)});
+
+/* S5 */
+inn("#s5a",21.05);
+tl.fromTo("#vA",{x:-1050},{x:0,duration:.42,ease:"power3.out"},21.7);
+tl.fromTo("#vB",{x:-1050},{x:0,duration:.42,ease:"power3.out"},22.0);
+pop("#s5b",22.7);
+[["#vA",23.3],["#vB",23.8],["#vA",24.3],["#vB",24.8]].forEach(([c,t])=>tl.to(c,{scale:1.06,duration:.16,ease:"power2.out"},t).to(c,{scale:1,duration:.24},t+.18));
+
+/* S6 */
+inn("#logo",25.65);inn("#s6a",26.15);pop("#url",26.75);
+tl.to("#url",{scale:1.07,duration:.18,ease:"power2.out"},27.8).to("#url",{scale:1,duration:.25},28);
+
+warping=false;
+window.__timelines["main"]=tl;
+
+      // <seams:auto> — generated by seam-stamp.mjs from ledger.json; do not hand-edit.
+      // Regenerate: node <motion-doctrine>/scripts/seam-stamp.mjs --ledger ledger.json --write index.html
+      gsap.set("#s1", { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, filter: "blur(0px)", transformOrigin: "50% 50%" });
+      gsap.set(["#s2","#s3","#s4","#s5","#s6"], { autoAlpha: 0, xPercent: 0, yPercent: 0, scale: 1, filter: "blur(0px)", transformOrigin: "50% 50%" });
+      
+      // SEAM — jam-question : cut (cut @6.6)
+      tl.to("#s1", { xPercent: 12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 6.26);
+      tl.set("#s1", { autoAlpha: 0 }, 6.6);
+      tl.fromTo("#s2", { xPercent: -10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 6.6);
+      
+      // SEAM — question-fix : cut (cut @10.6)
+      tl.to("#s2", { xPercent: 12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 10.26);
+      tl.set("#s2", { autoAlpha: 0 }, 10.6);
+      tl.fromTo("#s3", { xPercent: -10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 10.6);
+      
+      // SEAM — fix-run : cut (cut @19.6)
+      tl.to("#s3", { xPercent: 12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 19.26);
+      tl.set("#s3", { autoAlpha: 0 }, 19.6);
+      tl.fromTo("#s4", { xPercent: -10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 19.6);
+      
+      // SEAM — run-vote : cut (cut @27.1)
+      tl.to("#s4", { xPercent: 12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 26.76);
+      tl.set("#s4", { autoAlpha: 0 }, 27.1);
+      tl.fromTo("#s5", { xPercent: -10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 27.1);
+      
+      // SEAM — vote-logo : cut (cut @31.1)
+      tl.to("#s5", { xPercent: 12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 30.76);
+      tl.set("#s5", { autoAlpha: 0 }, 31.1);
+      tl.fromTo("#s6", { xPercent: -10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 31.1);
+      
+      // </seams:auto>
+</script>
+</body>
+</html>
