@@ -1,0 +1,6 @@
+node_modules/
+snapshots/
+
+.hyperframes/
+# regenerate with: python3 scripts/make-audio.py
+assets/mix.wav
