@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { buildICS } from '@/lib/ics'
+import {
+  EARLY_BIRD_SLOTS, FLIGHT_ESTIMATE, LAST_DAYS_TEXT, YOUTH_OPTIONS, YOUTH_SLUG,
+  youthOption, youthOptionPrice, type YouthOptionId,
+} from '@/lib/morzine-youth'
 
 // ============================================================
 // נתיב: app/api/morzine-youth-register/route.ts
@@ -15,13 +19,11 @@ import { buildICS } from '@/lib/ics'
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-const SLUG = 'morzine-2027-youth'
+const SLUG = YOUTH_SLUG
 
-// מחיר השקה: 8 הנרשמים הפעילים הראשונים (לא מבוטלים) משלמים 10,900 ₪.
+// המחירים והתאריכים ב-lib/morzine-youth.ts.
+// מחיר השקה (שבועיים בלבד): 8 הנרשמים הפעילים הראשונים לאפשרות הזאת.
 // ביטול משחרר מקום — הנרשם הבא בתור מקבל את מחיר ההשקה.
-const EARLY_BIRD_SLOTS = 8
-const EARLY_BIRD_PRICE = 10900
-const REGULAR_PRICE = 11200
 const ADMIN_EMAILS = ['bennyfire@gmail.com', 'talmatoki@gmail.com']
 const FROM = 'טבע בייק <info@mail.tevabike.com>'
 
@@ -58,12 +60,13 @@ async function sendEmail(to: string[], subject: string, text: string, attachment
   }
 }
 
-// סופר נרשמים פעילים (לא מבוטלים) לטיול
-async function countActiveRegistrations(supabase: NonNullable<ReturnType<typeof db>>, tripId: number) {
+// סופר נרשמים פעילים (לא מבוטלים) לאפשרות אחת של הטיול
+async function countActiveRegistrations(supabase: NonNullable<ReturnType<typeof db>>, tripId: number, option: YouthOptionId) {
   const { count, error } = await supabase
     .from('trip_registrations')
     .select('id', { count: 'exact', head: true })
     .eq('trip_id', tripId)
+    .eq('trip_option', option)
     .or('payment_status.is.null,payment_status.neq.cancelled')
   if (error) console.error('[morzine-youth] count failed:', error.message)
   return count ?? 0
@@ -83,15 +86,15 @@ export async function GET() {
 
   if (!trip) return NextResponse.json({ ok: false }, { status: 404 })
 
-  const activeCount = await countActiveRegistrations(supabase, trip.id)
-  const currentPrice = activeCount < EARLY_BIRD_SLOTS ? EARLY_BIRD_PRICE : REGULAR_PRICE
+  const twoWeeks = YOUTH_OPTIONS.two_weeks
+  const activeCount = await countActiveRegistrations(supabase, trip.id, 'two_weeks')
   const earlyBirdSlotsLeft = Math.max(0, EARLY_BIRD_SLOTS - activeCount)
 
   return NextResponse.json({
     ok: true,
-    price: currentPrice,
-    regularPrice: REGULAR_PRICE,
-    earlyBirdPrice: EARLY_BIRD_PRICE,
+    price: youthOptionPrice(twoWeeks, activeCount),
+    regularPrice: twoWeeks.regularPrice,
+    earlyBirdPrice: twoWeeks.price,
     earlyBirdSlotsLeft,
     deposit: Number(trip.deposit_ils),
     tripStart: trip.trip_start,
@@ -133,12 +136,15 @@ export async function POST(req: NextRequest) {
   const email       = s('email')
   const address     = s('address')
   const notes       = s('address') ? `כתובת מגורים: ${address}` : ''
+  const option      = youthOption(s('trip_option'))
   const termsAccepted      = s('terms_accepted') === 'true'
   const healthDeclared     = s('health_declared') === 'true'
   const insuranceCommitted = s('insurance_committed') === 'true'
 
   if (!riderNameHe || !riderNameEn || !birthDate || !idNumber || !riderPhone || !parentPhone || !email || !address)
     return NextResponse.json({ ok: false, error: 'חסרים שדות חובה' }, { status: 400 })
+  if (!option)
+    return NextResponse.json({ ok: false, error: 'יש לבחור אפשרות: שבועיים או 19 יום' }, { status: 400 })
   if (!termsAccepted || !healthDeclared || !insuranceCommitted)
     return NextResponse.json({ ok: false, error: 'יש לאשר את כל ההצהרות כדי להירשם' }, { status: 400 })
 
@@ -188,9 +194,11 @@ export async function POST(req: NextRequest) {
   }
 
   // נועלים את המחיר לנרשם/ת לפי מספר הנרשמים הפעילים ברגע ההרשמה
-  const activeCount = await countActiveRegistrations(supabase, trip.id)
-  const packagePrice = activeCount < EARLY_BIRD_SLOTS ? EARLY_BIRD_PRICE : REGULAR_PRICE
-  const priceLine = `מחיר החבילה שנקבע: ${packagePrice.toLocaleString()} ש"ח${packagePrice === EARLY_BIRD_PRICE ? ' (מחיר השקה)' : ''}`
+  const activeCount = await countActiveRegistrations(supabase, trip.id, option.id)
+  const packagePrice = youthOptionPrice(option, activeCount)
+  const isEarlyBird = option.regularPrice !== null && packagePrice < option.regularPrice
+  const optionLine = `האפשרות שנבחרה: ${option.title}, ${option.dates}`
+  const priceLine = `מחיר החבילה שנקבע: ${packagePrice.toLocaleString()} ש"ח${isEarlyBird ? ' (מחיר השקה)' : ''}`
 
   const { error } = await supabase.from('trip_registrations').insert({
     trip_id: trip.id,
@@ -203,6 +211,7 @@ export async function POST(req: NextRequest) {
     email,
     passport_file: passportPath,
     face_photo_file: facePath,
+    trip_option: option.id,
     notes,
     terms_accepted: termsAccepted,
     terms_accepted_at: new Date().toISOString(),
@@ -253,6 +262,7 @@ export async function POST(req: NextRequest) {
       `ההרשמה של ${riderNameHe} ל${trip.title} התקבלה.`,
       ``,
       `--------------------------------------------`,
+      optionLine,
       priceLine,
       `מקדמה: ${deposit.toLocaleString()} ש"ח (אינה ניתנת להחזר)`,
       `--------------------------------------------`,
@@ -267,10 +277,14 @@ export async function POST(req: NextRequest) {
       `--------------------------------------------`,
       `כרטיס טיסה — לא כלול במחיר החבילה`,
       `--------------------------------------------`,
+      `הלוך: שני 05.07.2027 · חזור: ${option.flightBack}`,
+      `עלות משוערת לכרטיס הלוך ושוב: כ-${(FLIGHT_ESTIMATE.out + FLIGHT_ESTIMATE.back).toLocaleString()} ש"ח (הערכה, נבדק ב-${FLIGHT_ESTIMATE.checkedOn}, המחיר משתנה)`,
       `את כרטיס הטיסה מזמינים דרך סוכנת הנסיעות שלנו, עלית ברק, ומצטרפים לטיסת הקבוצה (אל על, תל אביב ⇄ ז'נבה).`,
       `עלית ברק: 050-994-7666`,
       `וואטסאפ: https://wa.me/972509947666`,
       `ההסעות משדה התעופה בז'נבה למורזין ובחזרה כלולות בחבילה.`,
+      ``,
+      option.id === 'nineteen_days' ? LAST_DAYS_TEXT : '',
       ``,
       meetingLine,
       ``,
@@ -300,6 +314,7 @@ export async function POST(req: NextRequest) {
       `צילום דרכון: ${passportPath ? 'הועלה' : 'לא הועלה'}`,
       `תמונת פנים לבייק-פס: ${facePath ? 'הועלה' : 'לא הועלה'}`,
       `הצהרות: תנאים כלליים ${termsAccepted ? '✔' : '✘'} · בריאות ${healthDeclared ? '✔' : '✘'} · התחייבות ביטוח ${insuranceCommitted ? '✔' : '✘'}`,
+      optionLine,
       priceLine,
       ``,
       `ממתינים לאישור העברה של מקדמה ₪${deposit} — ההורה התבקש להשיב למייל עם צילום. אחרי קבלה: להוציא קבלה בריווחית ולשלוח.`,

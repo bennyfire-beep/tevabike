@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import SleepRideCard from '@/components/SleepRideCard'
 import OpenSessionCard from '@/components/OpenSessionCard'
+import { EARLY_BIRD_SLOTS, YOUTH_OPTIONS } from '@/lib/morzine-youth'
 
 // ─── Brand ───────────────────────────────────────────────────────────────────
 const PINK      = '#D4288A'
@@ -691,18 +692,13 @@ function DaromPromo() {
 // מספר המקומות במחיר השקה נטען חי מה-API של דף מורזין
 function MorzineYouthPromo() {
   const [slotsLeft, setSlotsLeft] = useState<number | null>(null)
-  const [earlyBirdPrice, setEarlyBirdPrice] = useState(13200)
-  const [regularPrice, setRegularPrice] = useState(13800)
+  const { two_weeks: twoWeeks, nineteen_days: nineteenDays } = YOUTH_OPTIONS
 
   useEffect(() => {
     fetch('/api/morzine-youth-register')
       .then(r => r.json())
       .then(d => {
-        if (d.ok) {
-          setSlotsLeft(d.earlyBirdSlotsLeft)
-          setEarlyBirdPrice(d.earlyBirdPrice)
-          setRegularPrice(d.regularPrice)
-        }
+        if (d.ok) setSlotsLeft(d.earlyBirdSlotsLeft)
       })
       .catch(() => {})
   }, [])
@@ -730,11 +726,14 @@ function MorzineYouthPromo() {
             מורזין נוער 2027
           </h2>
           <p style={{ margin: '0 0 16px', color: 'rgba(255,255,255,0.7)', fontSize: 15 }}>
-            חופשת רכיבה לנוער בהרי האלפים · <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>05.07–19.07.2027</span> · לא כולל טיסה
+            חופשת רכיבה לנוער בהרי האלפים · לא כולל טיסה
+            <br />
+            {twoWeeks.title}: <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{twoWeeks.dates}</span>
+            {' '}או {nineteenDays.title}: <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{nineteenDays.dates}</span>
           </p>
           {slotsLeft !== null && slotsLeft > 0 && (
             <p style={{ margin: '0 0 18px', fontSize: 16, fontWeight: 800 }}>
-              🔥 רק 8 הנרשמים הראשונים: {earlyBirdPrice.toLocaleString()} ₪ במקום {regularPrice.toLocaleString()} ₪
+              🔥 רק {EARLY_BIRD_SLOTS} הנרשמים הראשונים לשבועיים: {twoWeeks.price.toLocaleString()} ₪ במקום {twoWeeks.regularPrice?.toLocaleString()} ₪
               <br />
               <span style={{ color: PINK }}>נשארו עוד {slotsLeft} מקומות במחיר השקה</span>
             </p>

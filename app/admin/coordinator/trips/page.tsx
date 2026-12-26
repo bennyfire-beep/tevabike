@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
+import { YOUTH_OPTION_LIST, YOUTH_SLUG, youthOption } from '@/lib/morzine-youth'
 
 // ============================================================
 // נתיב: app/admin/coordinator/trips/page.tsx
@@ -38,6 +39,7 @@ type Reg = {
   passport_expiry: string | null
   passport_file: string | null
   face_photo_file: string | null
+  trip_option: string | null
   shirt_size: string | null
   wants_rental: boolean
   rental_size: string | null
@@ -58,9 +60,6 @@ type Reg = {
 
 // רק בני ושיר. תואם ל-is_salary_admin() בבסיס הנתונים.
 const TRIP_ADMINS = ['bennyfire@gmail.com', 'shirkobi8@gmail.com']
-
-// הטיול היחיד שבו נדרשת תמונת פנים (בייק-פס של 8 ימים ומעלה)
-const YOUTH_SLUG = 'morzine-2027-youth'
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'ממתין למקדמה',
@@ -307,7 +306,17 @@ export default function TripsAdminPage() {
               label="מקדמות שהתקבלו"
               value={`₪${(paidDeposit.length * trip.deposit_ils).toLocaleString()}`}
             />
-            <Card label="מחיר בתוקף" value={`${priceSymbol}${currentPrice}`} />
+            {trip.slug === YOUTH_SLUG ? (
+              YOUTH_OPTION_LIST.map((o) => (
+                <Card
+                  key={o.id}
+                  label={`${o.title} (₪${o.price.toLocaleString()})`}
+                  value={String(active.filter((r) => r.trip_option === o.id).length)}
+                />
+              ))
+            ) : (
+              <Card label="מחיר בתוקף" value={`${priceSymbol}${currentPrice}`} />
+            )}
             <Card
               label="ימים ליציאה"
               value={String(daysUntil(trip.trip_start))}
@@ -419,8 +428,9 @@ export default function TripsAdminPage() {
           )}
 
           {shown.map((r, i) => {
+            const option = youthOption(r.trip_option)
             const c = STATUS_COLOR[r.payment_status] ?? STATUS_COLOR.pending
-            const expiring = passportExpiringSoon(r.passport_expiry, trip.trip_end)
+            const expiring = passportExpiringSoon(r.passport_expiry, option?.end ?? trip.trip_end)
             const open = openRow === r.id
             return (
               <div
@@ -475,6 +485,11 @@ export default function TripsAdminPage() {
                       דרכון
                     </span>
                   )}
+                  {option && (
+                    <span style={{ fontSize: 12, color: '#c4b5fd' }}>
+                      {option.title}
+                    </span>
+                  )}
                   {r.wants_rental && (
                     <span style={{ fontSize: 12, color: '#7dd3fc' }}>
                       השכרה {r.rental_size}
@@ -507,6 +522,9 @@ export default function TripsAdminPage() {
                         padding: '14px 0',
                       }}
                     >
+                      {option && (
+                        <Row k="אפשרות" v={`${option.title}, ${option.dates}`} />
+                      )}
                       <Row k="שם בדרכון" v={r.name_passport} ltr />
                       <Row k="תאריך לידה" v={fmtDay(r.birth_date)} />
                       <Row k="טלפון" v={r.phone} ltr />
