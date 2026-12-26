@@ -26,6 +26,14 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      // The tricks game films in-page and has a voice bot, so only its pages may
+      // ask for the camera and microphone. A later match overrides the same key.
+      {
+        source: "/tricks/:path*",
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+        ],
+      },
     ];
   },
 };

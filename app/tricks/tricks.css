@@ -1,0 +1,126 @@
+/* משחק הטריקים. שני סגנונות על אותם צבעי מותג: clean (בהיר) ו-trail (שביל בלילה). */
+.tg{--pk:#D4288A;--ink:#0C1814;--bg:#F5F2EE;--card:#fff;--mut:#5d6963;--line:#dfdad2;--soft:#ece7df;--on:#fff;--err:#a3123f;--act:#D4288A;
+  min-height:calc(100vh - 66px);background:var(--bg);color:var(--ink);font-family:var(--font-heebo),Heebo,Arial,sans-serif;font-size:16px;line-height:1.5}
+.tg[data-style=trail]{--pk:#ff5bb0;--ink:#F5F2EE;--bg:#0C1814;--card:#16281f;--mut:#a9bdb1;--line:#29443a;--soft:#1f3a2d;--err:#ff9dbd;--act:#D4288A}
+.tg *{box-sizing:border-box;min-width:0}
+.tg button,.tg input,.tg select{font:inherit;color:inherit}
+.tg button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+.tg button:disabled{cursor:not-allowed;opacity:.45}
+.tg :focus-visible{outline:3px solid var(--pk);outline-offset:3px}
+.tg h1{font-size:32px;font-weight:800;line-height:1.1;margin:0}
+.tg h2{font-size:20px;font-weight:800;line-height:1.25;margin:0}
+.tg p{margin:0}
+.tg-load{padding:80px 20px;text-align:center}
+.tg-page,.tg-form,.tg-start{max-width:480px;margin:0 auto;padding:20px 20px 120px}
+.tg-pilot{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:480px;margin:0 auto;padding:12px 20px 0;font-size:13px;color:var(--mut)}
+.tg-pilot div,.tg-seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.tg-pilot div button{padding:6px 12px;border-radius:9px;font-weight:700;min-height:36px}
+.tg-pilot button[aria-pressed=true],.tg-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.16)}
+.tg-seg button{flex:1;min-height:44px;border-radius:9px;font-weight:700}
+.tg-btn{display:block;min-height:54px;padding:12px 24px;border-radius:14px;background:var(--act)!important;color:#fff!important;font-weight:800!important;font-size:18px!important;text-align:center}
+.tg-btn:hover:not(:disabled){background:#B51E77!important}
+.tg-btn.ghost{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--line)}
+.tg-btn.ghost:hover{background:var(--soft)!important}
+.tg-btn.wide{width:100%;margin-top:16px}
+.tg-btn.small{min-height:46px;font-size:16px!important;padding:8px 20px;align-self:flex-start}
+.tg-stack{display:grid;gap:12px}.tg-two{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
+.tg-back{display:inline-block;padding:10px 0!important;margin-bottom:6px;color:var(--mut)!important;font-weight:600!important;text-decoration:underline;text-underline-offset:4px}
+.tg .tg-err{color:var(--err);font-weight:600;margin:12px 0!important}
+.tg-note{background:var(--soft);border-radius:12px;padding:12px 16px;margin-top:16px!important;font-size:15px}
+.tg-fine{color:var(--mut);font-size:14px;margin-top:14px!important}
+.tg-empty{color:var(--mut);padding:28px 0;text-align:center}
+.tg .tg-lives{display:inline-flex;gap:4px;align-items:center;color:#c9c2b7}.tg[data-style=trail] .tg-lives{color:#7c9688}.tg .tg-lives .on{color:var(--pk)}.tg-lives b{color:var(--ink)}
+/* פתיחה */
+.tg-start{padding-top:8px;text-align:center}
+.tg-start-art{position:relative;height:290px;margin:0 0 24px;overflow:hidden;display:grid;place-items:center}
+.tg-start-art i{position:absolute;bottom:26px;left:8%;right:8%;height:4px;border-radius:2px;background:var(--ink)}
+.tg[data-style=trail] .tg-start-art{margin-inline:-20px}.tg-start-art .tg-hills{position:absolute;inset:0;width:100%;height:100%}
+.tg-start p{margin:14px auto 28px;color:var(--mut);font-size:18px;max-width:34ch}
+/* טפסים */
+.tg-form label:not(.tg-check),.tg-form legend{display:block;font-weight:700;margin:20px 0 8px;padding:0}
+.tg-form fieldset{border:0;padding:0;margin:20px 0 0}.tg-form legend{margin-top:0!important}
+.tg-form input:not([type=checkbox]),.tg-pick select{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 16px;font-size:17px}
+.tg-form small{color:var(--mut);display:block;margin-top:6px;font-size:14px}
+.tg-form .tg-btn{width:100%;margin-top:24px}.tg-form>p{margin-top:10px;color:var(--mut)}
+.tg-check{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.tg-check input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--act)}
+.tg-colors{display:flex;align-items:center;gap:8px}.tg-colors button{width:44px;height:44px;border-radius:50%;border:4px solid var(--bg)!important}
+.tg-colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.tg-colors svg{margin-inline-start:auto}
+.tg-who{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:20px}
+.tg-who button{background:var(--card);border-radius:14px;padding:14px;box-shadow:inset 0 0 0 2px var(--line);display:grid;justify-items:center;gap:4px}
+.tg-who button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--pk)}
+/* בית, נקי */
+.tg-hello{display:flex;justify-content:space-between;align-items:center}.tg-hello p{color:var(--mut);margin-top:6px}
+.tg-score{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:18px 0 22px}
+.tg-score strong{font-size:96px;font-weight:900;line-height:.82;letter-spacing:-3px;display:block}
+.tg-score span{color:var(--mut)}.tg-score>div>span:last-child{display:block;margin-top:10px}.tg-score .tg-lives{margin-top:0}
+.tg-day{position:relative;width:100%;min-height:176px;border-radius:22px;background:#B51E77!important;color:#fff!important;text-align:start;overflow:hidden;padding:22px;display:block}
+.tg-day svg{position:absolute;left:-14px;bottom:-16px;width:196px;height:168px}
+.tg-day span{display:block;position:relative;max-width:55%}.tg-day b{display:block;font-size:28px;line-height:1.1;margin:4px 0 8px}.tg-day em{font-style:normal;font-size:15px;display:block;line-height:1.4}.tg-day small{font-size:15px;font-weight:600}
+.tg-list{margin-top:32px}.tg-list h2{margin-bottom:6px}
+.tg-list>button,.tg-list>div{display:flex;width:100%;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);text-align:start}
+.tg-list span{flex:1}.tg-list b,.tg-list small{display:block}.tg-list small{color:var(--mut);font-size:14px}
+.tg-list em{font-style:normal;font-weight:700;color:var(--mut);white-space:nowrap}.tg-list em.has{color:var(--ink)}
+.tg-foot{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:28px;font-size:14px;color:var(--mut)}.tg-foot a,.tg-foot button{min-height:44px;display:inline-flex;align-items:center;color:inherit;text-decoration:underline;text-underline-offset:4px}
+/* בית, שביל */
+.tg-map{position:relative;margin:-8px -20px 0;aspect-ratio:390/612;overflow:hidden}
+.tg-hills{display:block;width:100%;height:100%}
+.tg-map header{position:absolute;top:18px;right:20px;max-width:62%}.tg-map header p{margin:4px 0 8px;font-size:17px}.tg-map header p b{font-size:30px;font-weight:900}
+.tg-node{position:absolute;transform:translate(-50%,-38px);width:124px;display:grid;justify-items:center;line-height:1.2}
+.tg-node i{width:72px;height:72px;border-radius:50%;background:#0c1814;border:4px solid #c79a63;display:grid;place-items:center}
+.tg-node.done i{background:#D4288A;border-color:#fff}.tg-node.day i{border-color:#ff5bb0;box-shadow:0 0 0 6px rgba(255,91,176,.28)}
+.tg-node b,.tg-node small{background:#0c1814;padding:2px 9px}.tg-node b{margin-top:5px;border-radius:8px 8px 0 0;font-size:15px}.tg-node small{font-size:13px;border-radius:8px;color:#d5e0d9}
+/* צילום */
+.tg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}.tg-grid button{background:var(--card);border-radius:18px;padding:16px 10px;display:grid;justify-items:center;gap:6px;font-size:18px;box-shadow:inset 0 0 0 1px var(--line)}.tg-grid button:last-child{grid-column:1/-1}
+.tg-cap-h{display:flex;justify-content:space-between;align-items:center}
+.tg-steps{margin:8px 0 26px;padding:0;list-style:none;counter-reset:s}.tg-steps li{counter-increment:s;display:flex;gap:14px;padding:9px 0}.tg-steps li::before{content:counter(s);font-weight:900;color:var(--pk);font-size:22px;line-height:1.1;width:18px}
+.tg-cam{position:relative;margin:0 -20px;height:min(74vh,640px);background:#000;overflow:hidden;color:#fff}.tg-cam video{width:100%;height:100%;object-fit:cover}
+.tg-ask{position:absolute;top:0;inset-inline:0;padding:20px;background:rgba(12,24,20,.82);display:grid;gap:2px;text-align:center}.tg-ask b{font-size:28px;line-height:1.15}
+.tg-camrow{position:absolute;bottom:22px;inset-inline:0;display:grid;justify-items:center;gap:10px}
+.tg-rec{width:80px;height:80px;border-radius:50%;border:5px solid #fff!important;display:grid;place-items:center}.tg-rec i{width:58px;height:58px;border-radius:50%;background:#D4288A}.tg-rec.on i{width:32px;height:32px;border-radius:8px}
+.tg-time{background:#D4288A;padding:3px 14px;border-radius:20px;font-weight:800;direction:ltr}
+.tg-camx{min-height:44px;color:#fff!important;text-decoration:underline;background:rgba(12,24,20,.7)!important;border-radius:10px;padding:0 16px}
+.tg-play{display:block;width:100%;max-height:340px;background:#000;border-radius:16px;margin:16px 0}
+.tg-range{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;font-weight:700;margin-top:14px}.tg-range strong{font-size:34px;font-weight:900}.tg-range small{font-size:17px}
+.tg input[type=range]{width:100%;height:44px;accent-color:var(--act)}
+.tg-sent{text-align:center}.tg-sent svg{margin:20px auto 0;display:block}.tg-sent p{margin:12px 0 14px;color:var(--mut)}
+.tg-card{background:var(--card);border-radius:20px;padding:20px;margin-top:20px}.tg-card header{display:flex;gap:12px;align-items:center}.tg-card header p{color:var(--mut);font-size:15px}.tg-card .tg-two{margin-top:12px}
+.tg-coach .tg-btn{padding-inline:12px;font-size:16px!important}
+/* טבלה */
+.tg-board .tg-seg{margin:18px 0 12px}.tg-pick{display:flex;align-items:center;gap:12px;font-weight:700}
+.tg-board ol{list-style:none;margin:18px 0 0;padding:0}.tg-board li{display:flex;align-items:center;gap:14px;padding:12px;border-radius:14px}
+.tg-board li.me{background:var(--act);color:#fff}.tg-board .n{width:26px;font-weight:900;font-size:22px;text-align:center}.tg-board .u{flex:1}
+.tg-board .u small{margin-inline-start:8px;font-size:13px;color:var(--mut)}.tg-board .me small{color:#fff}.tg-board .u i{display:block;height:6px;border-radius:3px;background:var(--pk);margin-top:6px;min-width:4px}.tg-board .me i{background:#fff}
+.tg-board strong{font-size:26px;font-weight:900}
+/* בוט */
+.tg-bot header{display:flex;gap:14px;align-items:center}.tg-bot header p{color:var(--mut)}
+.tg-face{width:62px;height:62px;border-radius:20px;background:var(--act);color:#fff;display:grid;place-items:center;flex:none}
+.tg-face[data-v=listen]{box-shadow:0 0 0 6px color-mix(in srgb,var(--pk) 35%,transparent)}.tg-face[data-v=speak]{animation:tg-talk .5s infinite alternate}
+@keyframes tg-talk{to{transform:scale(1.08)}}
+.tg-msgs{display:flex;flex-direction:column;gap:10px;margin:20px 0;padding-bottom:180px}
+.tg-msgs p{max-width:86%;padding:12px 16px;border-radius:18px;background:var(--card);align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.tg-msgs .me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.tg-say{position:fixed;bottom:88px;inset-inline:0;margin:0 auto;max-width:480px;padding:10px 20px 12px;background:var(--bg);z-index:5}
+.tg-say form{display:flex;gap:8px;align-items:center}.tg-say input{flex:1;min-height:52px;border-radius:26px;border:2px solid var(--line);background:var(--card);padding:0 18px}
+.tg-mic,.tg-send{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none}.tg-mic{background:var(--act)!important;color:#fff!important}.tg-mic.on{background:var(--ink)!important;color:var(--bg)!important}.tg-send{background:var(--soft)!important}.tg-send svg{display:block}
+.tg-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}.tg-chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--soft);font-weight:600;font-size:15px}
+.tg-live{padding:6px 0 14px;font-weight:700;font-size:18px}
+.tg-end{scroll-margin-bottom:210px}
+/* משחק */
+.tg-game header{display:flex;justify-content:space-between;align-items:center}
+.tg-stage{position:relative;margin:16px -20px 0;height:330px;overflow:hidden}
+.tg-stage canvas{width:100%;height:100%;display:block;touch-action:none}
+.tg-levels{display:grid;height:100%}
+.tg-levels button{display:flex;justify-content:space-between;align-items:center;padding:0 24px;color:#fff;font-size:24px;opacity:1!important}.tg-levels small{font-size:15px;font-weight:700}
+.tg-levels [data-sky=day]{background:#2f6047}.tg-levels [data-sky=dusk]{background:#7a3a63}.tg-levels [data-sky=night]{background:#0a1c14}
+.tg-over{position:absolute;inset:0;background:rgba(12,24,20,.86);color:#fff;display:grid;place-content:center;gap:12px;text-align:center;padding:20px}.tg-over h2{font-size:27px;margin-bottom:6px}
+.tg-over .ghost{color:#fff!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}.tg-over .ghost:hover{background:rgba(255,255,255,.12)!important}
+.tg-pads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.tg-pads button{min-height:104px;border-radius:20px;background:var(--act);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}.tg-pads button:last-child{background:#1F3D2A}.tg-pads button:active{filter:brightness(.85)}
+.tg-pads b{display:block;font-size:22px}.tg-pads small{font-size:14px}
+.tg-how{margin-top:18px;display:grid;gap:8px}
+/* תפריט תחתון. משאיר מקום לכפתור הנגישות של האתר, שבפינה השמאלית */
+.tg-tabs{position:fixed;bottom:14px;right:max(14px,calc(50vw - 226px));left:max(84px,calc(50vw - 156px));z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#0C1814;color:#c9d6ce;border-radius:20px;padding:5px;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.tg[data-style=trail] .tg-tabs{background:#29443a;color:#e4ece7}
+.tg-tabs button{position:relative;min-height:56px;border-radius:15px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px;font-weight:600}
+.tg-tabs [aria-current]{background:#D4288A;color:#fff}.tg-tabs i{position:absolute;top:7px;right:calc(50% - 18px);width:11px;height:11px;border-radius:50%;background:#ff5bb0;border:2px solid #0C1814}
+@media(prefers-reduced-motion:reduce){.tg *{animation:none!important}}
