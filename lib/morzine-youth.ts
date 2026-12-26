@@ -12,6 +12,7 @@ export type YouthOption = {
   id: YouthOptionId
   title: string
   length: string
+  ridingDays: number
   /** ISO, לחישובים */
   start: string
   end: string
@@ -29,6 +30,7 @@ export const YOUTH_OPTIONS: Record<YouthOptionId, YouthOption> = {
     id: 'two_weeks',
     title: 'שבועיים',
     length: '15 ימים, 14 לילות',
+    ridingDays: 13,
     start: '2027-07-05',
     end: '2027-07-19',
     dates: '05.07–19.07.2027',
@@ -40,6 +42,7 @@ export const YOUTH_OPTIONS: Record<YouthOptionId, YouthOption> = {
     id: 'nineteen_days',
     title: '19 יום',
     length: '19 ימים, 18 לילות',
+    ridingDays: 17,
     start: '2027-07-05',
     end: '2027-07-23',
     dates: '05.07–23.07.2027',

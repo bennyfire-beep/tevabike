@@ -182,13 +182,14 @@ export default function MorzineYouthPage() {
                 <div style={{ fontWeight: 800, fontSize: 17 }}>{o.title}</div>
                 <div dir="ltr" style={{ textAlign: 'right' }}>{o.dates}</div>
                 <div style={{ color: MUTED, fontSize: 13 }}>{o.length}</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{o.ridingDays} ימי רכיבה</div>
                 <div style={{ color: PINK, fontWeight: 800, fontSize: 19, marginTop: 6 }}>{priceOf(o).toLocaleString()} ₪</div>
               </div>
             ))}
           </div>
           <p style={{ margin: '0 0 8px' }}><b>למי שבא ל-19 יום:</b> {LAST_DAYS_TEXT}</p>
           <p style={{ margin: 0 }}>
-            <b>תכנית רכיבה:</b> השבועיים כוללים 13 ימי רכיבה מלאים.{' '}
+            <b>תכנית רכיבה:</b> {YOUTH_OPTION_LIST.map(o => `${o.ridingDays} ימי רכיבה ב${o.id === 'two_weeks' ? 'שבועיים' : '-19 יום'}`).join(', ')}.{' '}
             <span style={{ color: MUTED, fontSize: 13 }}>
               (שימו לב: ייתכנו שינויים בלו&quot;ז בהתאם לתנאי מזג האוויר בשטח)
             </span>
@@ -395,7 +396,8 @@ export default function MorzineYouthPage() {
                   style={{ width: 20, height: 20, marginTop: 2, accentColor: PINK, cursor: 'pointer', flexShrink: 0 }} />
                 <span style={{ lineHeight: 1.6 }}>
                   <b>{o.title}</b> · {priceOf(o).toLocaleString()} ₪<br />
-                  <span dir="ltr" style={{ color: MUTED, fontSize: 13 }}>{o.dates}</span>
+                  <span dir="ltr" style={{ color: MUTED, fontSize: 13 }}>{o.dates}</span><br />
+                  <span style={{ color: MUTED, fontSize: 13 }}>{o.ridingDays} ימי רכיבה</span>
                 </span>
               </label>
             ))}
