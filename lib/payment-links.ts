@@ -32,6 +32,14 @@ export type PaymentLink = {
 const CODE = /^[a-z0-9]{12}$/
 export const isCode = (v: unknown): v is string => typeof v === 'string' && CODE.test(v)
 
+/** The customer page of a link. Also stored in registrations.payment_url, which ties the two rows. */
+export const payPath = (code: string) => `/pay/${code}`
+/** "/pay/<code>" → code. null for anything else. */
+export function codeFromPayPath(v: unknown): string | null {
+  const code = typeof v === 'string' && v.startsWith('/pay/') ? v.slice(5) : null
+  return isCode(code) ? code : null
+}
+
 /** "1,250.50" → 1250.5. null when it is not a chargeable amount. */
 export function parseAmount(v: unknown): number | null {
   const s = String(v ?? '').replace(/[,\s₪]/g, '')

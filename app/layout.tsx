@@ -3,7 +3,9 @@ import { Heebo } from "next/font/google";
 import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ContactWidget from "@/components/ContactWidget";
+import RegisterBot from "@/components/RegisterBot";
 import SiteNav from "@/components/SiteNav";
+import { ORGANIZATION_LD, SITE_URL, jsonLd } from "@/lib/site-public";
 
 const heebo = Heebo({
   subsets: ["hebrew", "latin"],
@@ -18,6 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "טבע בייק — חוגי רכיבת שטח לילדים ומבוגרים",
   description: "חוגי גרביטי, רכיבה טכנית וכושר בשטח — משגב, מצובה וביריה.",
   appleWebApp: {
@@ -34,9 +37,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${geistMono.variable}`}>
       <body className="min-h-full antialiased">
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANIZATION_LD)} />
         <SiteNav />
         {children}
         <ContactWidget />
+        <RegisterBot />
         <a href="/accessibility" aria-label="נגישות" style={{ position:"fixed", bottom:"24px", left:"24px", zIndex:9999, width:"48px", height:"48px", borderRadius:"50%", background:"#1565C0", color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"24px", textDecoration:"none", boxShadow:"0 4px 16px rgba(21,101,192,0.45)" }}>
           ♿
         </a>
