@@ -148,6 +148,7 @@ export default function RegisterBot() {
     setOrder((o) => [...o, step.id])
     const n = nextStep(a)
     if (n.kind === 'ask') say('bot', n.step.prompt, n.step.link)
+    else if (n.kind === 'external') say('bot', n.text, n.link)
     else {
       const id = regId || newId()
       setRegId(id)

@@ -9,7 +9,7 @@
 
 import {
   ADULT_BRANCHES, ADULT_PRICE, BIRIYA_BRANCH, BRANCHES, GILON_BRANCH, GILON_DAY_INDEX, GILON_INSTRUCTOR, GILON_PRICE,
-  MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_DAY_INDEX, PAROD_PRICE, TRACKS, trackDays,
+  MATNAS_URL, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_DAY_INDEX, PAROD_PRICE, TRACKS, trackDays,
 } from '@/lib/club-catalog'
 import { isPrivateTopic } from '@/lib/not-public'
 import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME } from '@/lib/payment-links'
@@ -35,6 +35,7 @@ export type Step = {
 }
 export type Next =
   | { kind: 'ask'; step: Step }
+  | { kind: 'external'; text: string; link: { href: string; label: string } }
   | { kind: 'done' }
 
 const MISGAV = 'משגב'
@@ -124,6 +125,8 @@ export function nextStep(a: Answers): Next {
   }
   if (missing('branch'))
     return ask({ id: 'branch', prompt: 'באיזה סניף נוח לכם?', options: kids ? kidsBranches() : ADULT_BRANCHES.map(({ value, label }) => ({ value, label })) })
+  if (kids && a.branch === 'מטה אשר')
+    return { kind: 'external', text: 'ההרשמה למטה אשר נעשית באתר המתנ"ס, לא אצלנו.', link: { href: MATNAS_URL, label: 'להרשמה באתר המתנ"ס' } }
   if (hasTracks(a)) {
     if (missing('track'))
       return ask({ id: 'track', prompt: 'כמה פעמים בשבוע?', options: TRACKS.map((t) => ({ value: t.value, label: t.title, hint: `₪${t.price} לחודש` })) })
@@ -231,6 +234,7 @@ export function replay(raw: Record<string, unknown>): Replayed {
   for (;;) {
     const n = nextStep(a) // every pass answers one more step, so this ends
     if (n.kind === 'done') return { ok: true, answers: a }
+    if (n.kind === 'external') return { ok: false, field: 'branch', error: `${n.text} ${n.link.href}` }
     const v = raw[n.step.id]
     if (typeof v !== 'string') return { ok: false, field: n.step.id, error: 'חסר' }
     // Stored answers are option values. Reading "1" as "the first option" is for

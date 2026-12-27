@@ -31,7 +31,7 @@ export function premiumIncludes(t: PremiumTrip): string[] {
 export function premiumText(t: PremiumTrip, siteUrl: string): string {
   return [
     `${PREMIUM_NAME} (פרימיום), שבוע רכיבה למבוגרים במורזין (Morzine), צרפת: ${premiumDates(t)}, ${t.riding_days} ימי רכיבה.`,
-    `מחיר לרוכב: €${NO_TRANSFER_PRICE.toLocaleString('en-US')} בהגעה עצמאית, או €${WITH_TRANSFER_PRICE.toLocaleString('en-US')} כולל הסעה משדה התעופה בז׳נבה הלוך וחזור. מקדמה ₪${Number(t.deposit_ils)}. טיסה לא כלולה.`,
+    `מחיר לרוכב: €${NO_TRANSFER_PRICE.toLocaleString('en-US')} בהגעה עצמאית, וזו האפשרות שאנחנו ממליצים עליה. מי שמעדיף הסעה: €${WITH_TRANSFER_PRICE.toLocaleString('en-US')} כולל הסעה ממילאנו (מלפנסה) למורזין, הלוך וחזור. מקדמה ₪${Number(t.deposit_ils)}. טיסה לא כלולה.`,
     `כולל: ${premiumIncludes(t).join('; ')}.`,
     PREMIUM_LEVEL,
     `פרטים: ${siteUrl}${PREMIUM_PATH}. סרטון, בדיקת מקום והרשמה בוואטסאפ: ${PREMIUM_CONTACT.phone}.`,
