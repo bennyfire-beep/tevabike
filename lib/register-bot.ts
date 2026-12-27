@@ -8,8 +8,8 @@
 // number or by typing it, so the WhatsApp bot can run the same steps.
 
 import {
-  ADULT_BRANCHES, ADULT_PRICE, BRANCHES, GILON_BRANCH, GILON_DAY_INDEX, GILON_INSTRUCTOR, GILON_PRICE,
-  MATNAS_URL, MISGAV_ADULT_SESSIONS, TRACKS, TRACK_DAYS,
+  ADULT_BRANCHES, ADULT_PRICE, BIRIYA_BRANCH, BRANCHES, GILON_BRANCH, GILON_DAY_INDEX, GILON_INSTRUCTOR, GILON_PRICE,
+  MATNAS_URL, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_DAY_INDEX, PAROD_PRICE, TRACKS, trackDays,
 } from '@/lib/club-catalog'
 import { HAIFA_BRANCH, HAIFA_DAY_INDEX, HAIFA_OPENING, HAIFA_PRICE } from '@/lib/haifa'
 import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME } from '@/lib/payment-links'
@@ -42,6 +42,8 @@ const MISGAV = 'משגב'
 const YES_NO: Option[] = [{ value: 'yes', label: 'כן' }, { value: 'no', label: 'לא' }]
 
 const isKids = (a: Answers) => a.type === 'kids'
+/** Kids branches where you choose once or twice a week. */
+const hasTracks = (a: Answers) => isKids(a) && (a.branch === MISGAV || a.branch === BIRIYA_BRANCH)
 
 /** Haifa is for ages 8–11 only, so it is offered only to them. */
 function kidsBranches(age: number): Option[] {
@@ -63,10 +65,8 @@ export type Plan = {
 
 /**
  * What the answers add up to. Only classes whose price and day are certain are
- * charged in the chat. ביריה and פרוד-אמירים are registered without a charge:
- * the site, the WhatsApp knowledge base and the groups table disagree about
- * their price or days. חיפה opens only once 8 kids sign up. To start charging a
- * branch, give it an amount and payNow: true here.
+ * charged in the chat. חיפה opens only once 8 kids sign up, so it registers
+ * without a charge. To start charging it, set payNow: true here.
  */
 export function planFor(a: Answers): Plan {
   const none: Plan = { track: null, chosenDay: null, classType: null, amount: null, payNow: false, label: `חוג ${a.branch ?? ''}`.trim() }
@@ -76,17 +76,19 @@ export function planFor(a: Answers): Plan {
       ? { track: null, chosenDay: s.dayIndex, classType: s.type, amount: ADULT_PRICE, payNow: true, label: `מבוגרים משגב, ${s.type}, ${s.day} ${s.time}` }
       : none
   }
-  if (a.branch === MISGAV) {
+  if (hasTracks(a)) {
     const t = TRACKS.find((x) => x.value === a.track)
     if (!t) return none
-    const day = t.value === 'once_weekly' ? TRACK_DAYS.find((d) => d.value === a.day) : undefined
+    const day = t.value === 'once_weekly' ? trackDays(a.branch).find((d) => d.value === a.day) : undefined
     return {
       track: t.value as Plan['track'], chosenDay: day ? Number(day.value) : null, classType: null,
-      amount: t.price, payNow: true, label: `ילדים משגב, ${t.title}${day ? `, ${day.label}` : ''}`,
+      amount: t.price, payNow: true, label: `ילדים ${a.branch}, ${t.title}${day ? `, ${day.label}` : ''}`,
     }
   }
   if (a.branch === GILON_BRANCH)
     return { track: 'once_weekly', chosenDay: Number(GILON_DAY_INDEX), classType: GILON_INSTRUCTOR, amount: GILON_PRICE, payNow: true, label: `ילדים ${GILON_BRANCH}, יום שלישי` }
+  if (a.branch === PAROD_BRANCH)
+    return { track: 'once_weekly', chosenDay: Number(PAROD_DAY_INDEX), classType: null, amount: PAROD_PRICE, payNow: true, label: `ילדים ${PAROD_BRANCH}, יום רביעי` }
   if (a.branch === HAIFA_BRANCH)
     return { track: 'once_weekly', chosenDay: Number(HAIFA_DAY_INDEX), classType: null, amount: HAIFA_PRICE, payNow: false, label: `ילדים ${HAIFA_BRANCH}, יום שני` }
   return { ...none, label: `ילדים ${a.branch}` }
@@ -130,11 +132,11 @@ export function nextStep(a: Answers): Next {
     return ask({ id: 'branch', prompt: 'באיזה סניף נוח לכם?', options: kids ? kidsBranches(Number(a.child_age)) : ADULT_BRANCHES.map(({ value, label }) => ({ value, label })) })
   if (kids && a.branch === 'מטה אשר')
     return { kind: 'external', text: 'ההרשמה למטה אשר נעשית באתר המתנ"ס, לא אצלנו.', link: { href: MATNAS_URL, label: 'להרשמה באתר המתנ"ס' } }
-  if (kids && a.branch === MISGAV) {
+  if (hasTracks(a)) {
     if (missing('track'))
       return ask({ id: 'track', prompt: 'כמה פעמים בשבוע?', options: TRACKS.map((t) => ({ value: t.value, label: t.title, hint: `₪${t.price} לחודש` })) })
     if (a.track === 'once_weekly' && missing('day'))
-      return ask({ id: 'day', prompt: 'באיזה יום קבוע?', options: TRACK_DAYS.map((d) => ({ ...d, hint: '15:30–17:00' })) })
+      return ask({ id: 'day', prompt: 'באיזה יום קבוע?', options: trackDays(a.branch).map((d) => ({ ...d, hint: a.branch === MISGAV ? '15:30–17:00' : '16:00–17:15' })) })
   }
   if (!kids && a.branch === MISGAV && missing('session'))
     return ask({ id: 'session', prompt: `באיזה אימון תרצו להשתתף? ₪${ADULT_PRICE} לחודש.`, options: MISGAV_ADULT_SESSIONS.map((s) => ({ value: String(s.dayIndex), label: `${s.day} · ${s.type}`, hint: s.time })) })
@@ -240,6 +242,10 @@ export function replay(raw: Record<string, unknown>): Replayed {
     if (n.kind === 'external') return { ok: false, field: 'branch', error: `${n.text} ${n.link.href}` }
     const v = raw[n.step.id]
     if (typeof v !== 'string') return { ok: false, field: n.step.id, error: 'חסר' }
+    // Stored answers are option values. Reading "1" as "the first option" is for
+    // typing only: here it would turn a wrong day into another day.
+    if (n.step.options && !n.step.input && !n.step.options.some((o) => o.value === v))
+      return { ok: false, field: n.step.id, error: `אפשרויות: ${n.step.options.map((o) => `${o.value}=${o.label}`).join(', ')}` }
     const p = parseAnswer(n.step, v)
     if (!p.ok) return { ok: false, field: n.step.id, error: p.error }
     a[n.step.id] = p.value

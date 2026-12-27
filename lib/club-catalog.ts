@@ -22,6 +22,13 @@ export const GILON_PRICE = 270
 export const GILON_DAY_INDEX = '2' // שלישי (0=ראשון..6=שבת), תואם ל-groups.days_of_week/DAY_LABEL בשרת
 export const GILON_INSTRUCTOR = 'ארז דגן'
 
+// פרוד-אמירים — כמו גילון: יום רביעי ומחיר קבוע, אין בחירת מסלול/יום.
+export const PAROD_BRANCH = 'פרוד-אמירים'
+export const PAROD_PRICE = 270
+export const PAROD_DAY_INDEX = '3'
+
+export const BIRIYA_BRANCH = 'ביריה'
+
 // מבוגרים — כרגע פעיל רק משגב (ביריה, מטה אשר ופרוד-אמירים הן חוגי ילדים/נוער
 // בלבד ולא רלוונטיות למבוגרים). לוח הזמנים המלא מוצג בנפרד, ב-MISGAV_ADULT_SESSIONS.
 export const ADULT_BRANCHES = [
@@ -65,6 +72,19 @@ export const TRACK_DAYS = [
   { value: '0', label: "יום ראשון" },
   { value: '4', label: "יום חמישי" },
 ]
+
+const BIRIYA_TRACK_DAYS = [
+  { value: '1', label: 'יום שני' },
+  { value: '3', label: 'יום רביעי' },
+]
+
+/** The two training days of a kids branch with the once/twice weekly tracks (same prices in both). */
+export const trackDays = (branch: string | undefined) => (branch === BIRIYA_BRANCH ? BIRIYA_TRACK_DAYS : TRACK_DAYS)
+
+export function trackDesc(track: (typeof TRACKS)[number], branch: string | undefined): string {
+  if (branch !== BIRIYA_BRANCH) return track.desc
+  return track.value === 'once_weekly' ? 'אימון קבוע אחד בשבוע — בוחרים שני או רביעי' : 'שני וגם רביעי — אימון כפול בשבוע'
+}
 
 // מחיר חודשי למבוגרים במשגב (מסלול אחד לכל האימונים).
 export const ADULT_PRICE = 300

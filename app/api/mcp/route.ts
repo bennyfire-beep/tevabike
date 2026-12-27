@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import { NextRequest } from 'next/server'
 import { adminDb } from '@/lib/admin-api'
-import { MISGAV_ADULT_SESSIONS, TRACKS, TRACK_DAYS } from '@/lib/club-catalog'
+import { BIRIYA_BRANCH, MISGAV_ADULT_SESSIONS, TRACKS, TRACK_DAYS, trackDays } from '@/lib/club-catalog'
 import { payPath } from '@/lib/payment-links'
 import { HELP_CONTACT, replay, type StepId } from '@/lib/register-bot'
 import { registerFromAnswers } from '@/lib/register-bot-server'
@@ -59,8 +59,8 @@ const TOOLS = [
         child_name: { type: 'string', description: 'kids only: full name of the child' },
         child_age: { type: 'integer', minimum: 4, maximum: 18, description: 'kids only' },
         branch: { type: 'string', enum: ['משגב', 'ביריה', 'פרוד-אמירים', 'צורית-גילון', 'חיפה', 'אחר'], description: 'adults: משגב or אחר. חיפה: ages 8-11 only.' },
-        track: { type: 'string', enum: TRACKS.map((t) => t.value), description: `kids in משגב only: ${list(TRACKS.map((t) => ({ value: t.value, text: `₪${t.price} a month` })))}` },
-        day: { type: 'string', enum: TRACK_DAYS.map((d) => d.value), description: `kids in משגב, once_weekly only: ${list(TRACK_DAYS.map((d) => ({ value: d.value, text: d.label })))}` },
+        track: { type: 'string', enum: TRACKS.map((t) => t.value), description: `kids in משגב or ביריה only: ${list(TRACKS.map((t) => ({ value: t.value, text: `₪${t.price} a month` })))}` },
+        day: { type: 'string', enum: [...TRACK_DAYS, ...trackDays(BIRIYA_BRANCH)].map((d) => d.value), description: `once_weekly only. משגב: ${list(TRACK_DAYS.map((d) => ({ value: d.value, text: d.label })))}. ביריה: ${list(trackDays(BIRIYA_BRANCH).map((d) => ({ value: d.value, text: d.label })))}` },
         session: { type: 'string', enum: MISGAV_ADULT_SESSIONS.map((s) => String(s.dayIndex)), description: `adults in משגב only: ${list(MISGAV_ADULT_SESSIONS.map((s) => ({ value: String(s.dayIndex), text: `${s.day} ${s.type} ${s.time}` })))}` },
         city: { type: 'string', description: 'Town of residence' },
         full_name: { type: 'string', description: 'First and last name of the parent, or of the adult rider' },
