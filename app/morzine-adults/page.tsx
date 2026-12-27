@@ -49,7 +49,7 @@ export default async function MorzineAdultsPage() {
     provider: { '@id': `${SITE_URL}/#club` },
     offers: [
       { '@type': 'Offer', name: 'הגעה עצמאית', price: NO_TRANSFER_PRICE, priceCurrency: 'EUR' },
-      { '@type': 'Offer', name: 'כולל הסעה משדה התעופה בז׳נבה', price: WITH_TRANSFER_PRICE, priceCurrency: 'EUR' },
+      { '@type': 'Offer', name: 'כולל הסעה ממילאנו', price: WITH_TRANSFER_PRICE, priceCurrency: 'EUR' },
     ],
   }
 
@@ -75,8 +75,12 @@ export default async function MorzineAdultsPage() {
               <div className="space-y-3 text-lg">
                 <h2 className="text-2xl font-black">מתי וכמה</h2>
                 <p><span dir="ltr">{premiumDates(trip)}</span>, {trip.riding_days} ימי רכיבה</p>
-                <p><strong>€{NO_TRANSFER_PRICE.toLocaleString('en-US')}</strong> לרוכב בהגעה עצמאית</p>
-                <p><strong>€{WITH_TRANSFER_PRICE.toLocaleString('en-US')}</strong> לרוכב כולל הסעה משדה התעופה בז׳נבה, הלוך וחזור</p>
+                <div className="rounded-2xl p-4" style={{ border: `2px solid ${PINK}`, background: '#ffffff0d' }}>
+                  <p className="text-sm font-bold" style={{ color: '#f9a8d4' }}>מומלץ</p>
+                  <p><strong className="text-4xl">€{NO_TRANSFER_PRICE.toLocaleString('en-US')}</strong> לרוכב</p>
+                  <p>הגעה עצמאית למורזין</p>
+                </div>
+                <p style={{ color: '#c9d6cf' }}>מעדיפים הסעה? €{WITH_TRANSFER_PRICE.toLocaleString('en-US')} לרוכב, כולל הסעה ממילאנו (מלפנסה) למורזין, הלוך וחזור.</p>
                 <p style={{ color: '#c9d6cf' }}>מקדמה ₪{Number(trip.deposit_ils)}. הטיסה לא כלולה במחיר.</p>
               </div>
               <div className="space-y-3">

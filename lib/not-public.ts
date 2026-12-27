@@ -2,7 +2,7 @@
 // sitemap, the structured data and the site chat. A line that mentions one of
 // these never reaches them, wherever it came from (code, tables or pages).
 // To keep another project private, add its name here.
-const PRIVATE = /חיפה|haifa|מטה[\s־-]*אשר|mat+e[hy]?[\s-]*asher|פסטיבל|festival|eprmuni|matnasmatteasher/i
+const PRIVATE = /חיפה|haifa|פסטיבל|festival/i
 
 export const isPrivateTopic = (text: string) => PRIVATE.test(text)
 

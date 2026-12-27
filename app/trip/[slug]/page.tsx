@@ -427,14 +427,14 @@ export default function TripRegistrationPage() {
                 selected={form.transfer_choice === 'none'}
                 onClick={() => set('transfer_choice', 'none')}
                 price={NO_TRANSFER_PRICE}
-                title="הגעה עצמאית / השכרת רכב"
+                title="הגעה עצמאית / השכרת רכב (מומלץ)"
                 note="לא כולל טיסה או הסעה"
               />
               <TransferOption
                 selected={form.transfer_choice === 'transfer'}
                 onClick={() => set('transfer_choice', 'transfer')}
                 price={WITH_TRANSFER_PRICE}
-                title="כולל הסעה מז'נבה למורזין, הלוך וחזור"
+                title="כולל הסעה ממילאנו (מלפנסה) למורזין, הלוך וחזור"
                 note="לא כולל טיסה"
               >
                 <span className="block mt-2">

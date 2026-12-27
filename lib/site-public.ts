@@ -4,7 +4,7 @@
 // price changed there changes here too.
 import { adminDb } from '@/lib/admin-api'
 import {
-  ADULT_PRICE, BIRIYA_BRANCH, BRANCHES, GILON_BRANCH, GILON_PRICE, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_PRICE, TRACKS,
+  ADULT_PRICE, BIRIYA_BRANCH, BRANCHES, GILON_BRANCH, GILON_PRICE, MATNAS_URL, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_PRICE, TRACKS,
 } from '@/lib/club-catalog'
 import { PREMIUM_PATH } from '@/lib/morzine-premium'
 import { isPrivateTopic } from '@/lib/not-public'
@@ -48,6 +48,7 @@ export function classesText(): string {
     `- ${GILON_BRANCH}, ילדים: ${day(GILON_BRANCH)}, ₪${GILON_PRICE} לחודש.`,
     `- ${BIRIYA_BRANCH}, ילדים ונוער: ${day(BIRIYA_BRANCH)}. ${TRACKS.map((t) => `${t.title} ₪${t.price} לחודש`).join(', ')}.`,
     `- ${PAROD_BRANCH}, ילדים ונוער: ${day(PAROD_BRANCH)}, ₪${PAROD_PRICE} לחודש.`,
+    `- מטה אשר, ילדים ונוער: יום שלישי. ההרשמה באתר המתנ"ס: ${MATNAS_URL}`,
   ].join('\n')
 }
 
@@ -78,7 +79,7 @@ export const ORGANIZATION_LD = {
   description: 'מועדון רכיבת אופני שטח בגליל: חוגי גרביטי, אנדורו ורכיבה טכנית לילדים, לנוער ולמבוגרים, טיולי רכיבה בארץ וחופשות רכיבה במורזין.',
   telephone: '+972-52-570-8084',
   address: { '@type': 'PostalAddress', addressLocality: 'רקפת', addressRegion: 'משגב', addressCountry: 'IL' },
-  areaServed: ['משגב', 'ביריה', 'פרוד-אמירים', 'צורית-גילון'],
+  areaServed: ['משגב', 'ביריה', 'מטה אשר', 'פרוד-אמירים', 'צורית-גילון'],
   knowsLanguage: ['he'],
 }
 

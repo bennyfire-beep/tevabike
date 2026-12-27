@@ -319,7 +319,7 @@ export async function POST(req: NextRequest) {
           ``,
           ...(isTransferChoiceTrip
             ? [
-                `הגעה: ${wantsTransfer ? 'הסעה מז׳נבה, הלוך וחזור' : 'עצמאית / השכרת רכב'} — €${packagePriceEur}`,
+                `הגעה: ${wantsTransfer ? 'הסעה ממילאנו (מלפנסה), הלוך וחזור' : 'עצמאית / השכרת רכב'} — €${packagePriceEur}`,
                 ``,
               ]
             : []),
