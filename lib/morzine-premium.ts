@@ -4,7 +4,7 @@
 export const PREMIUM_SLUG = 'morzine-2027-premium'
 export const PREMIUM_PATH = '/morzine-adults'
 export const NO_TRANSFER_PRICE = 1290
-export const WITH_TRANSFER_PRICE = 1530
+export const WITH_TRANSFER_PRICE = 1390
 export const PREMIUM_CONTACT = { phone: '052-5708084', whatsapp: 'https://wa.me/972525708084?text=' + encodeURIComponent('היי, אשמח להצטרף למורזין VIP 2027. אני שולח/ת כאן סרטון רכיבה שלי.') }
 
 export const PREMIUM_NAME = 'מורזין VIP 2027'
