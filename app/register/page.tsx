@@ -3,76 +3,18 @@
 import { useState, useEffect, use } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
+  ADULT_BRANCHES, BRANCHES, GILON_BRANCH, GILON_DAY_INDEX, GILON_INSTRUCTOR, GILON_PRICE,
+  MATNAS_URL, MISGAV_ADULT_SESSIONS, TRACKS, TRACK_DAYS,
+} from '@/lib/club-catalog'
+import { OPEN_BOT_EVENT } from '@/lib/register-bot'
+import {
   HAIFA_AGES, HAIFA_BRANCH, HAIFA_COORDINATOR, HAIFA_DAY_INDEX, HAIFA_DAY_LABEL, HAIFA_GEAR,
   HAIFA_MEETING_POINT, HAIFA_OPENING, HAIFA_PRICE, HAIFA_RATIO, HAIFA_TIME, HAIFA_WHATSAPP_URL,
 } from '@/lib/haifa'
 
-const MATNAS_URL = 'https://hugim.eprmuni.co.il/class-search-results?municipalityCode=41&classes=2181'
-
 // המבצע יורד אוטומטית ב-1 בספטמבר 2026
 const PROMO_ENDS = new Date('2026-09-01T00:00:00+03:00')
 const promoActive = () => new Date() < PROMO_ENDS
-
-// חוגי ילדים ונוער — כל הסניפים הפעילים.
-const BRANCHES = [
-  { value: 'משגב', label: 'משגב', day: 'ראשון וחמישי 15:30–17:00' },
-  { value: 'ביריה', label: 'ביריה', day: 'שני ורביעי 16:00–17:15' },
-  { value: 'מטה אשר', label: 'מטה אשר', day: 'שלישי', external: true },
-  { value: 'פרוד-אמירים', label: 'פרוד-אמירים', day: 'רביעי 15:45–17:00' },
-  { value: 'צורית-גילון', label: 'צורית-גילון', day: 'שלישי 14:45–15:45' },
-  { value: HAIFA_BRANCH, label: 'חיפה 🆕', day: `${HAIFA_DAY_LABEL} ${HAIFA_TIME} · גילאי ${HAIFA_AGES}` },
-  { value: 'אחר', label: 'אחר', day: '' },
-]
-
-// חוג בית-ספרי חד-מסלולי — יום, מחיר ומדריך קבועים, אין בחירת מסלול/יום.
-const GILON_BRANCH = 'צורית-גילון'
-const GILON_PRICE = 270
-const GILON_DAY_INDEX = '2' // שלישי (0=ראשון..6=שבת), תואם ל-groups.days_of_week/DAY_LABEL בשרת
-const GILON_INSTRUCTOR = 'ארז דגן'
-
-// מבוגרים — כרגע פעיל רק משגב (ביריה, מטה אשר ופרוד-אמירים הן חוגי ילדים/נוער
-// בלבד ולא רלוונטיות למבוגרים). לוח הזמנים המלא מוצג בנפרד, ב-MISGAV_ADULT_SESSIONS.
-const ADULT_BRANCHES = [
-  { value: 'משגב', label: 'משגב', day: '' },
-  { value: 'אחר', label: 'אחר', day: '' },
-]
-
-// פירוט האימונים במשגב למבוגרים — הנרשם בוחר אימון אחד מתוך החמישה (radio
-// יחיד). dayIndex (0=ראשון..4=חמישי) נשמר בשדה chosen_day הקיים — אותו שדה
-// שכבר משמש למסלול "פעם בשבוע" של ילדים — ומגיע במייל האישור דרך DAY_LABEL
-// שם, בלי צורך בעמודה נוספת. sent as class_type so the coordinator screen
-// (which already renders class_type next to the branch) shows which session.
-const MISGAV_ADULT_SESSIONS = [
-  { dayIndex: 0, day: "יום א'", type: 'טכני', time: '6:30–8:00' },
-  { dayIndex: 1, day: "יום ב'", type: 'כושר ואושר', time: '6:00–7:15' },
-  { dayIndex: 2, day: "יום ג'", type: 'כושר נשים', time: '6:00–7:15' },
-  { dayIndex: 3, day: "יום ד'", type: 'חשמלי טכני', time: '6:00–7:15' },
-  { dayIndex: 4, day: "יום ה'", type: 'נשים טכני', time: '6:00–7:15' },
-]
-
-// Summer 2026 tracks. Friday (יומועדון) is cancelled, so the only remaining
-// membership_plan value is 'center' — the track is what varies now.
-const TRACKS = [
-  {
-    value: 'once_weekly',
-    title: 'פעם בשבוע',
-    price: 300,
-    desc: 'אימון קבוע אחד בשבוע — בוחרים ראשון או חמישי',
-  },
-  {
-    value: 'twice_weekly',
-    title: 'פעמיים בשבוע',
-    price: 550,
-    desc: 'ראשון וגם חמישי — אימון כפול בשבוע',
-    best: true,
-  },
-]
-
-// 0 = Sunday .. 6 = Saturday, matching groups.days_of_week in Supabase.
-const TRACK_DAYS = [
-  { value: '0', label: "יום ראשון" },
-  { value: '4', label: "יום חמישי" },
-]
 
 export default function RegisterPage({
   searchParams,
@@ -235,6 +177,14 @@ export default function RegisterPage({
         <header className="mb-6">
           <p className="text-lime-400 text-sm tracking-widest mb-2">טבע בייק · שנת פעילות</p>
           <h1 className="text-3xl font-bold">הרשמה לקבוצות</h1>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_BOT_EVENT))}
+            className="mt-4 w-full rounded-xl border border-lime-400 px-4 py-3 text-right hover:bg-lime-400/10 transition"
+          >
+            <span className="font-bold text-lime-300">💬 מעדיפים להירשם בצ&apos;אט?</span>
+            <span className="block text-sm text-stone-400 mt-0.5">הבוט ישאל כמה שאלות קצרות וירשום אתכם</span>
+          </button>
         </header>
 
         {promo && (

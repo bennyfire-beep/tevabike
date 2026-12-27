@@ -45,6 +45,10 @@ type Registration = {
   chosen_day: number | null
   whatsapp_optin: boolean | null
   whatsapp_optin_at: string | null
+  /** /pay/<code> כשההרשמה הגיעה מהבוט עם תשלום באשראי */
+  payment_url: string | null
+  paid_at: string | null
+  amount_monthly: number | null
 }
 
 type Group = {
@@ -104,7 +108,7 @@ export default function RegistrationsPage() {
       return
     }
     const group = groups.find((g) => g.id === groupId)
-    if (group && !group.arbox_link) {
+    if (group && !group.arbox_link && !(reg.payment_url && reg.paid_at)) {
       if (!confirm(`לקבוצה "${group.name}" אין קישור Arbox. לאשר בלי לשלוח קישור תשלום?`)) return
     }
 
@@ -122,7 +126,9 @@ export default function RegistrationsPage() {
       if (!res.ok) throw new Error(data.error || 'האישור נכשל')
 
       setMsg(
-        data.email_sent
+        data.prepaid
+          ? `${reg.child_name || reg.full_name} שובץ ל${data.group_name} · חודש ראשון שולם באשראי, נשאר להסדיר מנוי חודשי ב-Arbox`
+          : data.email_sent
           ? `${reg.child_name || reg.full_name} שובץ ל${data.group_name} · הזמנת Arbox נשלחה למייל`
           : `${reg.child_name || reg.full_name} שובץ ל${data.group_name} · לא נשלח מייל (אין אימייל או אין קישור Arbox)`
       )
@@ -248,6 +254,12 @@ export default function RegistrationsPage() {
                       {reg.membership_plan && (
                         <span className="text-xs bg-lime-950 text-lime-300 border border-lime-800 px-2 py-1 rounded-full">
                           {PLAN_LABEL[reg.membership_plan] || reg.membership_plan}
+                        </span>
+                      )}
+                      {reg.payment_url && (
+                        <span className={`text-xs border px-2 py-1 rounded-full ${reg.paid_at ? 'bg-emerald-950 text-emerald-300 border-emerald-700' : 'bg-amber-950 text-amber-300 border-amber-800'}`}>
+                          {reg.paid_at ? '💳 חודש ראשון שולם' : '💳 טרם שולם'}
+                          {reg.amount_monthly ? ` · ₪${Number(reg.amount_monthly)}` : ''}
                         </span>
                       )}
                       {reg.promo_code && (

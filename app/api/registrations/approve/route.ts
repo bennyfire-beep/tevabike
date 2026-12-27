@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireCoordinator } from '@/lib/whatsapp-server'
+import { TABLE as PAYMENT_LINKS, codeFromPayPath } from '@/lib/payment-links'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +32,23 @@ export async function POST(req: NextRequest) {
     const { data: group, error: grpErr } = await supabase
       .from('groups').select('*').eq('id', group_id).single()
     if (grpErr || !group) return NextResponse.json({ error: 'הקבוצה לא נמצאה' }, { status: 404 })
+
+    // נרשם דרך הבוט ושילם באשראי? הטבלה payment_links היא הקובעת. בודקים לפני
+    // שיוצרים רוכב, כדי שכשל בקריאה לא ישלח בקשת תשלום למי שכבר שילם.
+    const payCode = codeFromPayPath(reg.payment_url)
+    let prepaid = false
+    if (payCode) {
+      // קישור שעוד לא שולם נסגר: מכאן התשלום עובר ל-Arbox, שלא ישלמו פעמיים.
+      const { error: cancelErr } = await supabase
+        .from(PAYMENT_LINKS).update({ status: 'cancelled' }).eq('code', payCode).eq('status', 'open')
+      const { data: link, error: linkErr } = await supabase
+        .from(PAYMENT_LINKS).select('status').eq('code', payCode).maybeSingle()
+      if (cancelErr || linkErr) {
+        console.error('payment link check failed:', cancelErr ?? linkErr)
+        return NextResponse.json({ error: 'בדיקת התשלום נכשלה, נסו שוב' }, { status: 500 })
+      }
+      prepaid = link?.status === 'paid'
+    }
 
     // 2. ילדים או מבוגרים – נקבע לפי סוג הקבוצה, לא לפי הטופס
     const isKids = group.type !== 'adults'
@@ -65,29 +83,34 @@ export async function POST(req: NextRequest) {
     await supabase.from('rider_groups').insert({ rider_id: rider.id, group_id: group.id })
 
     // 4. שליחת קישור Arbox במייל
-    const arboxLink = group.arbox_link || process.env.ARBOX_DEFAULT_LINK || null
+    // מי ששילם חודש ראשון בבוט לא מקבל קישור תשלום אוטומטי, כדי שלא יחויב
+    // פעמיים. את המנוי החודשי ב-Arbox מסדירים איתו בנפרד.
+    const arboxLink = prepaid ? null : group.arbox_link || process.env.ARBOX_DEFAULT_LINK || null
     let emailSent = false
 
-    if (arboxLink && reg.email && process.env.RESEND_API_KEY) {
+    if ((arboxLink || prepaid) && reg.email && process.env.RESEND_API_KEY) {
       const greeting = isKids ? `היי ${reg.full_name},` : `היי ${reg.full_name},`
       const line = isKids
         ? `שיבצנו את ${riderName} לקבוצת <b>${group.name}</b> בסניף ${group.branch}${group.days ? `, אימונים ב${group.days}` : ''}.`
         : `שיבצנו אותך לקבוצת <b>${group.name}</b> בסניף ${group.branch}${group.days ? `, אימונים ב${group.days}` : ''}.`
-      const subject = isKids
-        ? `${riderName} שובץ לקבוצת ${group.name} – השלמת הרשמה`
-        : `שובצת לקבוצת ${group.name} – השלמת הרשמה`
+      const subject = (isKids
+        ? `${riderName} שובץ לקבוצת ${group.name}`
+        : `שובצת לקבוצת ${group.name}`) + (prepaid ? '' : ' – השלמת הרשמה')
+      const payment = prepaid
+        ? '<p>התשלום על החודש הראשון התקבל, תודה! לגבי המשך המנוי החודשי ניצור איתכם קשר.</p>'
+        : `<p>להשלמת ההרשמה יש להסדיר את התשלום בקישור הבא. בסיום התשלום יישלחו במייל נפרד שם משתמש וסיסמה לאפליקציית טבע בייק, שבה אפשר לראות את לוח האימונים ולעדכן פרטים.</p>
+          <p style="margin:28px 0">
+            <a href="${arboxLink}" style="background:#65a30d;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:bold">
+              להסדרת התשלום והצטרפות לאפליקציה
+            </a>
+          </p>`
 
       const html = `
         <div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.7;color:#1c1917">
           <h2 style="color:#3f6212">ברוכים הבאים לטבע בייק 🚵</h2>
           <p>${greeting}</p>
           <p>${line}</p>
-          <p>להשלמת ההרשמה יש להסדיר את התשלום בקישור הבא. בסיום התשלום יישלחו במייל נפרד שם משתמש וסיסמה לאפליקציית טבע בייק, שבה אפשר לראות את לוח האימונים ולעדכן פרטים.</p>
-          <p style="margin:28px 0">
-            <a href="${arboxLink}" style="background:#65a30d;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:bold">
-              להסדרת התשלום והצטרפות לאפליקציה
-            </a>
-          </p>
+          ${payment}
           <p style="color:#78716c;font-size:14px">שאלות? פשוט השיבו למייל הזה או התקשרו.</p>
           <p style="color:#78716c;font-size:14px">נתראה על השבילים,<br/>בני – טבע בייק</p>
         </div>`
@@ -119,7 +142,7 @@ export async function POST(req: NextRequest) {
         rider_id: rider.id,
         approved_at: new Date().toISOString(),
         arbox_link: arboxLink,
-        arbox_sent_at: emailSent ? new Date().toISOString() : null,
+        arbox_sent_at: emailSent && !prepaid ? new Date().toISOString() : null,
       })
       .eq('id', registration_id)
 
@@ -129,7 +152,7 @@ export async function POST(req: NextRequest) {
       ? `היי ${reg.full_name}, ${riderName} שובץ לקבוצת ${group.name} בסניף ${group.branch} 🚵`
       : `היי ${reg.full_name}, שובצת לקבוצת ${group.name} בסניף ${group.branch} 🚵`
     const text = encodeURIComponent(
-      body + (arboxLink ? `\nלהסדרת התשלום והצטרפות לאפליקציה: ${arboxLink}` : '')
+      body + (prepaid ? '\nהתשלום על החודש הראשון התקבל, תודה!' : arboxLink ? `\nלהסדרת התשלום והצטרפות לאפליקציה: ${arboxLink}` : '')
     )
 
     return NextResponse.json({
@@ -138,6 +161,7 @@ export async function POST(req: NextRequest) {
       rider_id: rider.id,
       is_kids: isKids,
       email_sent: emailSent,
+      prepaid,
       whatsapp_url: `https://wa.me/${phone}?text=${text}`,
     })
   } catch (e) {

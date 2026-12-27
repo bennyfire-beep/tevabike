@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/admin-api'
-import { TABLE, shekels } from '@/lib/payment-links'
+import { TABLE, payPath, shekels } from '@/lib/payment-links'
 import { ICREDIT_API } from '@/lib/payment-links-server'
 import { BENNY_EMAIL, sendEmail } from '@/lib/tshirt-order-email'
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
   const { data: link, error: readErr } = await db
     .from(TABLE)
-    .select('id, amount, description, status, customer_name, customer_phone, customer_email, icredit_sale_id')
+    .select('id, code, amount, description, status, customer_name, customer_phone, customer_email, icredit_sale_id')
     .eq('id', id)
     .maybeSingle()
   if (readErr) {
@@ -98,6 +98,16 @@ export async function POST(req: NextRequest) {
     console.error('[pay/ipn] update failed:', upErr.message)
     // 23505: this sale already paid a different link.
     return new NextResponse('error', { status: upErr.code === '23505' ? 409 : 500 })
+  }
+
+  // Opened by the registration bot: show the registration as paid too. The
+  // payment_links row stays the source of truth (see registrations/approve).
+  if (updated?.length) {
+    const { error: regErr } = await db
+      .from('registrations')
+      .update({ paid_at: new Date().toISOString(), sale_id: saleId })
+      .eq('payment_url', payPath(link.code))
+    if (regErr) console.error('[pay/ipn] marking the registration paid failed:', regErr.message)
   }
 
   const rows: [string, unknown][] = [

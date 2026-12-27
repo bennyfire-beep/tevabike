@@ -28,5 +28,7 @@ export async function GET(req: NextRequest) {
   const admin = createClient(url, key, { auth: { persistSession: false } })
 
   const result = await syncSiteKnowledge(admin)
+  // Vercel shows a cron's log, not its response, so say here why it failed.
+  if (!result.ok) console.error('[site-knowledge-sync] failed:', result.error)
   return NextResponse.json(result, { status: result.ok ? 200 : 500 })
 }

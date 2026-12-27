@@ -14,6 +14,7 @@ export const WHATSAPP_OPTIN_LABEL =
 export const WHATSAPP_OPTIN_SOURCES = {
   contact: 'צור קשר',
   youth_registration: 'הרשמה לקבוצות',
+  register_bot: 'בוט הרשמה',
   camp_gravity: 'ימי שיא',
   camp_sukkot: 'מחנה סוכות',
   camp_hanukkah: 'מחנה חנוכה',
