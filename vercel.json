@@ -44,5 +44,8 @@
       "path": "/api/cron/site-knowledge-sync",
       "schedule": "0 3 * * *"
     }
+  ],
+  "regions": [
+    "fra1"
   ]
 }
