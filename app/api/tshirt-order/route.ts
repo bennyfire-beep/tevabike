@@ -44,6 +44,8 @@ type ProductRow = {
 }
 
 export async function POST(req: NextRequest) {
+  // PREVIEW ONLY: never writes to the live database
+  if (process.env.VERCEL_ENV !== 'development') return NextResponse.json({ error: 'preview' }, { status: 503 })
   let body: Record<string, unknown>
   try {
     body = await req.json()

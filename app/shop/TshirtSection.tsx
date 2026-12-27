@@ -124,7 +124,7 @@ export default function TshirtSection() {
       supabase.from("tshirt_shop_settings").select("is_active, coming_soon_message, shipping_price").eq("id", true).maybeSingle(),
     ]).then(([productsRes, settingsRes]) => {
       if (cancelled) return;
-      setProducts((productsRes.data ?? []) as Product[]);
+      setProducts(((productsRes.data ?? []) as Product[]).map((p) => (p.slug.startsWith("pants") ? p : { ...p, preorder_active: false }))); // PREVIEW ONLY
       setShopActive(settingsRes.data?.is_active ?? true);
       setComingSoonMessage(settingsRes.data?.coming_soon_message ?? "");
       if (settingsRes.data?.shipping_price != null) setShippingPrice(Number(settingsRes.data.shipping_price));
@@ -300,6 +300,7 @@ export default function TshirtSection() {
 
   return (
     <>
+      <p className="text-center text-sm font-bold mb-4 px-6" style={{ color: "#e8c547" }}>גרסת תצוגה: המלאי כאן הוא דוגמה בלבד, והזמנות לא נשלחות</p>
       <section className="px-6 pb-5">
         <div className="max-w-2xl mx-auto text-center space-y-2">
           <h2 className="text-2xl sm:text-3xl font-black">

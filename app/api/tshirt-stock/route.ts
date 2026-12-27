@@ -1,25 +1,10 @@
 import { NextResponse } from 'next/server'
-import { adminDb } from '@/lib/admin-api'
-import { getStock } from '@/lib/tshirt-stock-server'
-
-// כמה יחידות אפשר להזמין מכל דגם ומידה: { stock: { short: { M: 3, L: 0 } } }.
-// ציבורי, מספרים בלבד. דגם שלא מופיע עוד לא קיבל מלאי.
-
+// PREVIEW ONLY: example numbers
 export const dynamic = 'force-dynamic'
-
 export async function GET() {
-  const db = adminDb()
-  if (!db) return NextResponse.json({ error: 'server_misconfigured' }, { status: 500 })
-  try {
-    const stock: Record<string, Record<string, number>> = {}
-    for (const r of await getStock(db)) {
-      const sizes = stock[r.product_slug] ?? {}
-      sizes[r.size] = Math.max(r.available, 0)
-      stock[r.product_slug] = sizes
-    }
-    return NextResponse.json({ stock }, { headers: { 'Cache-Control': 'no-store' } })
-  } catch (e) {
-    console.error(e)
-    return NextResponse.json({ error: 'stock_unavailable' }, { status: 500 })
-  }
+  return NextResponse.json({ stock: {
+    short: { XXS: 0, XS: 2, S: 5, M: 1, L: 4, XL: 0, XXL: 3, XXXL: 1 },
+    long_plain: { XXS: 1, XS: 0, S: 3, M: 6, L: 2, XL: 4, XXL: 0, XXXL: 0 },
+    long_tvb_gradient: { XXS: 0, XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0, XXXL: 0 },
+  } })
 }
