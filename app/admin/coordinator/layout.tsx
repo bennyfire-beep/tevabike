@@ -27,6 +27,7 @@ const NAV: NavGroup[] = [
     { href: '/admin/coordinator', label: 'לוח בקרה', icon: '🏠', exact: true },
   ]},
   { title: 'תפעול יומי', items: [
+    { href: '/admin/coordinator/tasks', label: 'משימות', icon: '✅' },
     { href: '/admin/coordinator/groups', label: 'קבוצות', icon: '👥' },
     { href: '/admin/coordinator/students', label: 'תלמידים', icon: '🧑‍🎓' },
     { href: '/admin/coordinator/attendance', label: 'נוכחות', icon: '📋' },
