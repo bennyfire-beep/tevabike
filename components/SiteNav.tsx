@@ -47,6 +47,7 @@ export default function SiteNav() {
             <a href="/darom-2027" className="nav-link" style={{ color: '#f5bf1a', fontWeight: 700 }}>טיול הדרום</a>
             <a href="/haifa" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>חדש: אנדורו בחיפה</a>
             <a href="/morzine-2027" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>מורזין נוער 2027</a>
+            <a href="/morzine-adults" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>מורזין VIP</a>
             <a href="/rides" className="nav-link" style={{ color: '#ec4899', fontWeight: 700 }}>טיולי רכיבה</a>
             <a href="/instructors-course" className="nav-link" style={{ color: '#f0b90b', fontWeight: 700 }}>טבע בייק אקדמי</a>
             <a href="/#why" className="nav-link">למה אנחנו</a>

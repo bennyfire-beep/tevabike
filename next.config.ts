@@ -14,6 +14,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // When this version was built. lib/site-knowledge.ts re-reads the site after
+  // every new version, so the bots and the MCP answer from the live pages.
+  env: { SITE_BUILT_AT: new Date().toISOString() },
   typescript: {
     ignoreBuildErrors: true,
   },

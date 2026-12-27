@@ -4,7 +4,9 @@ import { adminDb } from '@/lib/admin-api'
 import { BIRIYA_BRANCH, MISGAV_ADULT_SESSIONS, TRACKS, TRACK_DAYS, trackDays } from '@/lib/club-catalog'
 import { payPath } from '@/lib/payment-links'
 import { HELP_CONTACT, replay, type StepId } from '@/lib/register-bot'
+import { publicOnly } from '@/lib/not-public'
 import { registerFromAnswers } from '@/lib/register-bot-server'
+import { fetchActivities } from '@/lib/site-content'
 import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
 import { SITE_NAME, SITE_URL, classesText, morzineText } from '@/lib/site-public'
 import { clientIp, throttle } from '@/lib/throttle'
@@ -35,7 +37,7 @@ const TOOLS = [
     name: 'search_teva_bike',
     title: 'חיפוש בטבע בייק',
     description:
-      'Find mountain bike classes, guided rides, trips abroad (Morzine), camps and events of Teva Bike, a club in northern Israel. ' +
+      'Find mountain bike classes, guided rides, shuttle days, trips in Israel and abroad (Morzine, for teens and for adults), camps and events of Teva Bike, a club in northern Israel. ' +
       'Returns current schedules, prices and links in Hebrew. Quote only prices and dates that appear in the result.',
     inputSchema: {
       type: 'object',
@@ -58,7 +60,7 @@ const TOOLS = [
         type: { type: 'string', enum: ['kids', 'adults'] },
         child_name: { type: 'string', description: 'kids only: full name of the child' },
         child_age: { type: 'integer', minimum: 4, maximum: 18, description: 'kids only' },
-        branch: { type: 'string', enum: ['משגב', 'ביריה', 'פרוד-אמירים', 'צורית-גילון', 'חיפה', 'אחר'], description: 'adults: משגב or אחר. חיפה: ages 8-11 only.' },
+        branch: { type: 'string', enum: ['משגב', 'ביריה', 'פרוד-אמירים', 'צורית-גילון', 'אחר'], description: 'adults: משגב or אחר.' },
         track: { type: 'string', enum: TRACKS.map((t) => t.value), description: `kids in משגב or ביריה only: ${list(TRACKS.map((t) => ({ value: t.value, text: `₪${t.price} a month` })))}` },
         day: { type: 'string', enum: [...TRACK_DAYS, ...trackDays(BIRIYA_BRANCH)].map((d) => d.value), description: `once_weekly only. משגב: ${list(TRACK_DAYS.map((d) => ({ value: d.value, text: d.label })))}. ביריה: ${list(trackDays(BIRIYA_BRANCH).map((d) => ({ value: d.value, text: d.label })))}` },
         session: { type: 'string', enum: MISGAV_ADULT_SESSIONS.map((s) => String(s.dayIndex)), description: `adults in משגב only: ${list(MISGAV_ADULT_SESSIONS.map((s) => ({ value: String(s.dayIndex), text: `${s.day} ${s.type} ${s.time}` })))}` },
@@ -83,8 +85,11 @@ async function search(args: Record<string, unknown>) {
   const query = String(args.query ?? '').trim().slice(0, 300)
   if (!query) return text('query is required', true)
   const db = adminDb()
-  const live = db ? await siteKnowledgeForQuery(db, query) : ''
-  return text([`חוגים שבועיים:\n${classesText()}`, `מורזין:\n${morzineText()}`, live, `לשאלות: ${HELP_CONTACT}`].filter(Boolean).join('\n\n'))
+  const [activities, pages] = db
+    ? await Promise.all([fetchActivities(db), siteKnowledgeForQuery(db, query, { waitForRefresh: true, publicOnly: true })])
+    : [[], '']
+  const today = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'long' }).format(new Date())
+  return text(publicOnly([`היום ${today}. פעילות שתאריכה עבר כבר לא פתוחה.`, `חוגים שבועיים:\n${classesText()}`, `מורזין:\n${morzineText()}`, ...activities, pages, `לשאלות: ${HELP_CONTACT}`].filter(Boolean).join('\n\n')))
 }
 
 async function register(args: Record<string, unknown>, ip: string) {

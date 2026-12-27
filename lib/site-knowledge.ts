@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { after } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isPrivateTopic, publicOnly } from '@/lib/not-public'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The WhatsApp bot's "brain" from the whole website.
@@ -12,7 +13,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // Whatever is linked on the site right now is what the bot knows; a page that
 // is no longer linked (a promotion that came down) is marked inactive on the
 // next full crawl. Runs daily from app/api/cron/site-knowledge-sync, and again
-// in the background whenever a reply is drafted on data older than 12 hours.
+// in the background whenever a reply is drafted on data older than 3 hours or
+// than the live version of the site.
 //
 // siteKnowledgeForQuery() is what goes into the prompt: a short list of every
 // active page (title + link), plus the most relevant lines of the one or two
@@ -43,8 +45,21 @@ const CONCURRENCY = 6
 const FETCH_TIMEOUT_MS = 8000
 const MAX_PAGE_CHARS = 12000
 
-/** Refresh in the background when the newest page is older than this. */
-const STALE_AFTER_MS = 12 * 60 * 60 * 1000
+/** Refresh when the newest page is older than this. */
+const STALE_AFTER_MS = 3 * 60 * 60 * 1000
+/**
+ * A new version of the site also makes the stored pages stale, whatever their
+ * age. The margin is for the minutes between the build and going live.
+ */
+const BUILT_AT = Date.parse(process.env.SITE_BUILT_AT ?? '') || 0
+const GO_LIVE_MARGIN_MS = 5 * 60 * 1000
+
+function isStale(newestFetchedAt: string | null): boolean {
+  if (!newestFetchedAt) return true
+  const fetched = new Date(newestFetchedAt).getTime()
+  const live = BUILT_AT + GO_LIVE_MARGIN_MS
+  return Date.now() - fetched >= STALE_AFTER_MS || (fetched < live && Date.now() >= live)
+}
 
 /** Prompt budget — see the header comment. */
 const CATALOG_TITLE_MAX = 60
@@ -188,8 +203,8 @@ export async function syncSiteKnowledge(admin: SupabaseClient): Promise<SiteKnow
     for (const p of pages) for (const l of new Set(p.lines)) lineCount.set(l, (lineCount.get(l) ?? 0) + 1)
     const boilerplateMin = Math.max(3, Math.ceil(pages.length * 0.5))
 
-    const { data: existing } = await admin.from('site_knowledge_pages').select('path, content_hash')
-    const oldHash = new Map((existing ?? []).map((r: { path: string; content_hash: string }) => [r.path, r.content_hash]))
+    const { data: existing } = await admin.from('site_knowledge_pages').select('path, content_hash, last_changed_at')
+    const old = new Map((existing ?? []).map((r: { path: string; content_hash: string; last_changed_at: string }) => [r.path, r]))
 
     const now = new Date().toISOString()
     const homeTitle = pages.find((p) => p.path === '/')?.title ?? null
@@ -204,7 +219,7 @@ export async function syncSiteKnowledge(admin: SupabaseClient): Promise<SiteKnow
       const firstLine = content.split('\n')[0] ?? ''
       const title = p.path !== '/' && p.title === homeTitle && firstLine ? firstLine.slice(0, 80) : p.title
       const hash = createHash('sha256').update(`${title}\n${content}`).digest('hex')
-      const isChanged = oldHash.get(p.path) !== hash
+      const isChanged = old.get(p.path)?.content_hash !== hash
       if (isChanged) changed++
       return {
         path: p.path,
@@ -213,7 +228,8 @@ export async function syncSiteKnowledge(admin: SupabaseClient): Promise<SiteKnow
         content_hash: hash,
         is_active: true,
         fetched_at: now,
-        ...(isChanged ? { last_changed_at: now } : {}),
+        // Always sent: in one upsert, a row without it would be written as null.
+        last_changed_at: isChanged ? now : old.get(p.path)?.last_changed_at ?? now,
       }
     })
 
@@ -324,8 +340,7 @@ let refreshInFlight = false
 
 /** Schedules a background crawl after the response if the stored pages are stale. */
 function refreshIfStale(admin: SupabaseClient, newestFetchedAt: string | null): void {
-  const age = newestFetchedAt ? Date.now() - new Date(newestFetchedAt).getTime() : Infinity
-  if (age < STALE_AFTER_MS || refreshInFlight) return
+  if (!isStale(newestFetchedAt) || refreshInFlight) return
   refreshInFlight = true
   try {
     after(async () => {
@@ -343,6 +358,9 @@ function refreshIfStale(admin: SupabaseClient, newestFetchedAt: string | null): 
   }
 }
 
+const newestOf = (pages: { fetched_at: string }[]) =>
+  pages.reduce<string | null>((m, p) => (!m || p.fetched_at > m ? p.fetched_at : m), null)
+
 function fmtUpdated(iso: string): string {
   return new Intl.DateTimeFormat('he-IL', {
     timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -354,19 +372,32 @@ function fmtUpdated(iso: string): string {
  * "title — link", then excerpts of the pages that best match `query` (the
  * customer's latest messages). Returns '' if nothing is stored yet.
  */
-export async function siteKnowledgeForQuery(admin: SupabaseClient, query: string): Promise<string> {
+export async function siteKnowledgeForQuery(admin: SupabaseClient, query: string, opts: { waitForRefresh?: boolean; publicOnly?: boolean } = {}): Promise<string> {
   try {
-    const { data, error } = await admin
+    const read = () => admin
       .from('site_knowledge_pages')
       .select('path, title, content, fetched_at')
       .eq('is_active', true)
       .order('path', { ascending: true })
+    let { data, error } = await read()
+    // An assistant quotes this answer on, so it is worth a few seconds to
+    // crawl first instead of answering from an older version of the site.
+    if (opts.waitForRefresh && !error && isStale(newestOf(data ?? []))) {
+      const r = await syncSiteKnowledge(admin)
+      console.log('[site-knowledge] refresh before answer:', JSON.stringify(r))
+      if (r.ok) ({ data, error } = await read())
+    }
     if (error) {
       console.error('[site-knowledge] read failed:', error.message)
       return ''
     }
-    const pages = (data ?? []) as StoredPage[]
-    const newest = pages.reduce<string | null>((m, p) => (!m || p.fetched_at > m ? p.fetched_at : m), null)
+    const stored = (data ?? []) as StoredPage[]
+    const newest = newestOf(stored)
+    // The home page's class cards put the branch name and its hours on separate
+    // lines, so filtering by line would leave a private branch's hours behind.
+    const pages = opts.publicOnly
+      ? stored.filter((p) => !isPrivateTopic(`${p.path} ${p.title}`)).map((p) => ({ ...p, content: p.path === '/' ? '' : publicOnly(p.content) }))
+      : stored
     refreshIfStale(admin, newest)
     if (pages.length === 0 || !newest) return ''
 

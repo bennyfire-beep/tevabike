@@ -16,7 +16,7 @@ const PURPLE = '#7c3aed'
 const PINK = '#db2777'
 const INK = '#1a1230'
 const FONT = 'Heebo, Arial, sans-serif'
-const PAGES = ['/', '/register', '/haifa']
+const PAGES = ['/', '/register']
 
 type Msg = { id: number; from: 'bot' | 'me'; text: string; link?: { href: string; label: string } }
 type Result = { payCode: string | null; payExpected: boolean; amount: number | null }
@@ -148,7 +148,6 @@ export default function RegisterBot() {
     setOrder((o) => [...o, step.id])
     const n = nextStep(a)
     if (n.kind === 'ask') say('bot', n.step.prompt, n.step.link)
-    else if (n.kind === 'external') say('bot', n.text, n.link)
     else {
       const id = regId || newId()
       setRegId(id)

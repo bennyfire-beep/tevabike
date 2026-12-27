@@ -2,12 +2,16 @@
 // contact form (client) and the leads API route (server), so the allowed
 // interest values can never drift between them.
 
+/** The popup on the Morzine VIP page (components/GroupTripPopup.tsx). */
+export const GROUP_TRIP_INTEREST = 'חופשה לקבוצה סגורה'
+
 export const LEAD_INTERESTS = [
   'חוג רכיבה — ילדים או מבוגרים',
   'סדנת רכיבה טכנית',
   'חוג טיולים',
   'אופניים ומרצ\'נדייז',
   'קורס מדריכי רכיבה טכנית',
+  GROUP_TRIP_INTEREST,
 ] as const
 
 export type LeadInterest = (typeof LEAD_INTERESTS)[number]
@@ -19,6 +23,7 @@ export const INTEREST_COLOR: Record<string, string> = {
   'חוג טיולים':                  '#4cdb7a', // green
   'אופניים ומרצ\'נדייז':          '#81d4fa', // blue
   'קורס מדריכי רכיבה טכנית':      '#f0b90b', // gold
+  [GROUP_TRIP_INTEREST]:         '#2dd4bf', // teal
 }
 
 // Training centres the lead can pick from in the contact form.

@@ -2,9 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   SESSIONS, isPast, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, MEMBER_PRICE, RENTAL_PRICE,
 } from '@/lib/ride-sessions'
+import { publicOnly } from '@/lib/not-public'
 import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
 import { TRIP_TITLE, TRIP_DATES, EVENT_SLUG as DAROM_SLUG, MIN_RIDERS as DAROM_MIN_RIDERS } from '@/lib/darom-2027'
 import { YOUTH_OPTION_LIST, YOUTH_SLUG } from '@/lib/morzine-youth'
+import { PREMIUM_COLUMNS, PREMIUM_SLUG, premiumText, type PremiumTrip } from '@/lib/morzine-premium'
+import {
+  CAPACITY, DATES as SHUTTLE_DATES, HOURS as SHUTTLE_HOURS, LOCATION as SHUTTLE_LOCATION, MEETING_POINT, PRICE as SHUTTLE_PRICE, REGISTRATION_CLOSED,
+} from '@/lib/hakpatzot'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The dynamic half of the WhatsApp reply-suggestion context: prices/dates that
@@ -59,33 +64,57 @@ async function fetchPageText(path: string, maxChars = 2500): Promise<string | nu
 /** The youth trip comes in two lengths; the trips table holds only one end date. */
 const YOUTH_DATES = YOUTH_OPTION_LIST.map((o) => `${o.title} (${o.dates})`).join(' או ')
 
-/** Trips abroad that have a public page; any other open trip registers through Tal. */
-const TRIP_PAGE: Record<string, string> = {
-  'morzine-2027-youth': 'https://www.tevabike.com/morzine-2027',
-}
-
+/**
+ * Trips abroad that the public may hear about: only those with a public page.
+ * `is_open` alone is not enough, because it also opens the form of a private
+ * group, whose details must never reach a customer or an AI assistant.
+ */
 async function fetchOpenTrips(admin: SupabaseClient): Promise<string | null> {
   const { data, error } = await admin
     .from('trips')
-    .select('slug, title, destination, trip_start, trip_end, price_small_group, price_large_group, deposit_ils')
+    .select(`slug, ${PREMIUM_COLUMNS}`)
     .eq('is_open', true)
+    .in('slug', [YOUTH_SLUG, PREMIUM_SLUG])
 
   if (error || !data || data.length === 0) {
     if (error) console.error('[site-content] trips query failed:', error.message)
     return null
   }
 
-  return data
-    .map(t =>
-      // A trip with its own page is quoted from that page (site knowledge);
-      // the table's price columns don't match it (e.g. the youth trip's page
-      // says 10,900 ₪, the table holds other numbers), so they're left out.
-      TRIP_PAGE[t.slug]
-        ? `${t.title} (${t.destination}), ${t.slug === YOUTH_SLUG ? YOUTH_DATES : `${t.trip_start}–${t.trip_end}`}. מחיר, מה כלול והרשמה — רק לפי הדף: ${TRIP_PAGE[t.slug]}`
-        : `${t.title} (${t.destination}), ${t.trip_start}–${t.trip_end}: החל מ-€${t.price_small_group} לאדם ` +
-          `(או €${t.price_large_group} בקבוצה גדולה), מקדמה ₪${t.deposit_ils}. הרשמה אישית מול טל ברקן, 050-5358071 — בלי קישור.`
-    )
-    .join('\n')
+  return (data as unknown as (PremiumTrip & { slug: string })[])
+    .map((t) => t.slug === PREMIUM_SLUG
+      ? premiumText(t, 'https://www.tevabike.com')
+      // Quoted from its page: the table's price columns don't match it.
+      : `${t.title} (Morzine, France), ${YOUTH_DATES}. מחיר, מה כלול והרשמה — רק לפי הדף: https://www.tevabike.com/morzine-2027`)
+    .join('\n\n')
+}
+
+const todayInIsrael = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
+
+/** Shuttle days (הקפצות) still ahead, with the places left. Dates and price: lib/hakpatzot.ts. */
+async function fetchShuttleDays(admin: SupabaseClient): Promise<string | null> {
+  const ahead = REGISTRATION_CLOSED ? [] : SHUTTLE_DATES.filter((d) => d.value >= todayInIsrael())
+  if (ahead.length === 0) return null
+  const { data, error } = await admin
+    .from('hakpatzot_registrations').select('event_date').in('event_date', ahead.map((d) => d.value)).neq('status', 'cancelled')
+  if (error) {
+    console.error('[site-content] hakpatzot query failed:', error.message)
+    return null
+  }
+  return ahead.map((d) => {
+    const left = CAPACITY - (data ?? []).filter((r) => r.event_date === d.value).length
+    return `${d.long}, ${SHUTTLE_HOURS}, ${SHUTTLE_LOCATION}, מפגש ב${MEETING_POINT}: ${SHUTTLE_PRICE} ₪. ${left > 0 ? `נשארו ${left} מקומות. הרשמה: https://www.tevabike.com/hakpatzot` : 'מלא.'}`
+  }).join('\n')
+}
+
+/** The next events in the site's calendar (/calendar), as the staff keep them. */
+async function fetchCalendar(admin: SupabaseClient): Promise<string | null> {
+  const today = todayInIsrael()
+  const { data, error } = await admin
+    .from('site_calendar_events').select('start_date, end_date, title, note')
+    .or(`start_date.gte.${today},end_date.gte.${today}`).order('start_date', { ascending: true }).limit(8)
+  if (error) console.error('[site-content] calendar query failed:', error.message)
+  return data?.map((e) => `${e.start_date}${e.end_date && e.end_date !== e.start_date ? ` עד ${e.end_date}` : ''}: ${e.title}${e.note ? `, ${e.note}` : ''}`).join('\n') || null
 }
 
 /** Last riding day of טיול הדרום — after it the trip drops out of the bot's context. */
@@ -116,7 +145,7 @@ async function fetchDaromTrip(admin: SupabaseClient): Promise<string | null> {
     `הטיול יוצא במינימום ${DAROM_MIN_RIDERS} נרשמים.`,
     'הסעה של טבע בייק יוצאת ממשגב ביום שלישי 26.1 בשעה 06:00, הלוך וחזור (אפשר להצטרף בכביש 6 או בדרך, או להגיע עצמאית). מקומות בהסעה לפי סדר התשלום.',
     'מתאים למבוגרים בכושר טוב, רגילים לרכיבות שטח ארוכות וטיפוסים.',
-    'חשמלי ורגיל ביחד (לפי בני): זה טיול ולא תחרות. הקבוצה רוכבת יחד בקצב אמצע שהמוביל קובע, כך שגם מי שעל חשמלי וגם מי שעל רגיל נהנים ורוכבים ביחד.',
+    'חשמלי ורגיל ביחד: זה טיול ולא תחרות. הקבוצה רוכבת יחד בקצב אמצע שהמוביל קובע, כך שגם מי שעל חשמלי וגם מי שעל רגיל נהנים ורוכבים ביחד.',
     'הרשמה ותשלום מאובטח באתר: https://www.tevabike.com/darom-2027 — המקום נשמר רק אחרי תשלום. לפרטים: בני להט 052-5708084.',
   ].join('\n')
 }
@@ -232,28 +261,49 @@ export function recentCustomerText(history: { direction: 'inbound' | 'outbound';
 }
 
 /**
+ * Every activity open right now except the weekly classes, read live. The one
+ * list behind the WhatsApp bot, the site chat, the MCP and llms.txt: what is
+ * added here, or changed in the tables and files it reads, reaches all of them.
+ */
+export async function fetchActivities(admin: SupabaseClient): Promise<string[]> {
+  const [workshops, trips, darom, shuttles, calendar] = await Promise.all([
+    fetchOpenWorkshops(admin),
+    fetchOpenTrips(admin),
+    fetchDaromTrip(admin),
+    fetchShuttleDays(admin),
+    fetchCalendar(admin),
+  ])
+  const parts: string[] = []
+  if (workshops) parts.push(`סדנאות פתוחות כרגע:\n${workshops}`)
+  if (darom) parts.push(`טיול בארץ פתוח להרשמה כרגע:\n${darom}`)
+  if (trips) parts.push(`טיולי חו״ל (מורזין) פתוחים כרגע:\n${trips}`)
+  if (shuttles) parts.push(`ימי הקפצות פתוחים להרשמה:\n${shuttles}`)
+  const rides = rideTripsText()
+  if (rides) parts.push(`טיולי רכיבה בארץ (פעמיים בחודש, טיולי בוקר מודרכים של כ־4 שעות):\n${rides}`)
+  if (calendar) parts.push(`מלוח השנה באתר:\n${calendar}`)
+  return parts
+}
+
+/**
  * Everything pulled live for the current suggestion — joined into one text
  * block, or '' if everything came up empty. `query` is the customer's recent
  * text (recentCustomerText), used to pick which website pages to quote.
  */
-export async function fetchDynamicSiteContent(admin: SupabaseClient, query = ''): Promise<string> {
-  const [shop, workshops, trips, darom, groups, site] = await Promise.all([
-    fetchPageText('/shop'),
-    fetchOpenWorkshops(admin),
-    fetchOpenTrips(admin),
-    fetchDaromTrip(admin),
+export async function fetchDynamicSiteContent(admin: SupabaseClient, query = '', opts: { publicOnly?: boolean } = {}): Promise<string> {
+  const [shop, activities, groups, site] = await Promise.all([
+    // One long line with the site menu in it, so it cannot be filtered by line.
+    // The public channels get the shop from the crawled pages instead.
+    opts.publicOnly ? null : fetchPageText('/shop'),
+    fetchActivities(admin),
     fetchActiveGroups(admin),
-    siteKnowledgeForQuery(admin, query),
+    siteKnowledgeForQuery(admin, query, opts),
   ])
 
   const parts: string[] = []
   if (groups) parts.push(`חוגים פעילים כרגע (ללוח זמנים בלבד — למחיר תמיד לפי המידע הסטטי למעלה, לא להמציא כאן):\n${groups}`)
-  if (workshops) parts.push(`סדנאות פתוחות כרגע:\n${workshops}`)
-  if (darom) parts.push(`טיול בארץ פתוח להרשמה כרגע:\n${darom}`)
-  if (trips) parts.push(`טיולי חו״ל (מורזין) פתוחים כרגע:\n${trips}`)
-  const rides = rideTripsText()
-  if (rides) parts.push(`טיולי רכיבה בארץ (פעמיים בחודש, טיולי בוקר מודרכים של כ־4 שעות):\n${rides}`)
+  parts.push(...activities)
   if (shop) parts.push(`חנות (tevabike.com/shop) — כרגע באתר:\n${shop}`)
   if (site) parts.push(site)
-  return parts.join('\n\n')
+  const text = parts.join('\n\n')
+  return opts.publicOnly ? publicOnly(text) : text
 }

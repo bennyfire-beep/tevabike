@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { NO_TRANSFER_PRICE, PREMIUM_SLUG, WITH_TRANSFER_PRICE } from '@/lib/morzine-premium'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { analyzeFileWithGemini } from '@/lib/gemini'
@@ -81,10 +82,7 @@ export async function POST(req: NextRequest) {
 
     // morzine-2027-premium only: a required flat-price transfer/no-transfer
     // choice, replacing the headcount-tiered price for that trip alone
-    const TRANSFER_CHOICE_SLUG = 'morzine-2027-premium'
-    const NO_TRANSFER_PRICE = 1290
-    const WITH_TRANSFER_PRICE = 1530
-    const isTransferChoiceTrip = trip.slug === TRANSFER_CHOICE_SLUG
+    const isTransferChoiceTrip = trip.slug === PREMIUM_SLUG
     const transferChoice = s('transfer_choice')
     if (isTransferChoiceTrip && !['none', 'transfer'].includes(transferChoice)) {
       return NextResponse.json(
