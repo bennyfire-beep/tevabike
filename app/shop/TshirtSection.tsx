@@ -52,6 +52,14 @@ type Stock = Record<string, Record<string, number>>;
 type Status = "idle" | "sending" | "redirecting" | "error";
 
 const LOW_STOCK = 3;
+// PREVIEW ONLY: used where the browser cannot reach the database
+const ALL = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+const DEMO: Product[] = [
+  { slug: "long_plain", name: "חולצה ארוכה", description: "עיצוב טבע בייק · שרוול ארוך", image_urls: ["/tshirt-long.jpg.jpg"], sizes: ALL, requires_back_name: false, preorder_price: 180, regular_price: 220, preorder_active: true, preorder_deadline_label: "20.10.2026" },
+  { slug: "short", name: "חולצה קצרה", description: "עיצוב טבע בייק · שרוול קצר", image_urls: ["/tshirt-short.jpg.jpg"], sizes: ALL, requires_back_name: false, preorder_price: 150, regular_price: 180, preorder_active: true, preorder_deadline_label: "20.10.2026" },
+  { slug: "long_tvb_gradient", name: "חולצה ארוכה — עיצוב TvB", description: "עיצוב טבע בייק · שרוול ארוך · לוגו TvB בגרדיאנט ורוד-לבן", image_urls: [], sizes: ALL, requires_back_name: false, preorder_price: 180, regular_price: 220, preorder_active: true, preorder_deadline_label: "20.10.2026" },
+  { slug: "pants_tvb", name: "מכנסיים ארוכים — טבע בייק", description: "עיצוב טבע בייק · מכנסיים ארוכים", image_urls: ["/pants-front.png"], sizes: ["S", "M", "L", "XL", "XXL"], requires_back_name: false, preorder_price: 430, regular_price: 460, preorder_active: true, preorder_deadline_label: "20.10.2026" },
+];
 
 export default function TshirtSection() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -124,7 +132,7 @@ export default function TshirtSection() {
       supabase.from("tshirt_shop_settings").select("is_active, coming_soon_message, shipping_price").eq("id", true).maybeSingle(),
     ]).then(([productsRes, settingsRes]) => {
       if (cancelled) return;
-      setProducts(((productsRes.data ?? []) as Product[]).map((p) => (p.slug.startsWith("pants") ? p : { ...p, preorder_active: false }))); // PREVIEW ONLY
+      setProducts(((productsRes.data?.length ? productsRes.data : DEMO) as Product[]).map((p) => (p.slug.startsWith("pants") ? p : { ...p, preorder_active: false }))); // PREVIEW ONLY
       setShopActive(settingsRes.data?.is_active ?? true);
       setComingSoonMessage(settingsRes.data?.coming_soon_message ?? "");
       if (settingsRes.data?.shipping_price != null) setShippingPrice(Number(settingsRes.data.shipping_price));
