@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
+import { BIT_ONLY, BIT_PHONE, CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
 
 // Sign-up for /open-session, filled by a parent. The API saves the
 // registration and returns an iCredit payment page for the price (final, VAT
@@ -31,6 +31,8 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
   const [whatsappOptin, setWhatsappOptin] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [registered, setRegistered] = useState(false)
+  const bit = BIT_ONLY && !testCode
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }))
 
@@ -61,6 +63,11 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
         body: JSON.stringify({ ...f, allergies, volunteer, consent: true, whatsapp_consent: whatsappConsent, whatsapp_optin: whatsappOptin, test: testCode }),
       })
       const data = await res.json().catch(() => null)
+      if (res.ok && data?.bit) {
+        setRegistered(true)
+        document.getElementById('register')?.scrollIntoView()
+        return
+      }
       if (!res.ok || !data?.payUrl) {
         setError(data?.error || 'לא הצלחנו לשלוח. נסו שוב.')
         setSending(false)
@@ -85,6 +92,17 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     <div>
       <label className={label} htmlFor={`os-${k}`}>{text}</label>
       <input id={`os-${k}`} className={input} value={f[k]} onChange={(e) => set(k, e.target.value as never)} {...props} />
+    </div>
+  )
+
+  const bitPhone = <a href={`tel:${BIT_PHONE.replace('-', '')}`} dir="ltr" className="font-bold underline whitespace-nowrap">{BIT_PHONE}</a>
+
+  if (registered) return (
+    <div role="status" className="rounded-3xl bg-white p-6 sm:p-8 space-y-4 shadow-sm text-center">
+      <h2 className="text-2xl font-black">ההרשמה התקבלה 🍔</h2>
+      <p className="text-lg">נשאר רק להעביר <strong>{price} ₪ בביט</strong> לבני: {bitPhone}</p>
+      <p>כתבו בביט את שם הרוכב/ת: <strong>{f.rider_first_name} {f.rider_last_name}</strong></p>
+      <p className="text-sm">המקום נשמר אחרי שההעברה מתקבלת. חשבונית תישלח במייל בהמשך.</p>
     </div>
   )
 
@@ -197,19 +215,13 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
 
       <button type="submit" disabled={sending}
         className="w-full rounded-2xl py-4 text-lg font-black text-white bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[var(--dark)]">
-        {sending ? 'מעבירים לתשלום…' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : `להרשמה ותשלום ${price} ₪ ←`}
+        {sending ? (bit ? 'שולחים…' : 'מעבירים לתשלום…') : bit ? 'להרשמה ←' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : `להרשמה ותשלום ${price} ₪ ←`}
       </button>
-      <p className="text-xs text-center">
-        התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
+      <p className={bit ? 'text-center' : 'text-xs text-center'}>
+        {bit
+          ? <>יש כרגע תקלה בתשלום באשראי. נרשמים כאן, ומעבירים {price} ₪ בביט לבני, {bitPhone}. המקום נשמר אחרי שההעברה מתקבלת.</>
+          : 'התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.'}
       </p>
-      {/* One-off for this event, while iCredit has outages. Remove afterwards. */}
-      {!testCode && (
-        <p className="rounded-2xl border-2 border-[#C9C2B8] p-4 text-center">
-          <strong className="block">נתקלתם בבעיה בתשלום?</strong>
-          אפשר להעביר {price} ₪ בביט לבני, <a href="tel:0525708084" dir="ltr" className="font-bold underline whitespace-nowrap">052-5708084</a>.
-          {' '}מלאו קודם את הטופס ולחצו על הכפתור, ואם התשלום לא עבר, כתבו בביט את שם הרוכב/ת.
-        </p>
-      )}
     </form>
   )
 }

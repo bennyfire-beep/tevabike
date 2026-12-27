@@ -4,7 +4,7 @@ import { whatsappConsentFields } from '@/lib/whatsapp-consent'
 import { getPaidEvent, isValidTestCode } from '@/lib/paid-events'
 import { admin, placesTaken, sessionPrice } from '@/lib/open-session-server'
 import {
-  CAPACITY, DATE_SHORT, EDITION, EVENT_SLUG, ICREDIT_API, PAGE_PATH, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT,
+  BIT_ONLY, CAPACITY, DATE_SHORT, EDITION, EVENT_SLUG, ICREDIT_API, PAGE_PATH, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT,
   TABLE, TEST_LINK_ENABLED, TEST_PRICE, TITLE,
 } from '@/lib/open-session'
 
@@ -97,6 +97,9 @@ export async function POST(req: NextRequest) {
     await db.from(TABLE).update({ status: 'cancelled' }).eq('id', reg.id)
     return bad(FULL)
   }
+
+  // Stays 'pending' until a coordinator marks the Bit transfer as received.
+  if (BIT_ONLY && !is_test) return NextResponse.json({ ok: true, bit: true })
 
   const origin = req.nextUrl.origin
   const description = `${is_test ? '[בדיקה] ' : ''}${event?.title ?? TITLE} ${DATE_SHORT} · ${rider_first_name} ${rider_last_name}`

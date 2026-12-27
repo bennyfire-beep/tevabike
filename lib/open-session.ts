@@ -105,3 +105,11 @@ export const FOOD_ALLERGENS = [
   'גלוטן / צליאק', 'בוטנים', 'אגוזים', 'שומשום', 'ביצים', 'חלב / לקטוז', 'סויה', 'דגים',
 ] as const
 export const FOOD_DIETS = ['צמחוני/ת', 'טבעוני/ת', 'כשרות מהדרין'] as const
+
+/**
+ * iCredit outage, from 27.12.2026: sign up without paying on the site, pay
+ * Benny by Bit, and a coordinator marks who paid at /admin/coordinator/open-session.
+ * Set to false to bring the card payment back.
+ */
+export const BIT_ONLY: boolean = true
+export const BIT_PHONE = '052-5708084'
