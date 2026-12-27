@@ -9,9 +9,9 @@
 
 import {
   ADULT_BRANCHES, ADULT_PRICE, BIRIYA_BRANCH, BRANCHES, GILON_BRANCH, GILON_DAY_INDEX, GILON_INSTRUCTOR, GILON_PRICE,
-  MATNAS_URL, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_DAY_INDEX, PAROD_PRICE, TRACKS, trackDays,
+  MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_DAY_INDEX, PAROD_PRICE, TRACKS, trackDays,
 } from '@/lib/club-catalog'
-import { HAIFA_BRANCH, HAIFA_DAY_INDEX, HAIFA_OPENING, HAIFA_PRICE } from '@/lib/haifa'
+import { isPrivateTopic } from '@/lib/not-public'
 import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME } from '@/lib/payment-links'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 
@@ -35,7 +35,6 @@ export type Step = {
 }
 export type Next =
   | { kind: 'ask'; step: Step }
-  | { kind: 'external'; text: string; link: { href: string; label: string } }
   | { kind: 'done' }
 
 const MISGAV = 'משגב'
@@ -45,10 +44,10 @@ const isKids = (a: Answers) => a.type === 'kids'
 /** Kids branches where you choose once or twice a week. */
 const hasTracks = (a: Answers) => isKids(a) && (a.branch === MISGAV || a.branch === BIRIYA_BRANCH)
 
-/** Haifa is for ages 8–11 only, so it is offered only to them. */
-function kidsBranches(age: number): Option[] {
+/** Branches kept out of the bots (lib/not-public.ts) register only in the regular form. */
+function kidsBranches(): Option[] {
   return BRANCHES
-    .filter((b) => b.value !== HAIFA_BRANCH || (age >= 8 && age <= 11))
+    .filter((b) => !isPrivateTopic(b.value))
     .map((b) => ({ value: b.value, label: b.label, hint: b.day || undefined }))
 }
 
@@ -65,8 +64,7 @@ export type Plan = {
 
 /**
  * What the answers add up to. Only classes whose price and day are certain are
- * charged in the chat. חיפה opens only once 8 kids sign up, so it registers
- * without a charge. To start charging it, set payNow: true here.
+ * charged in the chat.
  */
 export function planFor(a: Answers): Plan {
   const none: Plan = { track: null, chosenDay: null, classType: null, amount: null, payNow: false, label: `חוג ${a.branch ?? ''}`.trim() }
@@ -89,8 +87,6 @@ export function planFor(a: Answers): Plan {
     return { track: 'once_weekly', chosenDay: Number(GILON_DAY_INDEX), classType: GILON_INSTRUCTOR, amount: GILON_PRICE, payNow: true, label: `ילדים ${GILON_BRANCH}, יום שלישי` }
   if (a.branch === PAROD_BRANCH)
     return { track: 'once_weekly', chosenDay: Number(PAROD_DAY_INDEX), classType: null, amount: PAROD_PRICE, payNow: true, label: `ילדים ${PAROD_BRANCH}, יום רביעי` }
-  if (a.branch === HAIFA_BRANCH)
-    return { track: 'once_weekly', chosenDay: Number(HAIFA_DAY_INDEX), classType: null, amount: HAIFA_PRICE, payNow: false, label: `ילדים ${HAIFA_BRANCH}, יום שני` }
   return { ...none, label: `ילדים ${a.branch}` }
 }
 
@@ -108,9 +104,7 @@ function summary(a: Answers): string {
   ].filter(Boolean)
   const tail = p.payNow
     ? `\n\nאחרי האישור תעברו לתשלום ₪${p.amount} באשראי עבור החודש הראשון.`
-    : a.branch === HAIFA_BRANCH
-      ? `\n\nהקבוצה נפתחת ${HAIFA_OPENING}. עכשיו לא מחייבים אתכם.`
-      : '\n\nעכשיו לא מחייבים אתכם. ניצור קשר לתיאום יום, מחיר ותשלום.'
+    : '\n\nעכשיו לא מחייבים אתכם. ניצור קשר לתיאום יום, מחיר ותשלום.'
   return `זה מה שרשמתי:\n${lines.join('\n')}${tail}\n\nהכול נכון?`
 }
 
@@ -129,9 +123,7 @@ export function nextStep(a: Answers): Next {
     if (missing('child_age')) return ask({ id: 'child_age', prompt: 'בן/בת כמה?', input: 'number' })
   }
   if (missing('branch'))
-    return ask({ id: 'branch', prompt: 'באיזה סניף נוח לכם?', options: kids ? kidsBranches(Number(a.child_age)) : ADULT_BRANCHES.map(({ value, label }) => ({ value, label })) })
-  if (kids && a.branch === 'מטה אשר')
-    return { kind: 'external', text: 'ההרשמה למטה אשר נעשית באתר המתנ"ס, לא אצלנו.', link: { href: MATNAS_URL, label: 'להרשמה באתר המתנ"ס' } }
+    return ask({ id: 'branch', prompt: 'באיזה סניף נוח לכם?', options: kids ? kidsBranches() : ADULT_BRANCHES.map(({ value, label }) => ({ value, label })) })
   if (hasTracks(a)) {
     if (missing('track'))
       return ask({ id: 'track', prompt: 'כמה פעמים בשבוע?', options: TRACKS.map((t) => ({ value: t.value, label: t.title, hint: `₪${t.price} לחודש` })) })
@@ -231,7 +223,7 @@ export function isQuestion(step: Step, raw: string): boolean {
   return QUESTION_START.test(v) && !(step.options && matchOption(step.options, v) !== null)
 }
 
-export type Replayed = { ok: true; answers: Answers } | { ok: false; field: StepId | 'branch'; error: string }
+export type Replayed = { ok: true; answers: Answers } | { ok: false; field: StepId; error: string }
 
 /** Re-runs the whole conversation over raw answers, and names the first one that is missing or invalid. */
 export function replay(raw: Record<string, unknown>): Replayed {
@@ -239,7 +231,6 @@ export function replay(raw: Record<string, unknown>): Replayed {
   for (;;) {
     const n = nextStep(a) // every pass answers one more step, so this ends
     if (n.kind === 'done') return { ok: true, answers: a }
-    if (n.kind === 'external') return { ok: false, field: 'branch', error: `${n.text} ${n.link.href}` }
     const v = raw[n.step.id]
     if (typeof v !== 'string') return { ok: false, field: n.step.id, error: 'חסר' }
     // Stored answers are option values. Reading "1" as "the first option" is for

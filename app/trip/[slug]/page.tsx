@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams, useParams } from 'next/navigation'
+import { NO_TRANSFER_PRICE, PREMIUM_SLUG, WITH_TRANSFER_PRICE } from '@/lib/morzine-premium'
 
 // ============================================================
 // טופס הרשמה לקבוצה — טבע בייק
@@ -54,9 +55,7 @@ const FLIGHT_SUBHEADINGS = ['מה לחפש:', 'אופניים']
 
 // morzine-2027-premium only: a flat per-person price chosen at signup,
 // instead of the headcount-tiered price_small_group/price_large_group
-const TRANSFER_CHOICE_SLUG = 'morzine-2027-premium'
-const NO_TRANSFER_PRICE = 1290
-const WITH_TRANSFER_PRICE = 1530
+const TRANSFER_CHOICE_SLUG = PREMIUM_SLUG
 
 const heDate = (iso: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('he-IL', {

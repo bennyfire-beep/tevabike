@@ -165,6 +165,9 @@ export default function MorzineYouthPage() {
         <h1 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 10px' }}>
           חופשת רכיבה לנוער במורזין 2027 🚵🏔️
         </h1>
+        <p style={{ fontSize: 14, margin: '0 0 14px' }}>
+          <a href="/morzine-adults" style={{ color: PINK, textDecoration: 'underline' }}>מחפשים למבוגרים? לעמוד מורזין VIP</a>
+        </p>
 
         <p style={{ color: TEXT, fontSize: 15, lineHeight: 1.8, margin: '0 0 8px' }}>
           יוצאים לחוויה של פעם בחיים במורזין 2027! רוכב/ת יקר/ה, אנו שמחים שהחלטת לצאת

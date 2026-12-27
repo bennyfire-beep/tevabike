@@ -511,6 +511,7 @@ export default function Home() {
               {[
                 { label: '🏠 המועדון החדש ומנויים', href: '/club' },
                 { label: 'מורזין נוער 2027', href: '/morzine-2027' },
+                { label: 'מורזין VIP 2027', href: '/morzine-adults' },
                 { label: 'טבע בייק אקדמי', href: '/instructors-course' },
                 { label: 'חוגים',    href: '#classes'  },
                 { label: 'לוח שנה',  href: '/calendar' },
