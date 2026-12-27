@@ -112,13 +112,16 @@ export default function TshirtSection() {
 
   useEffect(() => {
     let cancelled = false;
+    // ?tab=tshirts&test=1: רק מוצרי בדיקה (category = 'test'), שלא מופיעים בחנות.
+    // עוברים את כל המסלול האמיתי: מלאי, הזמנה, תשלום ב-iCredit וחשבונית.
+    const testMode = new URLSearchParams(window.location.search).get("test") === "1";
     Promise.all([
       supabase
         .from("tshirt_products")
         .select(
           "slug, name, description, image_urls, sizes, requires_back_name, preorder_price, regular_price, preorder_active, preorder_deadline_label"
         )
-        .eq("category", "clothing")
+        .eq("category", testMode ? "test" : "clothing")
         .not("slug", "in", `(${HIDDEN_TSHIRT_SLUGS.join(",")})`)
         .order("display_order", { ascending: true }),
       supabase.from("tshirt_shop_settings").select("is_active, coming_soon_message, shipping_price").eq("id", true).maybeSingle(),
