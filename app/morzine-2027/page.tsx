@@ -60,6 +60,11 @@ export default function MorzineYouthPage() {
   }, [])
 
   const priceOf = (o: YouthOption) => (o.id === 'two_weeks' ? twoWeeksPrice : o.price)
+  // תנאי מחיר ההשקה, צמוד לכל מקום שמציג את המחיר. נעלם כשהמכסה מתמלאת והמחיר עולה
+  const launchNote = (o: YouthOption) =>
+    o.regularPrice !== null && priceOf(o) < o.regularPrice
+      ? `ל-${EARLY_BIRD_SLOTS} הנרשמים הראשונים, אחר כך ${o.regularPrice.toLocaleString()} ₪`
+      : null
   const chosen = optionId ? YOUTH_OPTIONS[optionId] : null
   const flightEstimate = FLIGHT_ESTIMATE.out + FLIGHT_ESTIMATE.back
 
@@ -184,6 +189,7 @@ export default function MorzineYouthPage() {
                 <div style={{ color: MUTED, fontSize: 13 }}>{o.length}</div>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{o.ridingDays} ימי רכיבה</div>
                 <div style={{ color: PINK, fontWeight: 800, fontSize: 19, marginTop: 6 }}>{priceOf(o).toLocaleString()} ₪</div>
+                {launchNote(o) && <div style={{ color: MUTED, fontSize: 13 }}>{launchNote(o)}</div>}
               </div>
             ))}
           </div>
@@ -296,7 +302,7 @@ export default function MorzineYouthPage() {
           )}
           {YOUTH_OPTION_LIST.map(o => (
             <p key={o.id} style={{ margin: '0 0 8px' }}>
-              <b>{o.title}</b> (<span dir="ltr">{o.dates}</span>): {priceOf(o).toLocaleString()} ש&quot;ח, <b>לא כולל כרטיס טיסה</b>
+              <b>{o.title}</b> (<span dir="ltr">{o.dates}</span>): {priceOf(o).toLocaleString()} ש&quot;ח{launchNote(o) && ` (${launchNote(o)})`}, <b>לא כולל כרטיס טיסה</b>
             </p>
           ))}
           <p style={{ margin: '0 0 8px' }}>
@@ -396,6 +402,7 @@ export default function MorzineYouthPage() {
                   style={{ width: 20, height: 20, marginTop: 2, accentColor: PINK, cursor: 'pointer', flexShrink: 0 }} />
                 <span style={{ lineHeight: 1.6 }}>
                   <b>{o.title}</b> · {priceOf(o).toLocaleString()} ₪<br />
+                  {launchNote(o) && <>{launchNote(o)}<br /></>}
                   <span dir="ltr" style={{ color: MUTED, fontSize: 13 }}>{o.dates}</span><br />
                   <span style={{ color: MUTED, fontSize: 13 }}>{o.ridingDays} ימי רכיבה</span>
                 </span>
