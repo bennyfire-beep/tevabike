@@ -49,7 +49,7 @@ export default async function MorzineAdultsPage() {
     provider: { '@id': `${SITE_URL}/#club` },
     offers: [
       { '@type': 'Offer', name: 'הגעה עצמאית', price: NO_TRANSFER_PRICE, priceCurrency: 'EUR' },
-      { '@type': 'Offer', name: 'כולל הסעה משדה התעופה', price: WITH_TRANSFER_PRICE, priceCurrency: 'EUR' },
+      { '@type': 'Offer', name: 'כולל הסעה משדה התעופה בז׳נבה', price: WITH_TRANSFER_PRICE, priceCurrency: 'EUR' },
     ],
   }
 
@@ -66,8 +66,8 @@ export default async function MorzineAdultsPage() {
 
         {!trip ? (
           <section className="text-center space-y-5">
-            <p className="text-lg">כרגע אין מועד פתוח. כתבו לטל ונעדכן כשייפתח הבא.</p>
-            <Contact label="וואטסאפ לטל" />
+            <p className="text-lg">כרגע אין מועד פתוח. כתבו לנו ונעדכן כשייפתח הבא.</p>
+            <Contact label="כתבו לנו בוואטסאפ" />
           </section>
         ) : (
           <>
@@ -76,7 +76,7 @@ export default async function MorzineAdultsPage() {
                 <h2 className="text-2xl font-black">מתי וכמה</h2>
                 <p><span dir="ltr">{premiumDates(trip)}</span>, {trip.riding_days} ימי רכיבה</p>
                 <p><strong>€{NO_TRANSFER_PRICE.toLocaleString('en-US')}</strong> לרוכב בהגעה עצמאית</p>
-                <p><strong>€{WITH_TRANSFER_PRICE.toLocaleString('en-US')}</strong> לרוכב כולל הסעה משדה התעופה, הלוך וחזור</p>
+                <p><strong>€{WITH_TRANSFER_PRICE.toLocaleString('en-US')}</strong> לרוכב כולל הסעה משדה התעופה בז׳נבה, הלוך וחזור</p>
                 <p style={{ color: '#c9d6cf' }}>מקדמה ₪{Number(trip.deposit_ils)}. הטיסה לא כלולה במחיר.</p>
               </div>
               <div className="space-y-3">
@@ -99,8 +99,8 @@ export default async function MorzineAdultsPage() {
             <section className="text-center space-y-4">
               <h2 className="text-2xl font-black">רוצים להצטרף?</h2>
               <p className="text-lg">{PREMIUM_LEVEL}</p>
-              <p style={{ color: '#c9d6cf' }}>כתבו כמה זמן אתם רוכבים ואיפה. {PREMIUM_CONTACT.name}, <a className="underline whitespace-nowrap" dir="ltr" href="tel:0505358071">{PREMIUM_CONTACT.phone}</a>.</p>
-              <Contact label="וואטסאפ לטל" />
+              <p style={{ color: '#c9d6cf' }}>שאלות? <a className="underline whitespace-nowrap" dir="ltr" href={`tel:${PREMIUM_CONTACT.phone.replace('-', '')}`}>{PREMIUM_CONTACT.phone}</a>.</p>
+              <Contact label="לשליחת סרטון בוואטסאפ" />
             </section>
           </>
         )}

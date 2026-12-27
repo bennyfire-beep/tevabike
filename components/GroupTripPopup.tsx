@@ -54,7 +54,7 @@ export default function GroupTripPopup() {
       })
       if (r.ok) { setState('sent'); return }
     } catch { /* shown below */ }
-    setState('form'); setError('הפרטים לא נשלחו. נסו שוב, או התקשרו לטל: 050-5358071.')
+    setState('form'); setError('הפרטים לא נשלחו. נסו שוב, או התקשרו: 052-5708084.')
   }
 
   if (!here) return null

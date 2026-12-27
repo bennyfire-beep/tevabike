@@ -434,7 +434,7 @@ export default function TripRegistrationPage() {
                 selected={form.transfer_choice === 'transfer'}
                 onClick={() => set('transfer_choice', 'transfer')}
                 price={WITH_TRANSFER_PRICE}
-                title="כולל הסעה ממילאנו (מלפנסה) למורזין, הלוך וחזור"
+                title="כולל הסעה מז'נבה למורזין, הלוך וחזור"
                 note="לא כולל טיסה"
               >
                 <span className="block mt-2">

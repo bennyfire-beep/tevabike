@@ -5,10 +5,10 @@ export const PREMIUM_SLUG = 'morzine-2027-premium'
 export const PREMIUM_PATH = '/morzine-adults'
 export const NO_TRANSFER_PRICE = 1290
 export const WITH_TRANSFER_PRICE = 1530
-export const PREMIUM_CONTACT = { name: 'טל ברקן', phone: '050-5358071', whatsapp: 'https://wa.me/972505358071?text=' + encodeURIComponent('היי, מתעניינים במורזין VIP 2027. הניסיון שלי ברכיבת שטח: ') }
+export const PREMIUM_CONTACT = { phone: '052-5708084', whatsapp: 'https://wa.me/972525708084?text=' + encodeURIComponent('היי, אשמח להצטרף למורזין VIP 2027. אני שולח/ת כאן סרטון רכיבה שלי.') }
 
 export const PREMIUM_NAME = 'מורזין VIP 2027'
-export const PREMIUM_LEVEL = 'הטיול פתוח לכולם. לפני הרישום לקבוצה טל בודק איתכם את רמת הרכיבה, כדי שהשבוע יתאים לכם ולקבוצה.'
+export const PREMIUM_LEVEL = 'הטיול פתוח לכולם, וההרשמה היא אחרי התאמת רמת הרכיבה. עוד לא רכבתם איתנו? שלחו לפני ההרשמה סרטון קצר שלכם רוכבים בשטח, כדי שנכיר את הרמה ואת הסגנון שלכם. מי שאנחנו כבר מכירים לא צריך לשלוח סרטון.'
 
 export const PREMIUM_COLUMNS =
   'title, trip_start, trip_end, riding_days, deposit_ils, includes, chalet_name, show_chalet_name, chalet_description'
@@ -31,9 +31,9 @@ export function premiumIncludes(t: PremiumTrip): string[] {
 export function premiumText(t: PremiumTrip, siteUrl: string): string {
   return [
     `${PREMIUM_NAME} (פרימיום), שבוע רכיבה למבוגרים במורזין (Morzine), צרפת: ${premiumDates(t)}, ${t.riding_days} ימי רכיבה.`,
-    `מחיר לרוכב: €${NO_TRANSFER_PRICE.toLocaleString('en-US')} בהגעה עצמאית, או €${WITH_TRANSFER_PRICE.toLocaleString('en-US')} כולל הסעה משדה התעופה הלוך וחזור. מקדמה ₪${Number(t.deposit_ils)}. טיסה לא כלולה.`,
+    `מחיר לרוכב: €${NO_TRANSFER_PRICE.toLocaleString('en-US')} בהגעה עצמאית, או €${WITH_TRANSFER_PRICE.toLocaleString('en-US')} כולל הסעה משדה התעופה בז׳נבה הלוך וחזור. מקדמה ₪${Number(t.deposit_ils)}. טיסה לא כלולה.`,
     `כולל: ${premiumIncludes(t).join('; ')}.`,
     PREMIUM_LEVEL,
-    `פרטים: ${siteUrl}${PREMIUM_PATH}. בדיקת מקום והרשמה אצל ${PREMIUM_CONTACT.name}, ${PREMIUM_CONTACT.phone}.`,
+    `פרטים: ${siteUrl}${PREMIUM_PATH}. סרטון, בדיקת מקום והרשמה בוואטסאפ: ${PREMIUM_CONTACT.phone}.`,
   ].join('\n')
 }
