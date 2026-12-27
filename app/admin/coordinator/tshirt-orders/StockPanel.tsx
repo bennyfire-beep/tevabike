@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
 import { HIDDEN_TSHIRT_SLUGS } from '@/lib/tshirt-hidden'
 
-type Product = { slug: string; name: string; sizes: string[]; preorder_active: boolean }
+type Product = { slug: string; name: string; sizes: string[]; preorder_active: boolean; on_sale: boolean }
 type Order = { product_slug: string; size: string; quantity: number; from_stock: boolean }
 type StockRow = { product_slug: string; size: string; available: number; sold: number; held: number }
 
@@ -80,6 +80,7 @@ export default function StockPanel({ products, orders }: { products: Product[]; 
         <div key={p.slug} style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 13, fontWeight: 800, color: '#b5e853', marginBottom: 6 }}>
             {p.name}
+            {!p.on_sale && <span style={{ ...small, fontWeight: 400 }}> · סגור להזמנות, נפתח בסימון "פתוח להזמנות" בהגדרות המוצר</span>}
             {p.preorder_active && <span style={{ ...small, fontWeight: 400 }}> · בהזמנה מוקדמת, המלאי עוד לא בשימוש</span>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 6 }}>

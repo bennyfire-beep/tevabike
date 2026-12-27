@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   const slugs = Array.from(new Set(lines.map((l) => l.product_slug)))
   const { data: products, error: productsError } = await supabase
     .from('tshirt_products')
-    .select('slug, name, requires_back_name, preorder_price, regular_price, preorder_active, sizes')
+    .select('slug, name, requires_back_name, preorder_price, regular_price, preorder_active, sizes, on_sale')
     .in('slug', slugs)
 
   if (productsError || !products) {
@@ -103,9 +103,14 @@ export async function POST(req: NextRequest) {
   if (slugs.some((s) => HIDDEN_TSHIRT_SLUGS.includes(s))) {
     return NextResponse.json({ error: 'unknown_product' }, { status: 400 })
   }
-  const bySlug = new Map((products as (ProductRow & { sizes: string[] })[]).map((p) => [p.slug, p]))
+  const bySlug = new Map((products as (ProductRow & { sizes: string[]; on_sale: boolean })[]).map((p) => [p.slug, p]))
   if (bySlug.size !== slugs.length) {
     return NextResponse.json({ error: 'unknown_product' }, { status: 400 })
+  }
+
+  // סגור להזמנות: גם הזמנה מדף שנפתח לפני הסגירה לא עוברת
+  if ([...bySlug.values()].some((p) => !p.on_sale)) {
+    return NextResponse.json({ error: 'not_on_sale' }, { status: 409 })
   }
 
   let referral_code: string | null = null

@@ -14,6 +14,13 @@ export async function getStock(db: AdminDb): Promise<StockRow[]> {
   return (data ?? []) as StockRow[]
 }
 
+/** מוצרים שסגורים להזמנות (on_sale כבוי). המלאי שלהם יכול כבר להיות מוזן. */
+export async function closedProducts(db: AdminDb): Promise<string[]> {
+  const { data, error } = await db.from('tshirt_products').select('slug').eq('on_sale', false)
+  if (error) throw new Error(`[tshirt-stock] reading closed products failed: ${error.message}`)
+  return (data ?? []).map((p) => p.slug as string)
+}
+
 /** false רק אם המלאי נגמר בינתיים. קישור תשלום שאינו הזמנת ביגוד מחזיר true. */
 export async function renewClothingHold(db: AdminDb, linkId: string): Promise<boolean> {
   const { data, error } = await db.rpc('tshirt_renew_hold', { p_link: linkId, p_hold_minutes: HOLD_MINUTES })

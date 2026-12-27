@@ -34,6 +34,7 @@ type Product = {
   preorder_price: number;
   regular_price: number;
   preorder_active: boolean;
+  on_sale: boolean;
   preorder_deadline_label: string | null;
 };
 
@@ -119,7 +120,7 @@ export default function TshirtSection() {
       supabase
         .from("tshirt_products")
         .select(
-          "slug, name, description, image_urls, sizes, requires_back_name, preorder_price, regular_price, preorder_active, preorder_deadline_label"
+          "slug, name, description, image_urls, sizes, requires_back_name, preorder_price, regular_price, preorder_active, on_sale, preorder_deadline_label"
         )
         .eq("category", testMode ? "test" : "clothing")
         .not("slug", "in", `(${HIDDEN_TSHIRT_SLUGS.join(",")})`)
@@ -140,7 +141,9 @@ export default function TshirtSection() {
 
   // כמה עוד אפשר להוסיף לסל. הזמנה מוקדמת לא מוגבלת במלאי.
   function leftFor(slug: string, size: string): number {
-    if (products.find((p) => p.slug === slug)?.preorder_active) return Infinity;
+    const product = products.find((p) => p.slug === slug);
+    if (!product?.on_sale) return 0;
+    if (product.preorder_active) return Infinity;
     const inCart = cart.filter((l) => l.product_slug === slug && l.size === size).reduce((n, l) => n + l.quantity, 0);
     return (stock?.[slug]?.[size] ?? 0) - inCart;
   }
@@ -354,7 +357,9 @@ export default function TshirtSection() {
             const soldOut = fromStock && !!sizeStock && !p.sizes.some((sz) => (sizeStock[sz] ?? 0) > 0);
             const left = size ? leftFor(p.slug, size) : 0;
             // "אין מלאי" רק כשבאמת יודעים; לפני שהמלאי נטען או אם הטעינה נכשלה אומרים את זה
-            const unavailable = !fromStock
+            const unavailable = !p.on_sale
+              ? "בקרוב במלאי"
+              : !fromStock
               ? null
               : stock === null
                 ? stockFailed ? "לא הצלחנו לבדוק מה יש במלאי. רעננו את הדף." : "בודקים מה יש במלאי..."

@@ -24,6 +24,7 @@ type ProductRow = {
   preorder_price: number
   regular_price: number
   preorder_active: boolean
+  on_sale: boolean
   preorder_deadline_label: string | null
   sizes: string[]
   image_urls: string[]
@@ -316,6 +317,7 @@ function ProductSettingsCard({ product, onSaved }: { product: ProductRow; onSave
       .from('tshirt_products')
       .update({
         preorder_active: draft.preorder_active,
+        on_sale: draft.on_sale,
         preorder_price: draft.preorder_price,
         regular_price: draft.regular_price,
         preorder_deadline_label: draft.preorder_deadline_label || null,
@@ -330,6 +332,14 @@ function ProductSettingsCard({ product, onSaved }: { product: ProductRow; onSave
     <div style={{ background: '#141716', border: '1px solid #252b27', borderRadius: 12, padding: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <span style={{ fontWeight: 800, fontSize: 14 }}>{draft.name}</span>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#7a8f7d', cursor: 'pointer', marginRight: 'auto', marginLeft: 12 }}>
+          <input
+            type="checkbox"
+            checked={draft.on_sale}
+            onChange={(e) => setDraft((d) => ({ ...d, on_sale: e.target.checked }))}
+          />
+          פתוח להזמנות
+        </label>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#7a8f7d', cursor: 'pointer' }}>
           <input
             type="checkbox"
@@ -340,7 +350,7 @@ function ProductSettingsCard({ product, onSaved }: { product: ProductRow; onSave
         </label>
       </div>
       <p style={{ fontSize: 11, color: '#7a8f7d', margin: '0 0 10px' }}>
-        {draft.preorder_active ? 'נמכר במחיר ההזמנה המוקדמת, בלי הגבלת מלאי.' : 'נמכר מהמלאי במחיר הרגיל. מידה שאזלה לא ניתנת להזמנה.'}
+        {!draft.on_sale ? 'סגור להזמנות. בחנות מופיע "בקרוב במלאי", גם אם הוזן מלאי.' : draft.preorder_active ? 'נמכר במחיר ההזמנה המוקדמת, בלי הגבלת מלאי.' : 'נמכר מהמלאי במחיר הרגיל. מידה שאזלה לא ניתנת להזמנה.'}
       </p>
       <ProductImages product={product} onSaved={onSaved} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
@@ -799,7 +809,7 @@ export default function TshirtOrdersPage() {
     const [{ data: p }, { data: o }, { data: s }] = await Promise.all([
       supabase
         .from('tshirt_products')
-        .select('slug, name, preorder_price, regular_price, preorder_active, sizes, preorder_deadline_label, image_urls')
+        .select('slug, name, preorder_price, regular_price, preorder_active, on_sale, sizes, preorder_deadline_label, image_urls')
         .order('display_order', { ascending: true }),
       supabase
         .from('tshirt_orders')
