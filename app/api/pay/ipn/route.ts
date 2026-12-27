@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/admin-api'
 import { TABLE, payPath, shekels } from '@/lib/payment-links'
 import { ICREDIT_API } from '@/lib/payment-links-server'
 import { BENNY_EMAIL, sendEmail } from '@/lib/tshirt-order-email'
+import { markClothingPaid } from '@/lib/tshirt-stock-server'
 
 // ============================================================
 // נתיב: app/api/pay/ipn/route.ts
@@ -109,6 +110,8 @@ export async function POST(req: NextRequest) {
       .eq('payment_url', payPath(link.code))
     if (regErr) console.error('[pay/ipn] marking the registration paid failed:', regErr.message)
   }
+  // A clothing order from /shop: mark it paid, which also takes it off the stock.
+  const clothing = updated?.length ? await markClothingPaid(db, id) : []
 
   const rows: [string, unknown][] = [
     ['סכום', shekels(amount)],
@@ -117,6 +120,7 @@ export async function POST(req: NextRequest) {
     ['טלפון', link.customer_phone],
     ['מייל', link.customer_email],
     ['חשבונית מס קבלה', document_number ? `מס' ${document_number}` : 'לא התקבל מסמך מ-iCredit, לבדוק בריווחית'],
+    ...clothing,
   ]
   if (updated?.length) {
     await notifyBenny(`שולם ${shekels(amount)}: ${link.description}`, '💳 התקבל תשלום בקישור', rows)

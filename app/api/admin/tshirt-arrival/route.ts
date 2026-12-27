@@ -31,6 +31,7 @@ async function pendingGroups(db: AdminDb) {
     .eq('payment_status', 'confirmed')
     .is('arrival_notified_at', null)
     .is('cancelled_at', null)
+    .eq('from_stock', false) // הזמנה מהמלאי לא מחכה שמשהו יגיע
     .not('customer_email', 'is', null)
   if (error) return { error: error.message, groups: [] as Row[][] }
   const map = new Map<string, Row[]>()

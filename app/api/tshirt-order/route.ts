@@ -1,15 +1,19 @@
 // app/api/tshirt-order/route.ts — קליטת הזמנת חולצות מ-/shop (טאב "חולצות").
 //
-// שונה מ-/api/shop-order: אין דרופשיפינג/ספק, אז אין שלב "שלח לספק" — החולצות
-// מודפסות במרוכז ומחולקות באיסוף עצמי מהמועדון, או במשלוח עד הבית (דמי
-// משלוח קבועים פעם אחת להזמנה, בקישור Arbox נפרד מ-tshirt_shop_settings). גם אין קישור Arbox יחיד
-// לכל "צירוף" אפשרי (כמו באביזרים) כי כאן כל אחד יכול להזמין כמות חופשית
-// לפי מידות — אז מחזירים ללקוח קישור תשלום נפרד לכל סוג מוצר שהוזמן, לפי
-// מצב ה-preorder הנוכחי (נשלף מה-DB, לא מהלקוח).
+// שונה מ-/api/shop-order: אין דרופשיפינג/ספק — החולצות שלנו, באיסוף עצמי
+// מהמועדון או במשלוח עד הבית (דמי משלוח פעם אחת להזמנה).
+//
+// מוצר עם preorder_active נמכר בהזמנה מוקדמת, בלי מלאי. כל מוצר אחר נמכר
+// מהמלאי: tshirt_place_order ב-DB בודקת, שומרת את החולצות ופותחת קישור תשלום
+// אחד לכל ההזמנה, הכל או כלום. הלקוח עובר ישר לעמוד האשראי של iCredit; אם
+// הוא לא נפתח, הוא מקבל את /pay/<code> ומשלם משם.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { tshirtOrderHtml, sendEmail, BENNY_EMAIL, type TshirtLine } from '@/lib/tshirt-order-email'
 import { HIDDEN_TSHIRT_SLUGS } from '@/lib/tshirt-hidden'
+import { MAX_AMOUNT, MAX_DESCRIPTION, MAX_FIRST_NAME, MAX_LAST_NAME, payPath } from '@/lib/payment-links'
+import { newCode, openIcreditPage } from '@/lib/payment-links-server'
+import { HOLD_MINUTES } from '@/lib/tshirt-stock-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,8 +41,6 @@ type ProductRow = {
   preorder_price: number
   regular_price: number
   preorder_active: boolean
-  preorder_arbox_link: string | null
-  regular_arbox_link: string | null
 }
 
 export async function POST(req: NextRequest) {
@@ -92,7 +94,7 @@ export async function POST(req: NextRequest) {
   const slugs = Array.from(new Set(lines.map((l) => l.product_slug)))
   const { data: products, error: productsError } = await supabase
     .from('tshirt_products')
-    .select('slug, name, requires_back_name, preorder_price, regular_price, preorder_active, preorder_arbox_link, regular_arbox_link, sizes')
+    .select('slug, name, requires_back_name, preorder_price, regular_price, preorder_active, sizes')
     .in('slug', slugs)
 
   if (productsError || !products) {
@@ -121,7 +123,7 @@ export async function POST(req: NextRequest) {
   // דמי המשלוח ומבצע הכובע נשלפים מההגדרות, לא מהלקוח
   const { data: settings } = await supabase
     .from('tshirt_shop_settings')
-    .select('shipping_price, shipping_arbox_link, hat_promo_active, hat_promo_min_total, hat_promo_limit')
+    .select('shipping_price, hat_promo_active, hat_promo_min_total, hat_promo_limit')
     .eq('id', true)
     .maybeSingle()
   const shipping_fee = fulfillment === 'delivery' ? Number(settings?.shipping_price ?? 25) : 0
@@ -143,6 +145,7 @@ export async function POST(req: NextRequest) {
     delivery_address: string | null
     shipping_fee: number
     referral_code: string | null
+    from_stock: boolean
   }> = []
   const emailLines: TshirtLine[] = []
   let total = 0
@@ -156,7 +159,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'missing_back_name' }, { status: 400 })
     }
     const is_preorder = product.preorder_active
-    const unit_price = is_preorder ? product.preorder_price : product.regular_price
+    const unit_price = Number(is_preorder ? product.preorder_price : product.regular_price)
     const line_total = unit_price * line.quantity
     total += line_total
     const back_name = product.requires_back_name ? line.back_name : null
@@ -177,6 +180,7 @@ export async function POST(req: NextRequest) {
       delivery_address,
       shipping_fee,
       referral_code,
+      from_stock: !is_preorder,
     })
     emailLines.push({
       product_name: product.name,
@@ -200,31 +204,37 @@ export async function POST(req: NextRequest) {
   const groupKey = `${customer_phone}-${Date.now()}`
   for (const row of orderRows) row.order_group = groupKey
 
-  const { data: inserted, error: insertError } = await supabase
-    .from('tshirt_orders')
-    .insert(orderRows)
-    .select('id')
-
-  if (insertError || !inserted || inserted.length === 0) {
-    console.error('tshirt-order insert failed:', insertError?.message)
+  if (total > MAX_AMOUNT) return NextResponse.json({ error: 'order_too_large' }, { status: 400 })
+  const code = newCode()
+  const description = `ביגוד טבע בייק: ${orderRows.map((r) => `${r.product_name} ${r.size}${r.quantity > 1 ? ` ×${r.quantity}` : ''}`).join(', ')}`
+  const { data: placed, error: placeError } = await supabase.rpc('tshirt_place_order', {
+    p_lines: orderRows,
+    p_code: code,
+    p_amount: total,
+    p_description: description.length > MAX_DESCRIPTION ? `${description.slice(0, MAX_DESCRIPTION - 1)}…` : description,
+    p_hold_minutes: HOLD_MINUTES,
+  })
+  if (placeError || !placed) {
+    console.error('tshirt-order insert failed:', placeError?.message)
     return NextResponse.json({ error: 'insert_failed' }, { status: 500 })
   }
+  if (!placed.ok) return NextResponse.json({ error: 'out_of_stock', short: placed.short }, { status: 409 })
 
-  const orderId = inserted[0].id as string
+  const orderId = placed.order_id as string
+  const payLink = `${req.nextUrl.origin}${payPath(code)}`
 
-  // קישור תשלום נפרד לכל סוג מוצר שהוזמן (לא ניתן לאחד לקישור אחד — הסכום
-  // משתנה לפי כמות/מידה חופשית, וב-Arbox אין תמיכה בסכום דינמי כרגע).
-  const paymentLinks = Array.from(bySlug.values()).map((p) => ({
-    slug: p.slug,
-    name: p.name,
-    link: p.preorder_active ? p.preorder_arbox_link : p.regular_arbox_link,
-  }))
-  if (fulfillment === 'delivery') {
-    paymentLinks.push({
-      slug: 'shipping',
-      name: `משלוח עד הבית (${shipping_fee} ₪)`,
-      link: (settings?.shipping_arbox_link as string | null) ?? null,
-    })
+  // ישר לעמוד האשראי. שם בלי משפחה או ארוך מדי ל-iCredit: הלקוח משלים בעמוד /pay.
+  const [first, ...rest] = customer_name.split(/\s+/)
+  const last = rest.join(' ')
+  const phone = customer_phone.replace(/[^\d+]/g, '')
+  let payUrl = payLink
+  if (last && first.length <= MAX_FIRST_NAME && last.length <= MAX_LAST_NAME && phone.length >= 9 && phone.length <= 15) {
+    const opened = await openIcreditPage(
+      { id: placed.link_id as string, code, amount: total, description },
+      { first, last, email: customer_email.toLowerCase(), phone },
+      req.nextUrl.origin,
+    )
+    if ('payUrl' in opened) payUrl = opened.payUrl
   }
 
   // התראה פנימית לבני — תמיד.
@@ -240,11 +250,11 @@ export async function POST(req: NextRequest) {
       fulfillment,
       delivery_address,
       shipping_fee,
-      paymentLinks,
+      payLink,
       referral_code,
       hatEligible,
       hatLimit,
-      internalNote: 'הזמנה חדשה — יש לתאם תשלום מול הלקוח ולעדכן סטטוס במסך "הזמנות חולצות".',
+      internalNote: 'הזמנה חדשה, הלקוח הועבר לתשלום באשראי. אחרי התשלום היא תסומן "שולם" לבד ויגיע מייל נוסף.',
     })
   )
 
@@ -256,10 +266,10 @@ export async function POST(req: NextRequest) {
       `אישור הזמנת חולצות #${orderId.slice(0, 8)} — טבע בייק`,
       tshirtOrderHtml(orderId, {
         lines: emailLines, customer_name, customer_phone, total, fulfillment, delivery_address, shipping_fee,
-        paymentLinks, referral_code, hatEligible, hatLimit, forCustomer: true,
+        payLink, referral_code, hatEligible, hatLimit, forCustomer: true,
       })
     )
   }
 
-  return NextResponse.json({ ok: true, id: orderId, total, paymentLinks, hatEligible })
+  return NextResponse.json({ ok: true, id: orderId, total, payUrl, hatEligible })
 }

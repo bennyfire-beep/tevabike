@@ -1,4 +1,4 @@
-// lib/tshirt-order-email.ts — emails for the /shop t-shirt pre-order section.
+// lib/tshirt-order-email.ts — emails for the /shop clothing section.
 // Two emails per order (mirrors the ask in the spec, unlike shop-order-email.ts
 // which only notifies Benny): an internal notification to Benny so he knows to
 // coordinate payment/printing, and — only if the customer left an email — a
@@ -42,8 +42,8 @@ export function tshirtOrderHtml(orderId: string, p: {
   fulfillment?: string
   delivery_address?: string | null
   shipping_fee?: number
-  /** קישורי תשלום — במייל ללקוח מוצגים ככפתורים, כדי שיהיו לו תמיד בהישג יד. */
-  paymentLinks?: { name: string; link: string | null }[]
+  /** קישור התשלום של כל ההזמנה (/pay/<code>), למי שיצא מעמוד האשראי לפני ששילם. */
+  payLink?: string
   referral_code?: string | null
   /** סכום הפריטים עבר את סף מבצע הכובע */
   hatEligible?: boolean
@@ -61,8 +61,12 @@ export function tshirtOrderHtml(orderId: string, p: {
   const pickupLine = p.forCustomer
     ? `${fulfillmentLine}
       <p style="margin:0 0 8px"><b style="color:#D4288A">חשוב:</b> ההזמנה נחשבת רק לאחר תשלום מלא.</p>
-      <p style="margin:0 0 8px"><b style="color:#D4288A">אספקה:</b> תוך 70 יום מה-20 באוקטובר.</p>
-      <p style="margin:0">נשלח לך הודעה במייל כשהחולצות יגיעו.</p>`
+      ${p.lines.some((l) => !l.is_preorder)
+        ? `<p style="margin:0 0 8px"><b style="color:#D4288A">פריטים מהמלאי:</b> שמורים לך לשעה. אחרי התשלום נתאם איתך את ${delivery ? 'המשלוח' : 'האיסוף'}.</p>`
+        : ''}
+      ${p.lines.some((l) => l.is_preorder)
+        ? `<p style="margin:0"><b style="color:#D4288A">פריטים בהזמנה מוקדמת:</b> אספקה תוך 70 יום מה-20 באוקטובר. נשלח לך הודעה במייל כשיגיעו.</p>`
+        : ''}`
     : delivery
       ? `${fulfillmentLine}<p style="margin:0">יש לשלוח ללקוח לכתובת הזו.</p>`
       : `<p style="margin:0"><b style="color:#D4288A">איסוף:</b> עצמי מהמועדון — יש לתאם עם הלקוח.</p>`
@@ -74,16 +78,10 @@ export function tshirtOrderHtml(orderId: string, p: {
   const referralHtml = p.referral_code
     ? `<p style="margin:0 0 8px"><b style="color:#D4288A">קוד הפניה:</b> ${p.referral_code}</p>`
     : ''
-  const payHtml = p.paymentLinks?.length
+  const payHtml = p.payLink
     ? `<div style="margin-top:18px">
-      <p style="margin:0 0 10px;font-weight:700">${p.forCustomer ? 'לתשלום (ההזמנה נחשבת רק לאחר תשלום מלא):' : 'קישורי התשלום שנשלחו ללקוח:'}</p>
-      ${p.paymentLinks
-        .map((l) =>
-          l.link
-            ? `<a href="${l.link}" style="display:block;background:#D4288A;color:#fff;text-decoration:none;text-align:center;font-weight:800;border-radius:10px;padding:12px;margin:0 0 8px">לתשלום עבור ${l.name}</a>`
-            : `<p style="margin:0 0 8px;color:#9FB3A8;font-size:13px">${l.name}: קישור התשלום עדיין לא זמין — ניצור איתך קשר לתיאום התשלום.</p>`
-        )
-        .join('')}
+      <p style="margin:0 0 10px;font-weight:700">${p.forCustomer ? 'עוד לא שילמת? ההזמנה נחשבת רק לאחר תשלום מלא:' : 'קישור התשלום של הלקוח:'}</p>
+      <a href="${p.payLink}" style="display:block;background:#D4288A;color:#fff;text-decoration:none;text-align:center;font-weight:800;border-radius:10px;padding:12px;margin:0 0 8px">לתשלום מאובטח באשראי: ${p.total} ₪</a>
     </div>`
     : ''
   return `

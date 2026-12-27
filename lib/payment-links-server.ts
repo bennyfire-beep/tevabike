@@ -2,6 +2,7 @@
 import { randomInt } from 'crypto'
 import { adminDb } from '@/lib/admin-api'
 import { TABLE, isCode, type LinkStatus } from '@/lib/payment-links'
+import { clothingInvoiceItems, renewClothingHold } from '@/lib/tshirt-stock-server'
 
 // Always the live payment page, the same one the paid events use.
 export const ICREDIT_API = 'https://icredit.rivhit.co.il/API/PaymentPageRequest.svc'
@@ -29,4 +30,77 @@ export async function getLinkByCode(code: string): Promise<PublicLink | null> {
     .maybeSingle()
   if (error) throw new Error(`[pay] read failed: ${error.message}`)
   return data ? { ...(data as PublicLink), amount: Number(data.amount) } : null
+}
+
+export type Payer = { first: string; last: string; email: string; phone: string }
+
+/**
+ * Opens iCredit's payment page for an open link and remembers who is paying.
+ * Used by /pay/<code> and by the clothing shop, which already has the details.
+ * The amount always comes from our table, never from the browser.
+ */
+export async function openIcreditPage(
+  link: { id: string; code: string; amount: number; description: string }, payer: Payer, origin: string,
+): Promise<{ payUrl: string } | { error: string; status: number }> {
+  const token = process.env.ICREDIT_PRIVATE_TOKEN
+  const db = adminDb()
+  if (!token || !db) {
+    console.error('[pay] ICREDIT_PRIVATE_TOKEN or Supabase keys are not set')
+    return { error: 'התשלום לא זמין כרגע. נסו שוב מאוחר יותר או התקשרו לבני 052-5708084', status: 503 }
+  }
+
+  // A clothing order: the shirts may have been sold since it was placed.
+  if (!(await renewClothingHold(db, link.id)))
+    return { error: 'המידה שהזמנתם אזלה בינתיים. אפשר להזמין מידה אחרת בחנות, או לדבר עם בני 052-5708084', status: 409 }
+  const items = (await clothingInvoiceItems(db, link)) ?? [{ UnitPrice: link.amount, Quantity: 1, Description: link.description }]
+
+  let page: { URL?: string; Status?: number; PrivateSaleToken?: string; DebugMessage?: string | null } = {}
+  try {
+    const res = await fetch(`${ICREDIT_API}/GetUrl`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        GroupPrivateToken: token,
+        Items: items,
+        PriceIncludeVAT: true,
+        RedirectURL: `${origin}/pay/${link.code}/paid`,
+        FailRedirectURL: `${origin}/pay/${link.code}?payment=failed`,
+        IPNURL: `${origin}/api/pay/ipn`,
+        CustomerFirstName: payer.first,
+        CustomerLastName: payer.last,
+        EmailAddress: payer.email,
+        PhoneNumber: payer.phone,
+        Custom1: link.id,
+        Order: link.code,
+        DocumentType: RIVHIT_DOC_INVOICE_RECEIPT,
+        DocumentLanguage: 'he',
+        SendMail: true,
+      }),
+      cache: 'no-store',
+    })
+    page = await res.json()
+  } catch (e) {
+    console.error('[pay] iCredit GetUrl failed:', e)
+  }
+  if (page.Status !== 0 || !page.URL) {
+    console.error('[pay] iCredit GetUrl refused:', page.Status, page.DebugMessage)
+    return { error: 'לא הצלחנו לפתוח את עמוד התשלום. נסו שוב בעוד רגע.', status: 502 }
+  }
+
+  // The link may have been paid in another tab meanwhile: touch open rows only.
+  const { data: saved, error } = await db
+    .from(TABLE)
+    .update({
+      customer_name: `${payer.first} ${payer.last}`, customer_email: payer.email, customer_phone: payer.phone,
+      icredit_private_sale_token: page.PrivateSaleToken ?? null,
+    })
+    .eq('id', link.id)
+    .eq('status', 'open')
+    .select('id')
+  if (error) {
+    console.error('[pay] saving customer failed:', error.message)
+    return { error: 'שגיאת שרת. נסו שוב בעוד רגע.', status: 500 }
+  }
+  if (!saved?.length) return { error: 'הקישור כבר שולם או בוטל', status: 409 }
+  return { payUrl: page.URL }
 }

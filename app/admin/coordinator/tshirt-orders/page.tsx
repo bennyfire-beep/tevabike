@@ -1,19 +1,18 @@
 'use client'
-// tshirt-orders/page.tsx — ניהול מדור החולצות: הגדרות מוצר (מתג הזמנה
-// מוקדמת/מחירים/קישורי Arbox — נערכים כאן כדי שבני יוכל להדביק קישורים
-// אמיתיים בלי דיפלוי) + רשימת הזמנות (accordion, כמו shop-orders/page.tsx).
-// אין כאן "שלח לספק" כמו בהזמנות חנות — החולצות מודפסות במרוכז ומחולקות
-// באיסוף עצמי, אז הפעולה היחידה על הזמנה היא לסמן תשלום ולמחוק.
+// tshirt-orders/page.tsx — ניהול מדור הביגוד: מלאי לפי מידה (StockPanel),
+// הגדרות מוצר (מתג הזמנה מוקדמת, מחירים) + רשימת הזמנות (accordion, כמו
+// shop-orders/page.tsx). התשלום באתר הוא ב-iCredit ומסמן "שולם" לבד;
+// "סמן ששולם" נשאר למי ששילם בדרך אחרת, וסוגר את קישור התשלום שלו.
 import { useState, useEffect, useCallback, type CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { hatWinners } from '@/lib/tshirt-hat-promo'
+import StockPanel from './StockPanel'
 
 type ShopSettings = {
   is_active: boolean
   coming_soon_message: string
   shipping_price: number
-  shipping_arbox_link: string | null
   hat_promo_active: boolean
   hat_promo_min_total: number
   hat_promo_limit: number
@@ -25,9 +24,8 @@ type ProductRow = {
   preorder_price: number
   regular_price: number
   preorder_active: boolean
-  preorder_arbox_link: string | null
-  regular_arbox_link: string | null
   preorder_deadline_label: string | null
+  sizes: string[]
   image_urls: string[]
 }
 
@@ -35,6 +33,7 @@ type OrderRow = {
   id: string
   created_at: string
   order_group: string
+  product_slug: string
   product_name: string
   size: string
   back_name: string | null
@@ -53,6 +52,7 @@ type OrderRow = {
   cancelled_at: string | null
   referral_code: string | null
   paid_at: string | null
+  from_stock: boolean
 }
 
 type Group = {
@@ -127,7 +127,6 @@ function ShopActiveBanner({ settings, onSaved }: { settings: ShopSettings; onSav
         is_active: draft.is_active,
         coming_soon_message: draft.coming_soon_message,
         shipping_price: draft.shipping_price,
-        shipping_arbox_link: draft.shipping_arbox_link || null,
         hat_promo_active: draft.hat_promo_active,
         hat_promo_min_total: draft.hat_promo_min_total,
         hat_promo_limit: draft.hat_promo_limit,
@@ -168,25 +167,14 @@ function ShopActiveBanner({ settings, onSaved }: { settings: ShopSettings; onSav
           />
         </div>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: 8, marginBottom: 10 }}>
-        <div>
-          <label style={{ fontSize: 11, color: '#7a8f7d' }}>משלוח (₪)</label>
-          <input
-            type="number"
-            style={inputStyle}
-            value={draft.shipping_price}
-            onChange={(e) => setDraft((d) => ({ ...d, shipping_price: Number(e.target.value) }))}
-          />
-        </div>
-        <div>
-          <label style={{ fontSize: 11, color: '#7a8f7d' }}>קישור Arbox לתשלום המשלוח (פעם אחת להזמנה)</label>
-          <input
-            style={inputStyle}
-            placeholder="https://arbox.link/..."
-            value={draft.shipping_arbox_link ?? ''}
-            onChange={(e) => setDraft((d) => ({ ...d, shipping_arbox_link: e.target.value }))}
-          />
-        </div>
+      <div style={{ marginBottom: 10 }}>
+        <label style={{ fontSize: 11, color: '#7a8f7d' }}>משלוח עד הבית (₪, פעם אחת להזמנה)</label>
+        <input
+          type="number"
+          style={inputStyle}
+          value={draft.shipping_price}
+          onChange={(e) => setDraft((d) => ({ ...d, shipping_price: Number(e.target.value) }))}
+        />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 8, marginBottom: 10, alignItems: 'end' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#e8efe9', cursor: 'pointer', paddingBottom: 8 }}>
@@ -330,8 +318,6 @@ function ProductSettingsCard({ product, onSaved }: { product: ProductRow; onSave
         preorder_active: draft.preorder_active,
         preorder_price: draft.preorder_price,
         regular_price: draft.regular_price,
-        preorder_arbox_link: draft.preorder_arbox_link || null,
-        regular_arbox_link: draft.regular_arbox_link || null,
         preorder_deadline_label: draft.preorder_deadline_label || null,
       })
       .eq('slug', draft.slug)
@@ -353,6 +339,9 @@ function ProductSettingsCard({ product, onSaved }: { product: ProductRow; onSave
           הזמנה מוקדמת פעילה
         </label>
       </div>
+      <p style={{ fontSize: 11, color: '#7a8f7d', margin: '0 0 10px' }}>
+        {draft.preorder_active ? 'נמכר במחיר ההזמנה המוקדמת, בלי הגבלת מלאי.' : 'נמכר מהמלאי במחיר הרגיל. מידה שאזלה לא ניתנת להזמנה.'}
+      </p>
       <ProductImages product={product} onSaved={onSaved} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
         <div>
@@ -380,24 +369,6 @@ function ProductSettingsCard({ product, onSaved }: { product: ProductRow; onSave
           style={inputStyle}
           value={draft.preorder_deadline_label ?? ''}
           onChange={(e) => setDraft((d) => ({ ...d, preorder_deadline_label: e.target.value }))}
-        />
-      </div>
-      <div style={{ marginBottom: 8 }}>
-        <label style={{ fontSize: 11, color: '#7a8f7d' }}>קישור Arbox — מחיר הזמנה מוקדמת</label>
-        <input
-          style={inputStyle}
-          placeholder="https://arbox.link/..."
-          value={draft.preorder_arbox_link ?? ''}
-          onChange={(e) => setDraft((d) => ({ ...d, preorder_arbox_link: e.target.value }))}
-        />
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label style={{ fontSize: 11, color: '#7a8f7d' }}>קישור Arbox — מחיר רגיל</label>
-        <input
-          style={inputStyle}
-          placeholder="https://arbox.link/..."
-          value={draft.regular_arbox_link ?? ''}
-          onChange={(e) => setDraft((d) => ({ ...d, regular_arbox_link: e.target.value }))}
         />
       </div>
       <button
@@ -828,17 +799,17 @@ export default function TshirtOrdersPage() {
     const [{ data: p }, { data: o }, { data: s }] = await Promise.all([
       supabase
         .from('tshirt_products')
-        .select('slug, name, preorder_price, regular_price, preorder_active, preorder_arbox_link, regular_arbox_link, preorder_deadline_label, image_urls')
+        .select('slug, name, preorder_price, regular_price, preorder_active, sizes, preorder_deadline_label, image_urls')
         .order('display_order', { ascending: true }),
       supabase
         .from('tshirt_orders')
-        .select('id, created_at, order_group, product_name, size, back_name, quantity, unit_price, is_preorder, line_total, customer_name, customer_phone, customer_email, payment_status, arrival_notified_at, fulfillment, delivery_address, shipping_fee, cancelled_at, referral_code, paid_at')
+        .select('id, created_at, order_group, product_slug, product_name, size, back_name, quantity, unit_price, is_preorder, line_total, customer_name, customer_phone, customer_email, payment_status, arrival_notified_at, fulfillment, delivery_address, shipping_fee, cancelled_at, referral_code, paid_at, from_stock')
         .order('created_at', { ascending: false }),
-      supabase.from('tshirt_shop_settings').select('is_active, coming_soon_message, shipping_price, shipping_arbox_link, hat_promo_active, hat_promo_min_total, hat_promo_limit').eq('id', true).maybeSingle(),
+      supabase.from('tshirt_shop_settings').select('is_active, coming_soon_message, shipping_price, hat_promo_active, hat_promo_min_total, hat_promo_limit').eq('id', true).maybeSingle(),
     ])
     setProducts((p ?? []) as ProductRow[])
     setOrders((o ?? []) as OrderRow[])
-    setShopSettings((s as ShopSettings | null) ?? { is_active: false, coming_soon_message: '', shipping_price: 25, shipping_arbox_link: null, hat_promo_active: false, hat_promo_min_total: 400, hat_promo_limit: 30 })
+    setShopSettings((s as ShopSettings | null) ?? { is_active: false, coming_soon_message: '', shipping_price: 25, hat_promo_active: false, hat_promo_min_total: 400, hat_promo_limit: 30 })
     setLoading(false)
   }, [])
 
@@ -878,7 +849,7 @@ export default function TshirtOrdersPage() {
       const msg =
         `לבטל את ההזמנה של ${group.customer_name}?` +
         (group.customer_email ? '\nהלקוח יקבל מייל שההזמנה בוטלה.' : '\nללקוח אין אימייל — צריך להודיע לו בטלפון.') +
-        (paid ? '\nההזמנה סומנה כשולמה — את ההחזר צריך לבצע ידנית ב-Arbox.' : '')
+        (paid ? '\nההזמנה סומנה כשולמה — את ההחזר צריך לבצע ידנית, ב-iCredit או ב-Arbox לפי איך ששולם.' : '')
       if (!confirm(msg)) return
     }
     const { data: { session } } = await supabase.auth.getSession()
@@ -952,8 +923,9 @@ export default function TshirtOrdersPage() {
         )}
       </div>
 
+      {!loading && <StockPanel products={products} orders={activeOrders} />}
       {!loading && <SizeSummary orders={activeOrders} />}
-      {!loading && <ArrivalNotice orders={activeOrders} onSent={load} />}
+      {!loading && <ArrivalNotice orders={activeOrders.filter((r) => !r.from_stock)} onSent={load} />}
       {!loading && shopSettings && <HatPromoPanel orders={activeOrders} settings={shopSettings} winners={winners} />}
       {!loading && <ReferralPanel orders={activeOrders} />}
 
@@ -1062,7 +1034,7 @@ export default function TshirtOrdersPage() {
                           <span style={{ color: '#b5e853', fontWeight: 700 }}>{r.product_name}</span>
                           {` — מידה ${r.size} × ${r.quantity}`}
                           {r.back_name ? ` — שם על הגב: "${r.back_name}"` : ''}
-                          {r.is_preorder ? ' (הזמנה מוקדמת)' : ''}
+                          {r.is_preorder ? ' (הזמנה מוקדמת)' : r.from_stock ? ' (מהמלאי)' : ''}
                           {r.arrival_notified_at ? ' · ✉️ קיבל הודעת הגעה' : ''}
                           {` — ${r.line_total} ₪`}
                         </div>

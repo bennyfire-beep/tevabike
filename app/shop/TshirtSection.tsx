@@ -1,16 +1,17 @@
-// app/shop/TshirtSection.tsx — טאב "חולצות" בעמוד /shop: הזמנה מוקדמת של
-// חולצות טבע בייק ממותגות. שונה מהאביזרים (PRODUCTS ב-page.tsx): המוצרים
+// app/shop/TshirtSection.tsx — טאב "ביגוד" בעמוד /shop: חולצות ומכנסיים של
+// טבע בייק. מוצר עם preorder_active נמכר בהזמנה מוקדמת; כל מוצר אחר נמכר
+// מהמלאי לפי מידה (/api/tshirt-stock), ומידה שאזלה לא ניתנת להזמנה. אחרי
+// שליחת ההזמנה הלקוח עובר לתשלום אחד באשראי (iCredit) על כל ההזמנה. שונה מהאביזרים (PRODUCTS ב-page.tsx): המוצרים
 // נשלפים מטבלת tshirt_products ב-Supabase, לא hardcoded — כי המחיר/מצב
-// ההזמנה-המוקדמת/קישור התשלום צריכים להיות ניתנים לעריכה מפאנל הניהול בלי
-// דיפלוי. גם — בניגוד לאביזרים — אין כאן דרישת משלוח/ספק (חולצות מודפסות
-// במרוכז ונאספות עצמאית) ואין הגבלה על כמות/שילוב: כל אחד יכול להזמין כמה
-// חולצות שהוא רוצה בכל מידה (למשל למשפחה), אז זו עגלה עם כמה שורות במקום
+// ההזמנה-המוקדמת/המלאי צריכים להיות ניתנים לעריכה מפאנל הניהול בלי
+// דיפלוי. גם — בניגוד לאביזרים — אין כאן ספק, ואפשר לשלב כמה חולצות בכמה
+// מידות (למשל למשפחה), אז זו עגלה עם כמה שורות במקום
 // בחירה בודדת. (מגיני IXS Carve נוסו כאן זמנית תחת category='accessories'
 // אבל הועברו בסוף למערך ה-PRODUCTS הקבוע ב-page.tsx, כי הם דורשים בפועל
 // משלוח + הזמנה מספק דרך זרימת shop_orders — לא את המנגנון הזה.)
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { HIDDEN_TSHIRT_SLUGS } from "@/lib/tshirt-hidden";
 
@@ -46,8 +47,11 @@ type CartLine = {
   unit_price: number;
 };
 
-type PaymentLink = { slug: string; name: string; link: string | null };
-type Status = "idle" | "sending" | "done" | "error";
+// slug → מידה → כמה אפשר להזמין. מוצר שלא מופיע עוד לא קיבל מלאי.
+type Stock = Record<string, Record<string, number>>;
+type Status = "idle" | "sending" | "redirecting" | "error";
+
+const LOW_STOCK = 3;
 
 export default function TshirtSection() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -64,7 +68,8 @@ export default function TshirtSection() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
-  const [paymentLinks, setPaymentLinks] = useState<PaymentLink[]>([]);
+  const [stock, setStock] = useState<Stock | null>(null);
+  const [stockFailed, setStockFailed] = useState(false);
   const [form, setForm] = useState({ customer_name: "", customer_phone: "", customer_email: "" });
   // איסוף עצמי חינם מהמועדון, או משלוח עד הבית בתוספת shipping_price (פעם אחת להזמנה)
   const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
@@ -89,6 +94,21 @@ export default function TshirtSection() {
       .then((d) => d?.active && setHatPromo(d))
       .catch(() => {});
   }, []);
+
+  const loadStock = useCallback(
+    () =>
+      fetch("/api/tshirt-stock")
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => {
+          setStock(d.stock ?? {});
+          setStockFailed(false);
+        })
+        .catch(() => setStockFailed(true)),
+    []
+  );
+  useEffect(() => {
+    loadStock();
+  }, [loadStock]);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,8 +135,23 @@ export default function TshirtSection() {
     };
   }, []);
 
+  // כמה עוד אפשר להוסיף לסל. הזמנה מוקדמת לא מוגבלת במלאי.
+  function leftFor(slug: string, size: string): number {
+    if (products.find((p) => p.slug === slug)?.preorder_active) return Infinity;
+    const inCart = cart.filter((l) => l.product_slug === slug && l.size === size).reduce((n, l) => n + l.quantity, 0);
+    return (stock?.[slug]?.[size] ?? 0) - inCart;
+  }
+
   function addToCart(p: Product) {
-    const size = sizeBySlug[p.slug] || p.sizes[0];
+    const size = sizeBySlug[p.slug];
+    if (!size) {
+      alert("נא לבחור מידה");
+      return;
+    }
+    if (leftFor(p.slug, size) < 1) {
+      alert("אין עוד יחידות במידה הזו");
+      return;
+    }
     const backName = p.requires_back_name ? (backNameBySlug[p.slug] || "").trim() : "";
     if (p.requires_back_name && !backName) {
       alert("נא להזין שם באנגלית לגב החולצה");
@@ -198,19 +233,33 @@ export default function TshirtSection() {
           referral_code: referralCode.trim() || null,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setPaymentLinks(data.paymentLinks || []);
-        setStatus("done");
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.payUrl) {
+        setStatus("redirecting");
+        window.location.assign(data.payUrl);
+        return;
+      }
+      if (data?.error === "out_of_stock") {
+        const short = (data.short ?? []) as { product_slug: string; size: string; available: number }[];
+        setErrorMsg(
+          "מישהו הקדים אתכם. " +
+            short
+              .map((x) => {
+                const name = products.find((p) => p.slug === x.product_slug)?.name ?? "";
+                return `${name} ${x.size}: ${x.available > 0 ? `נשארו ${x.available}` : "אזל"}`;
+              })
+              .join(", ") +
+            ". עדכנו את הסל ושלחו שוב."
+        );
+        loadStock();
       } else {
-        const data = await res.json().catch(() => ({}));
         setErrorMsg(
           data?.error === "bad_referral"
             ? "קוד ההפניה לא מוכר — בדקו את הקוד או השאירו את השדה ריק."
             : ""
         );
-        setStatus("error");
       }
+      setStatus("error");
     } catch {
       setStatus("error");
     }
@@ -245,6 +294,10 @@ export default function TshirtSection() {
     );
   }
 
+  const anyPreorder = products.some((p) => p.preorder_active);
+  const anyStock = products.some((p) => !p.preorder_active);
+  const cartHasPreorder = cart.some((l) => products.find((p) => p.slug === l.product_slug)?.preorder_active);
+
   return (
     <>
       <section className="px-6 pb-5">
@@ -256,7 +309,9 @@ export default function TshirtSection() {
             חולצות ומכנסיים שעוצבו במיוחד לרוכבים שלנו — נוחים ברכיבה, איכותיים ונראים מעולה גם כשיורדים מהאופניים.
           </p>
           <p className="leading-relaxed" style={{ color: "#D8E2DC" }}>
-            הזמינו עכשיו במחיר מיוחד להזמנה מוקדמת, ותהיו בין הראשונים לרכוב עם הקולקציה החדשה.
+            {anyStock
+              ? "בוחרים מידה, משלמים באשראי באתר ורוכבים עם הקולקציה החדשה."
+              : "הזמינו עכשיו במחיר מיוחד להזמנה מוקדמת, ותהיו בין הראשונים לרכוב עם הקולקציה החדשה."}
           </p>
         </div>
       </section>
@@ -267,11 +322,13 @@ export default function TshirtSection() {
           style={{ background: C.green, borderColor: `${C.brand}55`, color: "#D8E2DC" }}
         >
           <p className="font-black text-base mb-2" style={{ color: C.brand }}>
-            הזמנה מוקדמת עד ה-20 באוקטובר
+            {anyStock ? "איך מזמינים" : "הזמנה מוקדמת עד ה-20 באוקטובר"}
           </p>
           <ul className="space-y-1">
-            <li>💳 ההזמנה נחשבת רק לאחר תשלום מלא</li>
-            <li>📦 אספקת החולצות תוך 70 יום מה-20 באוקטובר</li>
+            <li>💳 תשלום מאובטח באשראי. ההזמנה נחשבת רק לאחר תשלום מלא</li>
+            {anyPreorder && (
+              <li>📦 {anyStock ? "פריטים בהזמנה מוקדמת: " : ""}אספקה תוך 70 יום מה-20 באוקטובר, ונשלח לכם מייל כשיגיעו</li>
+            )}
             <li>🏠 איסוף עצמי מהמועדון ללא עלות, או משלוח עד הבית ב-{shippingPrice} ₪</li>
             {hatPromo && (
               <li>
@@ -279,7 +336,6 @@ export default function TshirtSection() {
                 טבע בייק במתנה! נשארו {hatPromo.remaining}
               </li>
             )}
-            <li>✉️ נשלח לכם הודעה במייל כשהחולצות יגיעו</li>
           </ul>
         </div>
       </section>
@@ -289,7 +345,17 @@ export default function TshirtSection() {
           {products.map((p) => {
             const activePrice = p.preorder_active ? p.preorder_price : p.regular_price;
             const showStrike = p.preorder_active && p.preorder_price !== p.regular_price;
-            const size = sizeBySlug[p.slug] || p.sizes[0];
+            const size = sizeBySlug[p.slug] ?? "";
+            const sizeStock = stock?.[p.slug];
+            const fromStock = !p.preorder_active;
+            const soldOut = fromStock && !!sizeStock && !p.sizes.some((sz) => (sizeStock[sz] ?? 0) > 0);
+            const left = size ? leftFor(p.slug, size) : 0;
+            // "אין מלאי" רק כשבאמת יודעים; לפני שהמלאי נטען או אם הטעינה נכשלה אומרים את זה
+            const unavailable = !fromStock
+              ? null
+              : stock === null
+                ? stockFailed ? "לא הצלחנו לבדוק מה יש במלאי. רעננו את הדף." : "בודקים מה יש במלאי..."
+                : !sizeStock ? "בקרוב במלאי" : soldOut ? "אזל מהמלאי" : null;
             const images = p.image_urls || [];
             const imageIndex = images.length ? (imageIndexBySlug[p.slug] ?? 0) % images.length : 0;
             const currentImage = images[imageIndex];
@@ -379,18 +445,47 @@ export default function TshirtSection() {
                 </div>
 
                 <div className="mt-auto space-y-2">
-                  <select
-                    className="w-full rounded-lg p-2 text-sm border"
-                    style={inputStyle}
-                    value={size}
-                    onChange={(e) => setSizeBySlug((s) => ({ ...s, [p.slug]: e.target.value }))}
-                  >
-                    {p.sizes.map((sz) => (
-                      <option key={sz} value={sz}>
-                        {sz}
-                      </option>
-                    ))}
-                  </select>
+                  {unavailable ? (
+                    <p className="rounded-lg py-2 text-sm font-bold" style={{ background: C.dark, color: "#9FB3A8" }}>
+                      {unavailable}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={`מידה: ${p.name}`}>
+                        {p.sizes.map((sz) => {
+                          const out = fromStock && (sizeStock?.[sz] ?? 0) < 1;
+                          return (
+                            <button
+                              key={sz}
+                              type="button"
+                              disabled={out}
+                              aria-pressed={size === sz}
+                              aria-label={out ? `${sz}, אזל` : sz}
+                              onClick={() => setSizeBySlug((s) => ({ ...s, [p.slug]: sz }))}
+                              className="rounded-lg py-2 text-sm font-bold border disabled:cursor-not-allowed"
+                              style={{
+                                background: size === sz ? C.brand : C.dark,
+                                borderColor: size === sz ? C.brand : C.greenMid,
+                                color: out ? "#6B7F75" : C.offWhite,
+                                textDecoration: out ? "line-through" : "none",
+                              }}
+                            >
+                              {sz}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {fromStock && (
+                        <p className="text-xs font-bold" style={{ color: "#9FB3A8", minHeight: 16 }}>
+                          {size && left < 1
+                            ? "כל מה שנשאר במידה הזו כבר בסל"
+                            : size && left <= LOW_STOCK
+                              ? left === 1 ? "נשארה אחרונה במידה הזו" : `נשארו ${left} במידה הזו`
+                              : ""}
+                        </p>
+                      )}
+                    </>
+                  )}
                   {p.requires_back_name && (
                     <input
                       className="w-full rounded-lg p-2 text-sm border placeholder:opacity-60"
@@ -402,10 +497,11 @@ export default function TshirtSection() {
                   )}
                   <button
                     onClick={() => addToCart(p)}
-                    className="w-full rounded-lg py-2 font-bold text-sm transition hover:opacity-90"
+                    disabled={!!unavailable || (!!size && left < 1)}
+                    className="w-full rounded-lg py-2 font-bold text-sm transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                     style={{ background: C.brand, color: "#fff" }}
                   >
-                    הוסף לסל
+                    {size || unavailable ? "הוסף לסל" : "בחרו מידה והוסיפו לסל"}
                   </button>
                 </div>
               </div>
@@ -442,48 +538,21 @@ export default function TshirtSection() {
         <div
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
           style={{ background: "rgba(0,0,0,0.6)" }}
-          onClick={() => setPanelOpen(false)}
+          onClick={() => status !== "sending" && setPanelOpen(false)}
         >
           <div
             className="w-full max-w-md rounded-2xl p-6 space-y-4 border max-h-[90vh] overflow-y-auto"
             style={{ background: C.green, borderColor: `${C.brand}55` }}
             onClick={(e) => e.stopPropagation()}
           >
-            {status === "done" ? (
-              <div className="text-center space-y-4 py-4">
-                <div className="text-5xl">✅</div>
-                <h2 className="text-2xl font-black">ההזמנה נשמרה!</h2>
+            {status === "redirecting" ? (
+              <div className="text-center space-y-4 py-8" role="status">
+                <h2 className="text-2xl font-black">ההזמנה נשמרה</h2>
                 <p style={{ color: "#D8E2DC" }}>
-                  סה״כ לתשלום: <b style={{ color: C.offWhite }}>{total} ₪</b>
+                  מעבירים אותך לתשלום מאובטח על <b style={{ color: C.offWhite }}>{total} ₪</b>
                 </p>
-                <div className="space-y-2">
-                  {paymentLinks.map((pl) => (
-                    <div key={pl.slug}>
-                      {pl.link ? (
-                        <a
-                          href={pl.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block rounded-xl py-3 font-black transition hover:opacity-90"
-                          style={{ background: C.brand, color: "#fff" }}
-                        >
-                          לתשלום עבור {pl.name}
-                        </a>
-                      ) : (
-                        <p className="text-sm" style={{ color: "#9FB3A8" }}>
-                          {pl.name}: קישור התשלום עדיין לא זמין — ניצור איתך קשר לתיאום התשלום.
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <p className="text-sm font-bold" style={{ color: C.brand }}>
-                  שימו לב: ההזמנה נחשבת רק לאחר תשלום מלא.
-                </p>
-                <p className="text-xs" style={{ color: "#7E948A" }}>
-                  אספקה תוך 70 יום מה-20 באוקטובר
-                  {fulfillment === "delivery" ? ", במשלוח לכתובת שמסרת" : ", באיסוף עצמי מהמועדון"}. נשלח לך הודעה
-                  במייל כשהחולצות יגיעו.
+                <p className="text-sm" style={{ color: "#9FB3A8" }}>
+                  קישור לתשלום נשלח גם במייל. ההזמנה נחשבת רק לאחר תשלום מלא.
                 </p>
               </div>
             ) : (
@@ -516,7 +585,8 @@ export default function TshirtSection() {
                           <span>{l.quantity}</span>
                           <button
                             onClick={() => updateQty(l.key, 1)}
-                            className="w-6 h-6 rounded"
+                            disabled={leftFor(l.product_slug, l.size) < 1}
+                            className="w-6 h-6 rounded disabled:opacity-30"
                             style={{ background: C.greenMid }}
                           >
                             +
@@ -635,8 +705,9 @@ export default function TshirtSection() {
                 />
 
                 <p className="text-xs leading-relaxed" style={{ color: "#7E948A" }}>
-                  לאחר השליחה תופנה לתשלום — <b style={{ color: C.offWhite }}>ההזמנה נחשבת רק לאחר תשלום מלא</b>.
-                  אספקה תוך 70 יום מה-20 באוקטובר. נשלח לך הודעה במייל כשהחולצות יגיעו.
+                  לאחר השליחה עוברים לתשלום מאובטח באשראי, והחשבונית נשלחת למייל.{" "}
+                  <b style={{ color: C.offWhite }}>ההזמנה נחשבת רק לאחר תשלום מלא</b>.
+                  {cartHasPreorder && " פריטים בהזמנה מוקדמת: אספקה תוך 70 יום מה-20 באוקטובר, ונשלח מייל כשיגיעו."}
                 </p>
 
                 <button
@@ -645,7 +716,7 @@ export default function TshirtSection() {
                   className="w-full rounded-xl py-3 font-black transition disabled:opacity-50 hover:opacity-90"
                   style={{ background: C.brand, color: "#fff" }}
                 >
-                  {status === "sending" ? "שולח..." : `שליחת הזמנה — ${total} ₪`}
+                  {status === "sending" ? "שולח..." : `המשך לתשלום — ${total} ₪`}
                 </button>
 
                 {status === "error" && (
