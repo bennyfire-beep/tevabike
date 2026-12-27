@@ -4,7 +4,7 @@
 // price changed there changes here too.
 import { adminDb } from '@/lib/admin-api'
 import {
-  ADULT_PRICE, BRANCHES, GILON_BRANCH, GILON_PRICE, MATNAS_URL, MISGAV_ADULT_SESSIONS, TRACKS,
+  ADULT_PRICE, BIRIYA_BRANCH, BRANCHES, GILON_BRANCH, GILON_PRICE, MATNAS_URL, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_PRICE, TRACKS,
 } from '@/lib/club-catalog'
 import { HAIFA_BRANCH, HAIFA_OPENING, HAIFA_PRICE } from '@/lib/haifa'
 import { YOUTH_OPTION_LIST } from '@/lib/morzine-youth'
@@ -46,8 +46,8 @@ export function classesText(): string {
     `- משגב, מבוגרים, ₪${ADULT_PRICE} לחודש: ${MISGAV_ADULT_SESSIONS.map((s) => `${s.day} ${s.type} ${s.time}`).join('; ')}.`,
     `- ${GILON_BRANCH}, ילדים: ${day(GILON_BRANCH)}, ₪${GILON_PRICE} לחודש.`,
     `- ${HAIFA_BRANCH}, ילדים: ${day(HAIFA_BRANCH)}, ₪${HAIFA_PRICE} לחודש. קבוצה חדשה, נפתחת ${HAIFA_OPENING}.`,
-    '- ביריה, ילדים ונוער: היום והמחיר נמסרים בהרשמה.',
-    '- פרוד-אמירים, ילדים ונוער: יום רביעי, המחיר נמסר בהרשמה.',
+    `- ${BIRIYA_BRANCH}, ילדים ונוער: ${day(BIRIYA_BRANCH)}. ${TRACKS.map((t) => `${t.title} ₪${t.price} לחודש`).join(', ')}.`,
+    `- ${PAROD_BRANCH}, ילדים ונוער: ${day(PAROD_BRANCH)}, ₪${PAROD_PRICE} לחודש.`,
     `- מטה אשר, ילדים ונוער: יום שלישי. ההרשמה באתר המתנ"ס: ${MATNAS_URL}`,
   ].join('\n')
 }

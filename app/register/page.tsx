@@ -4,7 +4,7 @@ import { useState, useEffect, use } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
 import {
   ADULT_BRANCHES, BRANCHES, GILON_BRANCH, GILON_DAY_INDEX, GILON_INSTRUCTOR, GILON_PRICE,
-  MATNAS_URL, MISGAV_ADULT_SESSIONS, TRACKS, TRACK_DAYS,
+  BIRIYA_BRANCH, MATNAS_URL, MISGAV_ADULT_SESSIONS, PAROD_BRANCH, PAROD_DAY_INDEX, PAROD_PRICE, TRACKS, trackDays, trackDesc,
 } from '@/lib/club-catalog'
 import { OPEN_BOT_EVENT } from '@/lib/register-bot'
 import {
@@ -81,7 +81,8 @@ export default function RegisterPage({
   const isGilon = form.branch === GILON_BRANCH
   // חיפה — כמו גילון: מסלול אחד קבוע (שני, ₪300), אין בחירת מסלול/יום.
   const isHaifa = isKids && form.branch === HAIFA_BRANCH
-  const noTrack = isGilon || isHaifa
+  const isParod = isKids && form.branch === PAROD_BRANCH
+  const noTrack = isGilon || isHaifa || isParod
   const promo = promoActive()
 
   async function submit() {
@@ -103,7 +104,7 @@ export default function RegisterPage({
       return
     }
     if (isKids && !noTrack && form.track === 'once_weekly' && !form.chosen_day) {
-      setError('בחרו יום קבוע — ראשון או חמישי')
+      setError('בחרו יום קבוע')
       return
     }
     if (!isKids && form.branch === 'משגב' && !form.chosen_day) {
@@ -134,10 +135,10 @@ export default function RegisterPage({
           // membership; the track is what carries the price distinction now.
           membership_plan: isKids ? 'center' : form.membership_plan || null,
           // A twice-weekly student attends both days, so no single chosen day.
-          track: isHaifa ? 'once_weekly' : form.track || null,
-          chosen_day: isHaifa ? HAIFA_DAY_INDEX : form.track === 'twice_weekly' ? null : form.chosen_day || null,
+          track: isHaifa || isParod ? 'once_weekly' : form.track || null,
+          chosen_day: isHaifa ? HAIFA_DAY_INDEX : isParod ? PAROD_DAY_INDEX : form.track === 'twice_weekly' ? null : form.chosen_day || null,
           class_type: misgavSession ? misgavSession.type : form.class_type,
-          amount_monthly: isGilon ? GILON_PRICE : isHaifa ? HAIFA_PRICE : (TRACKS.find((t) => t.value === form.track)?.price ?? null),
+          amount_monthly: isGilon ? GILON_PRICE : isHaifa ? HAIFA_PRICE : isParod ? PAROD_PRICE : (TRACKS.find((t) => t.value === form.track)?.price ?? null),
           registration_type: type,
           promo_code: promo ? 'BOOST5' : null,
           whatsapp_optin: whatsappOptin,
@@ -245,6 +246,8 @@ export default function RegisterPage({
                         set('branch', b.value)
                         // המסלול הישן שייך רק ל"משגב" אצל מבוגרים — סניף אחר מבטל אותו.
                         if (!isKids && b.value !== 'משגב') set('chosen_day', '')
+                        // לכל סניף ימים משלו, אז מעבר סניף מבטל יום שנבחר.
+                        if (isKids && b.value !== form.branch) set('chosen_day', '')
                         // צורית-גילון: מסלול, יום ומדריך קבועים — אין בחירה, נקבע אוטומטית.
                         if (isKids && b.value === GILON_BRANCH) {
                           set('track', 'once_weekly')
@@ -343,6 +346,21 @@ export default function RegisterPage({
                   </Section>
                 )}
 
+                {isParod && (
+                  <Section title="פרטי החוג">
+                    <div className="rounded-lg border border-stone-700 bg-stone-950 p-4 space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-stone-400">יום ושעה</span>
+                        <span className="font-semibold">רביעי, 15:45–17:00</span>
+                      </div>
+                      <div className="flex justify-between border-t border-stone-800 pt-2">
+                        <span className="text-stone-400">מחיר</span>
+                        <span className="font-bold text-lime-400">₪{PAROD_PRICE} לחודש</span>
+                      </div>
+                    </div>
+                  </Section>
+                )}
+
                 {isHaifa && (
                   <Section title="קבוצת חיפה">
                     <div className="rounded-lg border border-fuchsia-700 bg-fuchsia-950/40 p-4 space-y-2 text-sm leading-relaxed">
@@ -408,7 +426,7 @@ export default function RegisterPage({
                                     </span>
                                   )}
                                 </div>
-                                <div className={`text-xs mt-1 ${selected ? 'text-stone-700' : 'text-stone-400'}`}>{p.desc}</div>
+                                <div className={`text-xs mt-1 ${selected ? 'text-stone-700' : 'text-stone-400'}`}>{trackDesc(p, form.branch)}</div>
                               </div>
                               <div className="text-left whitespace-nowrap">
                                 <div className="font-bold text-lg">₪{p.price}</div>
@@ -425,7 +443,7 @@ export default function RegisterPage({
                       <div className="pt-1">
                         <div className="text-xs text-stone-400 mb-2">איזה יום? *</div>
                         <div className="grid grid-cols-2 gap-2">
-                          {TRACK_DAYS.map((d) => {
+                          {trackDays(form.branch).map((d) => {
                             const selected = form.chosen_day === d.value
                             return (
                               <button
@@ -447,7 +465,9 @@ export default function RegisterPage({
                     )}
 
                     <p className="text-xs text-stone-500 leading-relaxed">
-                      החוגים במשגב מתקיימים בימים ראשון וחמישי, 15:30–17:00.
+                      {form.branch === BIRIYA_BRANCH
+                        ? 'החוגים בביריה מתקיימים בימים שני ורביעי, 16:00–17:15.'
+                        : 'החוגים במשגב מתקיימים בימים ראשון וחמישי, 15:30–17:00.'}{' '}
                       במסלול פעם בשבוע בוחרים יום קבוע אחד ונשארים איתו לאורך השנה.
                     </p>
                   </Section>
