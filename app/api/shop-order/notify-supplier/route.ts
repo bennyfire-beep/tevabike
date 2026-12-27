@@ -1,6 +1,6 @@
 // app/api/shop-order/notify-supplier/route.ts — שליחה ידנית של הזמנה
-// לפאן רייד, מ-/admin/coordinator/shop-orders. נקרא רק אחרי שבני מוודא
-// בעצמו שהתשלום עבר בארבוקס (אין webhook שמאשר את זה אוטומטית).
+// לפאן רייד, מ-/admin/coordinator/shop-orders. נקרא רק בלחיצה
+// של בני, אחרי שההזמנה מסומנת כשולמה (api/pay/ipn מסמן לבד תשלום ב-iCredit).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { BENNY_EMAIL, SUPPLIER_EMAIL, SUPPLIER_REPLY_TO, orderHtml, sendEmail } from '@/lib/shop-order-email'
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
   await admin.from('shop_orders').update({ supplier_notified: true }).in('id', ids)
 
   // אישור ללקוח, רק אם השאיר מייל בטופס — לא חובה שם. נשלח רק כאן, אחרי
-  // שבני כבר וידא תשלום בארבוקס (זה מה שהופך את זה לבטוח, בדיוק כמו השליחה
+  // שבני כבר וידא תשלום (זה מה שהופך את זה לבטוח, בדיוק כמו השליחה
   // לפאן רייד). מעתיקים לבני (CC) כדי שיהיה לו תיעוד מלא.
   let customerNotified: boolean | null = null
   if (first.customer_email) {

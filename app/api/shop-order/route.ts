@@ -1,15 +1,15 @@
-// app/api/shop-order/route.ts — קליטת הזמנה מדף /shop (גרסה 4 — לא שולח
-// לפאן רייד אוטומטית!)
+// app/api/shop-order/route.ts — קליטת הזמנת אביזרים מדף /shop.
 //
-// חשוב: אין webhook מארבוקס שמאשר תשלום, אז בעבר המייל לספק יצא כאן מיד
-// עם שליחת הטופס — לפני שידוע בכלל אם הלקוח באמת שילם. כל הזמנת בדיקה
-// גרמה למייל אמיתי אצל פאן רייד. עכשיו הראוט הזה רק שומר את ההזמנה ושולח
-// התראה פנימית לבני (לא לספק) שיש הזמנה חדשה לבדוק בארבוקס. השליחה בפועל
-// לפאן רייד קורית ידנית מ-/admin/coordinator/shop-orders (route.ts תחת
-// notify-supplier/) אחרי שבני מוודא שהתשלום אכן עבר.
+// שומר את ההזמנה, פותח לה קישור תשלום אחד ומחזיר את עמוד האשראי של iCredit.
+// אחרי שהתשלום אומת (api/pay/ipn) ההזמנה מסומנת "שולמה" לבד ובני מקבל מייל.
+// לפאן רייד לא נשלח כלום אוטומטית: זה קורה ידנית מ-/admin/coordinator/shop-orders
+// (notify-supplier/route.ts).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { BENNY_EMAIL, orderHtml, sendEmail } from '@/lib/shop-order-email'
+import { MAX_DESCRIPTION, TABLE, payPath } from '@/lib/payment-links'
+import { newCode, shopPayUrl } from '@/lib/payment-links-server'
+import { PRODUCT_PRICES } from '@/lib/shop-order-payment'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,12 +17,6 @@ const VALID_SLUGS = ['spank-spoon-35', 'spank-spike-33-grip', 'spank-spoon-pedal
 // אין יותר איסוף עצמי — כל הזמנה יוצאת במשלוח.
 const VALID_FULFILLMENT = ['delivery']
 
-const PRODUCT_PRICES: Record<string, number> = {
-  'spank-spoon-35': 399,
-  'spank-spike-33-grip': 139,
-  'spank-spoon-pedals': 449,
-  'ixs_carve_2_knee_guards': 550,
-}
 const SHIPPING_COST = 35
 const FREE_SHIPPING_THRESHOLD = 600
 
@@ -117,7 +111,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'missing_address' }, { status: 400 })
   }
   // חובה תמיד עכשיו — בלי זה אין דרך לשלוח ללקוח אישור הזמנה עם פרטי
-  // המשלוח אחרי שבני מוודא תשלום (הוא מקבל רק חשבונית מארבוקס בלעדיו).
+  // המשלוח אחרי שבני מוודא תשלום.
   if (!customer_email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email)) {
     return NextResponse.json({ error: 'missing_email' }, { status: 400 })
   }
@@ -133,6 +127,20 @@ export async function POST(req: NextRequest) {
   }
   const supabase = createClient(url, serviceKey)
 
+  // קישור התשלום נפתח לפני ההזמנה, כדי שלא תהיה הזמנה בלי דרך לשלם
+  const code = newCode()
+  const full = `אביזרים טבע בייק: ${items.map((i) => `${i.product_name} ${i.variant}`).join(', ')}`
+  const description = full.length > MAX_DESCRIPTION ? `${full.slice(0, MAX_DESCRIPTION - 1)}…` : full
+  const { data: link, error: linkError } = await supabase
+    .from(TABLE)
+    .insert({ code, amount: total, description })
+    .select('id')
+    .single()
+  if (linkError || !link) {
+    console.error('shop-order payment link failed:', linkError?.message)
+    return NextResponse.json({ error: 'insert_failed' }, { status: 500 })
+  }
+
   const groupKey = `${customer_phone}-${Date.now()}`
   const rows = items.map((it) => ({
     product_slug: it.product_slug,
@@ -147,12 +155,14 @@ export async function POST(req: NextRequest) {
     shipping_amount: shipping,
     total_amount: total,
     order_group: groupKey,
+    payment_link_id: link.id as string,
   }))
 
   const { data, error } = await supabase.from('shop_orders').insert(rows).select('id')
 
   if (error || !data || data.length === 0) {
     console.error('shop-order insert failed:', error?.message)
+    await supabase.from(TABLE).update({ status: 'cancelled' }).eq('id', link.id)
     return NextResponse.json({ error: 'insert_failed' }, { status: 500 })
   }
 
@@ -160,19 +170,23 @@ export async function POST(req: NextRequest) {
     await upsertCommunityContact(supabase, { full_name: customer_name, email: customer_email, phone: customer_phone })
   }
 
-  // התראה פנימית בלבד — לבני, לא לפאן רייד. השליחה לספק קורית ידנית
-  // מ-/admin/coordinator/shop-orders אחרי אימות תשלום בארבוקס (ראו
-  // notify-supplier/route.ts). supplier_notified נשאר false עד אז.
+  const payUrl = await shopPayUrl(
+    { id: link.id as string, code, amount: total, description },
+    { name: customer_name, email: customer_email, phone: customer_phone },
+    req.nextUrl.origin,
+  )
+
+  // התראה פנימית בלבד — לבני, לא לפאן רייד (ראו למעלה).
   await sendEmail(
     BENNY_EMAIL,
     undefined,
-    `הזמנה חדשה ממתינה לאישור תשלום — ${items.map((i) => i.product_name).join(' + ')}`,
+    `הזמנה חדשה ממתינה לתשלום — ${items.map((i) => i.product_name).join(' + ')}`,
     orderHtml(data[0].id, {
       items, customer_name, customer_phone, fulfillment, delivery_address,
       subtotal, shipping, total,
-      internalNote: '⚠️ טרם נשלח לפאן רייד — יש לוודא שהתשלום עבר בארבוקס, ואז לשלוח ידנית ממסך "הזמנות חנות".',
+      internalNote: `הלקוח הועבר לתשלום באשראי. אחרי התשלום יגיע מייל נוסף, ואז לשלוח לפאן רייד ממסך "הזמנות חנות". קישור התשלום: ${req.nextUrl.origin}${payPath(code)}`,
     })
   )
 
-  return NextResponse.json({ ok: true, id: data[0].id, total })
+  return NextResponse.json({ ok: true, id: data[0].id, total, payUrl })
 }

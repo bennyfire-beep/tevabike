@@ -11,8 +11,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { tshirtOrderHtml, sendEmail, BENNY_EMAIL, type TshirtLine } from '@/lib/tshirt-order-email'
 import { HIDDEN_TSHIRT_SLUGS } from '@/lib/tshirt-hidden'
-import { MAX_AMOUNT, MAX_DESCRIPTION, MAX_FIRST_NAME, MAX_LAST_NAME, payPath } from '@/lib/payment-links'
-import { newCode, openIcreditPage } from '@/lib/payment-links-server'
+import { MAX_AMOUNT, MAX_DESCRIPTION, payPath } from '@/lib/payment-links'
+import { newCode, shopPayUrl } from '@/lib/payment-links-server'
 import { HOLD_MINUTES } from '@/lib/tshirt-stock-server'
 
 export const dynamic = 'force-dynamic'
@@ -223,19 +223,11 @@ export async function POST(req: NextRequest) {
   const orderId = placed.order_id as string
   const payLink = `${req.nextUrl.origin}${payPath(code)}`
 
-  // ישר לעמוד האשראי. שם בלי משפחה או ארוך מדי ל-iCredit: הלקוח משלים בעמוד /pay.
-  const [first, ...rest] = customer_name.split(/\s+/)
-  const last = rest.join(' ')
-  const phone = customer_phone.replace(/[^\d+]/g, '')
-  let payUrl = payLink
-  if (last && first.length <= MAX_FIRST_NAME && last.length <= MAX_LAST_NAME && phone.length >= 9 && phone.length <= 15) {
-    const opened = await openIcreditPage(
-      { id: placed.link_id as string, code, amount: total, description },
-      { first, last, email: customer_email.toLowerCase(), phone },
-      req.nextUrl.origin,
-    )
-    if ('payUrl' in opened) payUrl = opened.payUrl
-  }
+  const payUrl = await shopPayUrl(
+    { id: placed.link_id as string, code, amount: total, description },
+    { name: customer_name, email: customer_email, phone: customer_phone },
+    req.nextUrl.origin,
+  )
 
   // התראה פנימית לבני — תמיד.
   await sendEmail(

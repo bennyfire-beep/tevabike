@@ -1,7 +1,7 @@
 // lib/shop-order-email.ts — בונה ושולח את מייל ההזמנה לפאן רייד. שותף בין
 // app/api/shop-order/route.ts (ההתראה הפנימית לבני, לא הספק) ובין
 // app/api/shop-order/notify-supplier/route.ts (השליחה בפועל לפאן רייד,
-// אחרי שבני מוודא ידנית שהתשלום עבר בארבוקס — אין webhook שמאשר תשלום).
+// אחרי שההזמנה שולמה, בלחיצה של בני).
 export const FROM = 'טבע בייק <info@mail.tevabike.com>'
 export const REPLY_TO = 'bennyfire@gmail.com'
 

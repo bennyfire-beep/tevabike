@@ -147,7 +147,7 @@ export default function ShopOrdersPage() {
 
   async function notifySupplier(group: Group) {
     if (!group.order_group) { alert('חסר מזהה הזמנה'); return }
-    if (!confirm(`לשלוח את ההזמנה של ${group.customer_name} לפאן רייד? ודא/י קודם שהתשלום עבר בארבוקס.`)) return
+    if (!confirm(`לשלוח את ההזמנה של ${group.customer_name} לפאן רייד? ודא/י קודם שההזמנה מסומנת כשולמה.`)) return
     setBusyKey(group.key)
     const { data } = await supabase.auth.getSession()
     const token = data.session?.access_token ?? ''
@@ -227,15 +227,15 @@ export default function ShopOrdersPage() {
         <div>
           <h2 style={{ margin: '0 0 2px', fontSize: 18, fontWeight: 800 }}>הזמנות חנות</h2>
           <p style={{ color: '#7a8f7d', fontSize: 12, margin: 0 }}>
-            {loading ? 'טוען...' : `${groups.length} הזמנות`} · {pendingCount} ממתינות
+            {loading ? 'טוען...' : `${groups.length} הזמנות`} · {pendingCount} ממתינות לתשלום
           </p>
         </div>
         <div style={{ marginRight: 'auto', display: 'flex', gap: 6 }}>
           {(
             [
               ['all', 'הכל'],
-              ['pending', 'ממתינות'],
-              ['confirmed', 'בוצעו'],
+              ['pending', 'ממתינות לתשלום'],
+              ['confirmed', 'שולמו'],
             ] as [typeof filter, string][]
           ).map(([value, label]) => (
             <button
@@ -307,7 +307,7 @@ export default function ShopOrdersPage() {
                         borderRadius: 10, padding: '2px 8px', fontSize: 10, fontWeight: 700,
                       }}
                     >
-                      {g.payment_status === 'confirmed' ? 'בוצעה' : 'ממתינה'}
+                      {g.payment_status === 'confirmed' ? 'שולמה' : 'ממתינה לתשלום'}
                     </span>
                   </div>
                 </button>
@@ -348,7 +348,7 @@ export default function ShopOrdersPage() {
                           opacity: busyKey === g.key ? 0.5 : 1,
                         }}
                       >
-                        {busyKey === g.key ? '...' : '📧 שלח לפאן רייד (אחרי אימות תשלום בארבוקס)'}
+                        {busyKey === g.key ? '...' : '📧 שלח לפאן רייד (אחרי שההזמנה שולמה)'}
                       </button>
                     )}
 
@@ -422,7 +422,7 @@ export default function ShopOrdersPage() {
                           cursor: 'pointer', opacity: busyKey === g.key ? 0.5 : 1,
                         }}
                       >
-                        {busyKey === g.key ? '...' : g.payment_status === 'confirmed' ? 'החזר לממתינה' : 'סמן כבוצעה'}
+                        {busyKey === g.key ? '...' : g.payment_status === 'confirmed' ? 'החזר לממתינה לתשלום' : 'סמן כשולמה'}
                       </button>
                       <button
                         onClick={() => deleteGroup(g)}

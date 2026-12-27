@@ -1,4 +1,4 @@
-// app/shop/page.tsx — דף חנות טבע בייק (גרסה 5 — בחירה מרובה + תשלום ישיר בארבוקס)
+// app/shop/page.tsx — דף חנות טבע בייק (בחירה מרובה + תשלום באשראי ב-iCredit)
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
@@ -29,7 +29,7 @@ type Product = {
   variantSkus?: Record<string, string>;
 };
 
-// סדר הקבוע הזה משמש גם לבניית מפתח הצירוף (COMBO) — אל תשנה סדר בלי לעדכן ARBOX_LINKS.
+// המחירים כאן לתצוגה. הסכום לתשלום נקבע לפי PRODUCT_PRICES ב-lib/shop-order-payment.ts.
 const PRODUCTS: Product[] = [
   {
     slug: "spank-spoon-35",
@@ -103,36 +103,6 @@ const PRODUCTS: Product[] = [
   },
 ];
 
-// קישורי תשלום בארבוקס לכל צירוף אפשרי (7 צירופי ה-SPANK המקוריים +
-// מגיני IXS Carve בפני עצמם ובכל שילוב עם SPANK — 15 = 2^4-1 בסך הכל).
-// אם יתווסף מוצר חמישי, יחסרו עוד קישורים — במקום כפתור תשלום שבור, פאנל
-// התשלום מציג ללקוח הודעה לפנות בוואטסאפ כשאין קישור לצירוף שנבחר (ראו
-// בדיקת payLink-חסר למטה).
-const ARBOX_LINKS: Record<string, string> = {
-  "spank-spoon-35": "https://arbox.link/Ww_B1s0m",
-  "spank-spike-33-grip": "https://arbox.link/b47ZV4mf",
-  "spank-spoon-pedals": "https://arbox.link/sJ4q7GJJ",
-  "spank-spoon-35+spank-spike-33-grip": "https://arbox.link/Z3G-I2NI",
-  "spank-spike-33-grip+spank-spoon-pedals": "https://arbox.link/argsWl45",
-  "spank-spoon-35+spank-spoon-pedals": "https://arbox.link/irFHdfoU",
-  "spank-spoon-35+spank-spike-33-grip+spank-spoon-pedals": "https://arbox.link/dVxDfHUx",
-  "ixs_carve_2_knee_guards": "https://arbox.link/QxFoE0Rp",
-  "spank-spoon-35+ixs_carve_2_knee_guards": "https://arbox.link/H2ItraEW",
-  "spank-spike-33-grip+ixs_carve_2_knee_guards": "https://arbox.link/vZQBktuG",
-  "spank-spoon-pedals+ixs_carve_2_knee_guards": "https://arbox.link/NwKvwYjf",
-  "spank-spoon-35+spank-spike-33-grip+ixs_carve_2_knee_guards": "https://arbox.link/pV4qFGml",
-  "spank-spike-33-grip+spank-spoon-pedals+ixs_carve_2_knee_guards": "https://arbox.link/XnS-Bn-I",
-  "spank-spoon-35+spank-spoon-pedals+ixs_carve_2_knee_guards": "https://arbox.link/tWLuPcwy",
-  "spank-spoon-35+spank-spike-33-grip+spank-spoon-pedals+ixs_carve_2_knee_guards":
-    "https://arbox.link/YgJbrLTm",
-};
-
-function comboKey(slugs: string[]): string {
-  return PRODUCTS.filter((p) => slugs.includes(p.slug))
-    .map((p) => p.slug)
-    .join("+");
-}
-
 const SHIPPING_COST = 35;
 const FREE_SHIPPING_THRESHOLD = 600;
 
@@ -153,6 +123,7 @@ export default function ShopPage() {
   const [variantBySlug, setVariantBySlug] = useState<Record<string, string>>({});
   const [panelOpen, setPanelOpen] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
+  const [payLink, setPayLink] = useState("");
   // אין יותר איסוף עצמי — כל הזמנה יוצאת במשלוח.
   const [form, setForm] = useState({
     customer_name: "",
@@ -169,8 +140,6 @@ export default function ShopPage() {
   const subtotal = selectedProducts.reduce((sum, p) => sum + p.price, 0);
   const shipping = subtotal > 0 && subtotal < FREE_SHIPPING_THRESHOLD ? SHIPPING_COST : 0;
   const total = subtotal + shipping;
-  const key = comboKey(selectedSlugs);
-  const payLink = ARBOX_LINKS[key];
 
   function toggle(slug: string) {
     setSelected((s) => ({ ...s, [slug]: !s[slug] }));
@@ -186,10 +155,6 @@ export default function ShopPage() {
 
   async function submit() {
     if (selectedSlugs.length === 0) return;
-    if (!payLink) {
-      alert("הצירוף הזה עדיין לא זמין להזמנה. נסה שילוב אחר או פנה אלינו בוואטסאפ.");
-      return;
-    }
     if (!form.customer_name.trim() || !form.customer_phone.trim()) {
       alert("נא למלא שם וטלפון");
       return;
@@ -198,8 +163,7 @@ export default function ShopPage() {
       alert("נא למלא עיר וכתובת למשלוח");
       return;
     }
-    // חובה — בלי זה אין דרך לשלוח ללקוח אישור הזמנה עם פרטי המשלוח (הוא מקבל
-    // רק חשבונית מארבוקס, שלא כוללת את זה).
+    // חובה — בלי זה אין דרך לשלוח ללקוח אישור הזמנה עם פרטי המשלוח.
     if (!form.customer_email.trim()) {
       alert("נא למלא אימייל — נשלח אליו אישור הזמנה עם פרטי המשלוח");
       return;
@@ -230,9 +194,11 @@ export default function ShopPage() {
           total_amount: total,
         }),
       });
-      if (res.ok) {
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.payUrl) {
+        setPayLink(d.payUrl);
         setStatus("done");
-        window.location.href = payLink;
+        window.location.href = d.payUrl;
       } else {
         setStatus("error");
       }
@@ -580,16 +546,9 @@ export default function ShopPage() {
                   </span>
                 </label>
 
-                {!payLink && (
-                  <p className="text-sm text-center" style={{ color: "#FF8FA3" }}>
-                    הצירוף הזה עדיין לא זמין להזמנה באתר. נסו שילוב אחר, או כתבו לנו בוואטסאפ
-                    ונסדר את זה ידנית.
-                  </p>
-                )}
-
                 <button
                   onClick={submit}
-                  disabled={status === "sending" || !payLink || !form.termsAccepted}
+                  disabled={status === "sending" || !form.termsAccepted}
                   className="w-full rounded-xl py-3 font-black transition disabled:opacity-50 hover:opacity-90"
                   style={{ background: C.brand, color: "#fff" }}
                 >

@@ -25,7 +25,7 @@ export async function renewClothingHold(db: AdminDb, linkId: string): Promise<bo
   return data !== false
 }
 
-type InvoiceItem = { UnitPrice: number; Quantity: number; Description: string }
+export type InvoiceItem = { UnitPrice: number; Quantity: number; Description: string }
 
 /** שורות החשבונית של הזמנת ביגוד. null אם זה קישור רגיל, או אם הסכום לא תואם. */
 export async function clothingInvoiceItems(

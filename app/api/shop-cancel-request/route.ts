@@ -1,11 +1,10 @@
 // app/api/shop-cancel-request/route.ts — קליטת בקשת ביטול הזמנה מדף /shop/cancel
 //
-// לא מבצע שום זיכוי בפועל — התשלום עובר דרך קישורי תשלום קבועים של ארבוקס
-// (לא checkout מחובר ל-API), אז אין לנו webhook שמאשר תשלום ואין דרך
-// להחזיר כסף אוטומטית מהשרת שלנו. מה שהראוט הזה כן עושה: שומר רשומת בקשה
+// לא מבצע שום זיכוי בפועל: החזר נעשה ידנית ב-iCredit (או בארבוקס, להזמנות
+// שנעשו לפני 27.12.2026). מה שהראוט הזה כן עושה: שומר רשומת בקשה
 // מתויגת בזמן, מנסה להתאים אותה להזמנה קיימת ב-shop_orders (לפי טלפון)
 // כדי לחשב אוטומטית אם זה בתוך 14 יום ומה דמי הביטול הצפויים, ושולח
-// התראה במייל לבני כדי שיבצע את הביטול בפועל בפאנל של ארבוקס.
+// התראה במייל לבני כדי שיבצע את הביטול בפועל.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -76,7 +75,7 @@ function alertHtml(p: {
       ${p.matchedOrderId ? `<p style="margin:0"><b style="color:#D4288A">הזמנה תואמת:</b> ${p.matchedOrderId.slice(0, 8)} · ${p.matchedOrderCreatedAt ? new Date(p.matchedOrderCreatedAt).toLocaleDateString('he-IL') : ''} · ${p.matchedOrderTotal ?? '?'} ₪</p>` : ''}
     </div>
     <p style="font-size:12px;color:#7E948A;margin-top:16px">
-      זכור: אין זיכוי אוטומטי — יש לבצע את הביטול ידנית בפאנל ארבוקס אחרי אימות מול הלקוח.
+      זכור: אין זיכוי אוטומטי — יש לבצע את הביטול ידנית אחרי אימות מול הלקוח: ב-iCredit, או בארבוקס להזמנות ששולמו שם לפני 27.12.2026.
     </p>
   </div>`
 }

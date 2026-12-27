@@ -1,7 +1,8 @@
 // Server-only helpers for payment links (service role).
 import { randomInt } from 'crypto'
 import { adminDb } from '@/lib/admin-api'
-import { TABLE, isCode, type LinkStatus } from '@/lib/payment-links'
+import { MAX_EMAIL, MAX_FIRST_NAME, MAX_LAST_NAME, TABLE, isCode, payPath, type LinkStatus } from '@/lib/payment-links'
+import { shopInvoiceItems } from '@/lib/shop-order-payment'
 import { clothingInvoiceItems, renewClothingHold } from '@/lib/tshirt-stock-server'
 
 // Always the live payment page, the same one the paid events use.
@@ -52,7 +53,7 @@ export async function openIcreditPage(
   // A clothing order: the shirts may have been sold since it was placed.
   if (!(await renewClothingHold(db, link.id)))
     return { error: 'המידה שהזמנתם אזלה בינתיים. אפשר להזמין מידה אחרת בחנות, או לדבר עם בני 052-5708084', status: 409 }
-  const items = (await clothingInvoiceItems(db, link)) ?? [{ UnitPrice: link.amount, Quantity: 1, Description: link.description }]
+  const items = (await clothingInvoiceItems(db, link)) ?? (await shopInvoiceItems(db, link)) ?? [{ UnitPrice: link.amount, Quantity: 1, Description: link.description }]
 
   let page: { URL?: string; Status?: number; PrivateSaleToken?: string; DebugMessage?: string | null } = {}
   try {
@@ -103,4 +104,25 @@ export async function openIcreditPage(
   }
   if (!saved?.length) return { error: 'הקישור כבר שולם או בוטל', status: 409 }
   return { payUrl: page.URL }
+}
+
+/**
+ * A shop order was placed: straight to the card page. When the name does not
+ * split into first and last, or iCredit does not answer, the customer gets
+ * /pay/<code> and pays from there.
+ */
+export async function shopPayUrl(
+  link: { id: string; code: string; amount: number; description: string },
+  customer: { name: string; email: string; phone: string }, origin: string,
+): Promise<string> {
+  const [first, ...rest] = customer.name.trim().split(/\s+/)
+  const last = rest.join(' ')
+  const email = customer.email.toLowerCase()
+  const phone = customer.phone.replace(/[^\d+]/g, '')
+  if (last && first.length <= MAX_FIRST_NAME && last.length <= MAX_LAST_NAME && email.length <= MAX_EMAIL
+    && phone.length >= 9 && phone.length <= 15) {
+    const opened = await openIcreditPage(link, { first, last, email, phone }, origin)
+    if ('payUrl' in opened) return opened.payUrl
+  }
+  return `${origin}${payPath(link.code)}`
 }
