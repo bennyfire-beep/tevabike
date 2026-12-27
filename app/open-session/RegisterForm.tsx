@@ -202,6 +202,14 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       <p className="text-xs text-center">
         התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
       </p>
+      {/* One-off for this event, while iCredit has outages. Remove afterwards. */}
+      {!testCode && (
+        <p className="rounded-2xl border-2 border-[#C9C2B8] p-4 text-center">
+          <strong className="block">נתקלתם בבעיה בתשלום?</strong>
+          אפשר להעביר {price} ₪ בביט לבני, <a href="tel:0525708084" dir="ltr" className="font-bold underline whitespace-nowrap">052-5708084</a>.
+          {' '}מלאו קודם את הטופס ולחצו על הכפתור, ואם התשלום לא עבר, כתבו בביט את שם הרוכב/ת.
+        </p>
+      )}
     </form>
   )
 }
