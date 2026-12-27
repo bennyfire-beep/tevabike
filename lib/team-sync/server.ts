@@ -2,6 +2,8 @@
 // Every caller here was already identified: by login or by a personal key.
 import { createHash, randomBytes } from 'crypto'
 import type { AdminDb } from '@/lib/admin-api'
+import { primaryRow } from '@/lib/roles'
+import type { Caller } from '@/lib/whatsapp-server'
 import { STATUSES, type Member, type Task, type TaskNote, type TaskStatus } from '@/lib/team-sync/tasks'
 
 export type Actor = { id: string; viaAi: boolean }
@@ -102,7 +104,7 @@ export async function createKey(db: AdminDb, userId: string) {
 }
 
 /** The person behind a key, or null when it is unknown, revoked, or they left. */
-export async function personForKey(db: AdminDb, key: string): Promise<{ me: Member; team: Member[] } | null> {
+export async function personForKey(db: AdminDb, key: string): Promise<{ me: Member; team: Member[]; caller: Caller } | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(key)) return null
   const { data, error } = await db.from('staff_ai_keys').select('id, user_id').eq('key_hash', hash(key)).is('revoked_at', null).maybeSingle()
   check(error)
@@ -110,6 +112,16 @@ export async function personForKey(db: AdminDb, key: string): Promise<{ me: Memb
   const team = await members(db)
   const me = team.find((m) => m.id === data.user_id)
   if (!me) return null
+  // The same identity the WhatsApp screen works with: login email and strongest role.
+  const [{ data: login, error: loginError }, { data: rows, error: rolesError }] = await Promise.all([
+    db.auth.admin.getUserById(me.id),
+    db.from('admin_roles').select('role, name').eq('user_id', me.id).in('role', ['coordinator', 'admin']),
+  ])
+  check(loginError)
+  check(rolesError)
+  const row = primaryRow((rows ?? []) as Array<{ role: 'admin' | 'coordinator'; name: string }>)
+  if (!login?.user?.email || !row) return null
+  const caller: Caller = { userId: me.id, email: login.user.email.toLowerCase(), name: me.name, role: row.role }
   await db.from('staff_ai_keys').update({ last_used_at: new Date().toISOString() }).eq('id', data.id)
-  return { me, team }
+  return { me, team, caller }
 }
