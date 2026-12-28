@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
 import { DEFAULT_HOURLY_RATE } from '@/lib/attendance'
+import { loadActivityPay } from '@/lib/activity-pay'
 import { gefenRateFor } from '@/lib/gefen-access'
 import { computeTravel, travelDetail } from '@/lib/travel'
 import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride } from '@/lib/lesson-pay'
@@ -19,6 +20,8 @@ import { currentMonth, monthBounds } from '@/lib/month'
 //                          picked by that session's present_count when it is
 //                          'by_attendance' (see lib/lesson-pay.ts)
 //   • special activities — duration × the instructor's staff_pay.hourly_rate
+//   • signed activities  — the price agreed and signed in advance, once, in the
+//                          month the activity ended (lib/activity-pay.ts)
 //
 // Both session rates are read live from staff_pay rather than from the stored
 // class_sessions.instructor_pay, so a rate change on /admin/instructors shows
@@ -76,7 +79,7 @@ type SessionRow = {
   instructor_ids: string[] | null
   duration: number | null
 }
-type Kind = 'regular' | 'special' | 'base' | 'travel'
+type Kind = 'regular' | 'special' | 'base' | 'travel' | 'activity'
 type LineItem = {
   key: string
   name: string
@@ -123,6 +126,7 @@ export default function PayrollPage() {
   const [notOnPayroll, setNotOnPayroll] = useState<NoPayRow[]>([])
   const [emailing, setEmailing] = useState(false)
   const [emailMsg, setEmailMsg] = useState('')
+  const [activityError, setActivityError] = useState<string | null>(null)
 
   const load = useCallback(async (ym: string) => {
     setLoading(true)
@@ -332,6 +336,17 @@ export default function PayrollPage() {
       }
     }
 
+    // Signed activity prices. Paid even without a staff_pay row: the signature is
+    // the arrangement.
+    const activity = await loadActivityPay(supabase, first, last)
+    setActivityError(activity.error)
+    for (const a of activity.rows) {
+      items.push({
+        key: 'act-' + a.id, name: nameOf[a.instructor_id] ?? 'עובד לא ידוע', kind: 'activity', label: a.title,
+        branch: null, date: a.pay_date, present: null, pay: a.amount, sessionId: null,
+      })
+    }
+
     // Merge by name.
     const map: Record<string, PersonGroup> = {}
     for (const it of items) {
@@ -340,7 +355,7 @@ export default function PayrollPage() {
       g.items.push(it)
       g.totalPay += it.pay
       // Base pay and travel are not sessions — they must not inflate the count.
-      if (it.kind !== 'base' && it.kind !== 'travel') { g.sessionCount++; g.totalPresent += it.present ?? 0 }
+      if (it.kind !== 'base' && it.kind !== 'travel' && it.kind !== 'activity') { g.sessionCount++; g.totalPresent += it.present ?? 0 }
     }
     for (const g of Object.values(map)) {
       g.items.sort((a, b) => {
@@ -399,7 +414,7 @@ export default function PayrollPage() {
         totalPay: g.totalPay,
         items: g.items.map(it => ({
           date: it.date, label: it.label,
-          isSpecial: it.kind === 'special', isBase: it.kind === 'base',
+          isSpecial: it.kind === 'special' || it.kind === 'activity', isBase: it.kind === 'base',
           present: it.present, pay: it.pay,
         })),
       })),
@@ -478,6 +493,12 @@ export default function PayrollPage() {
         </div>
       </div>
 
+      {activityError && (
+        <p role="alert" style={{ background: '#1c140d', border: '1px solid #ff8f6b55', borderRadius: 10, color: '#ff8f6b', padding: '10px 14px', fontSize: 13, margin: '0 0 16px' }}>
+          הפעילויות שנחתמו מראש לא נטענו, ולכן הן חסרות בסכומים. רעננו את הדף.
+        </p>
+      )}
+
       {/* KPI row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 14, marginBottom: 24 }}>
         {[
@@ -545,6 +566,8 @@ export default function PayrollPage() {
                             ? <span style={{ marginRight: 6, background: '#f0b90b22', color: '#f0b90b', borderRadius: 10, padding: '1px 8px', fontSize: 11 }}>💼 קבוע</span>
                             : it.kind === 'travel'
                             ? <span style={{ marginRight: 6, background: '#81d4fa22', color: '#81d4fa', borderRadius: 10, padding: '1px 8px', fontSize: 11 }}>🚗 נסיעות</span>
+                            : it.kind === 'activity'
+                            ? <span style={{ marginRight: 6, background: '#4cdb7a22', color: '#4cdb7a', borderRadius: 10, padding: '1px 8px', fontSize: 11 }}>✍️ נחתם מראש</span>
                             : it.kind === 'special'
                               ? <span style={{ marginRight: 6, background: '#c084fc22', color: '#c084fc', borderRadius: 10, padding: '1px 8px', fontSize: 11 }}>★ מיוחדת</span>
                               : it.branch && <span style={{ marginRight: 6, background: (BRANCH_COLOR[it.branch] ?? '#7a8f7d') + '22', color: BRANCH_COLOR[it.branch] ?? '#7a8f7d', borderRadius: 10, padding: '1px 8px', fontSize: 11 }}>{it.branch}</span>}

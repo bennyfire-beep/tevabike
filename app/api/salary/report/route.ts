@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { activityTotals, loadActivityPay } from '@/lib/activity-pay'
 import { createClient } from '@supabase/supabase-js'
 import { DEFAULT_HOURLY_RATE, DEFAULT_RATE_PER_LESSON, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { computeTravel, TRAVEL_LABEL, travelConfigOf } from '@/lib/travel'
@@ -46,6 +47,7 @@ function buildHtml(report: ReportRow[], ym: string, totalHours: number, totalSal
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.lessons} × ₪${r.ratePerLesson}<br><b>₪${r.lessonPay.toLocaleString()}</b></td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.totalHours > 0 ? `${r.totalHours}ש' × ₪${r.hourlyRate}<br><b>₪${r.specialPay.toLocaleString()}</b>` : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.gefenHours > 0 ? (r.gefenPay > 0 ? `${r.gefenHours} × 45 דק' × ₪${GEFEN_HOURLY_RATE}<br><b>₪${r.gefenPay.toLocaleString()}</b>` : `${r.gefenHours} × 45 דק'<br>ללא תשלום`) : '—'}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.activityPay > 0 ? `<b>₪${r.activityPay.toLocaleString()}</b>` : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;text-align:center">${r.travelPay > 0 ? `₪${r.travelPay.toLocaleString()}<br><span style="font-size:11px;color:#6b7a72">${r.travelLabel}</span>` : '—'}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #ddd;font-weight:700;color:#16A34A;text-align:center">₪${r.totalSalary.toLocaleString()}</td>
     </tr>`).join('')
@@ -81,6 +83,7 @@ function buildHtml(report: ReportRow[], ym: string, totalHours: number, totalSal
             <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7a72">שיעורים רגילים</th>
             <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7a72">★ פעילויות מיוחדות</th>
             <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7a72">🌱 גפן</th>
+            <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7a72">✍️ נחתם מראש</th>
             <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7a72">🚗 נסיעות</th>
             <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7a72">סה"כ</th>
           </tr>
@@ -110,6 +113,7 @@ type ReportRow = {
   specialPay:    number
   gefenHours:    number   // גפן — always priced at GEFEN_HOURLY_RATE, never hourlyRate
   gefenPay:      number
+  activityPay:   number   // prices signed in advance (lib/activity-pay.ts)
   travelPay:     number
   travelLabel:   string
   totalSalary:   number
@@ -157,6 +161,10 @@ export async function GET(request: NextRequest) {
     db.from('instructor_travel').select('instructor_id, amount').eq('month', month),
     db.from('instructor_travel_days').select('instructor_id, km').gte('travel_date', first).lte('travel_date', last),
   ])
+
+  const activity = await loadActivityPay(db, first, last)
+  if (activity.error) return NextResponse.json({ error: activity.error }, { status: 500 })
+  const activityOf = activityTotals(activity.rows)
 
   // Tally per instructor; co-taught sessions count for everyone listed.
   // One entry per ordinary lesson, holding its attendance — the by_attendance
@@ -211,6 +219,7 @@ export async function GET(request: NextRequest) {
     const specialPay  = hours * hourlyRate
     // ₪90 per 45-minute lesson hour; 0 for Benny (GEFEN_PEOPLE paid: false).
     const gefenPay    = gHours * gefenRateFor(inst.name)
+    const activityPay = activityOf.get(inst.id) ?? 0
     const reportedKm  = reportedOf.has(inst.id) ? Math.round(reportedOf.get(inst.id)! * 100) / 100 : null
     const travelPay   = computeTravel(p, workingDays, overrideOf.has(inst.id) ? overrideOf.get(inst.id)! : null, reportedKm)
 
@@ -224,9 +233,10 @@ export async function GET(request: NextRequest) {
       specialPay:  Math.round(specialPay),
       gefenHours:  gHours,
       gefenPay:    Math.round(gefenPay),
+      activityPay: Math.round(activityPay),
       travelPay:   Math.round(travelPay),
       travelLabel: TRAVEL_LABEL[travelConfigOf(p).type],
-      totalSalary: Math.round(lessonPay + specialPay + gefenPay + travelPay),
+      totalSalary: Math.round(lessonPay + specialPay + gefenPay + activityPay + travelPay),
     }
   })
 

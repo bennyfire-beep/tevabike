@@ -47,6 +47,7 @@ const SALARY_PATHS = [
   '/admin/salaries',
   '/admin/instructors',
   '/admin/coordinator/payroll',
+  '/admin/coordinator/agreements',
 ]
 
 const SALARY_ADMIN_EMAILS = [

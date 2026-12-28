@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { resolveCaller, currentMonth, monthBounds } from '@/lib/instructor-identity'
 import { DEFAULT_HOURLY_RATE } from '@/lib/attendance'
 import { gefenRateFor, gefenLessonLabel } from '@/lib/gefen-access'
+import { loadActivityPay } from '@/lib/activity-pay'
 import { computeTravel, travelDetail } from '@/lib/travel'
 import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride } from '@/lib/lesson-pay'
 
@@ -18,6 +19,8 @@ import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride 
 //                          (lib/lesson-pay.ts — up to threshold-1 → low,
 //                           threshold and above → high; 9 by default)
 //   • פעילות מיוחדת      — duration × staff_pay.hourly_rate
+//   • פעילות שנחתמה      — the agreed price of an activity the instructor signed
+//                          (lib/activity-pay.ts), in the month it ended
 //   • נסיעות             — computeTravel() (lib/travel.ts): manual monthly
 //                          override, else self-reported km × rate, else
 //                          working days × standing km × rate
@@ -37,7 +40,7 @@ import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride 
 
 export const dynamic = 'force-dynamic'
 
-type Kind = 'base' | 'regular' | 'special' | 'travel'
+type Kind = 'base' | 'regular' | 'special' | 'travel' | 'activity'
 
 type LineItem = {
   key: string
@@ -78,7 +81,7 @@ export async function GET(req: NextRequest) {
 
   const credited = `instructor_id.eq.${adminRoleId},instructor_ids.cs.{${adminRoleId}}`
 
-  const [payRes, sessRes, travelRes, daysRes] = await Promise.all([
+  const [payRes, sessRes, travelRes, daysRes, activity] = await Promise.all([
     db.from('staff_pay')
       .select('hourly_rate, rate_per_lesson, lesson_pay_model, attendance_rate_low, attendance_rate_mid, attendance_rate_high, attendance_threshold, attendance_threshold_2, monthly_base, travel_type, travel_km, travel_rate, travel_monthly_amount')
       .eq('admin_role_id', adminRoleId)
@@ -99,12 +102,18 @@ export async function GET(req: NextRequest) {
       .eq('instructor_id', adminRoleId)
       .gte('travel_date', first)
       .lte('travel_date', last),
+    loadActivityPay(db, first, last, adminRoleId),
   ])
 
   if (sessRes.error) {
     console.error('[instructor/my-salary] class_sessions query failed:', sessRes.error.message)
     return NextResponse.json({ error: 'שגיאה בטעינת השיעורים' }, { status: 500 })
   }
+
+  if (activity.error) return NextResponse.json({ error: 'שגיאה בטעינת הפעילויות החתומות' }, { status: 500 })
+  const activityItems: LineItem[] = activity.rows.map(r => ({
+    key: 'act-' + r.id, kind: 'activity', label: r.title, branch: null, date: r.pay_date, present: null, pay: r.amount,
+  }))
 
   const pay      = payRes.data ?? null
   const sessions = (sessRes.data ?? []) as SessionRow[]
@@ -114,18 +123,18 @@ export async function GET(req: NextRequest) {
   // priced report built on the DEFAULT_ rates would invent a wage nobody
   // agreed to, and answering ₪0 would read as "you earned nothing this month".
   // Say plainly that there is no pay arrangement instead, and let the screen
-  // phrase it.
+  // phrase it. A signed activity price stands on its own and is still shown.
   if (!pay) {
     return NextResponse.json({
       month,
       name,
-      hasPay: false,
-      items: [],
+      hasPay: activityItems.length > 0,
+      items: activityItems,
       lessonCount: sessions.filter(s => s.type !== 'special').length,
       specialCount: sessions.filter(s => s.type === 'special').length,
       workDays: new Set(sessions.map(s => s.session_date)).size,
       totalPresent: sessions.reduce((sum, s) => sum + Number(s.present_count ?? 0), 0),
-      total: 0,
+      total: round2(activityItems.reduce((sum, it) => sum + it.pay, 0)),
       payModel: lessonPayConfigOf(null),
     })
   }
@@ -133,7 +142,7 @@ export async function GET(req: NextRequest) {
   const hourly   = pay.hourly_rate == null ? DEFAULT_HOURLY_RATE : Number(pay.hourly_rate)
   const banded   = lessonPayConfigOf(pay).model === 'by_attendance'
 
-  const items: LineItem[] = []
+  const items: LineItem[] = [...activityItems]
 
   // ── בסיס חודשי ────────────────────────────────────────────────────────────
   const base = Number(pay?.monthly_base ?? 0)

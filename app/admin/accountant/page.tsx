@@ -6,6 +6,7 @@ import { useAdminAuth } from '@/lib/use-admin-auth'
 import { DEFAULT_HOURLY_RATE, DEFAULT_RATE_PER_LESSON, GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { computeTravel, travelConfigOf, TRAVEL_LABEL } from '@/lib/travel'
 import { lessonPayFor, lessonEntryFor, coTaughtPresent, type LessonEntry } from '@/lib/lesson-pay'
+import { activityTotals, loadActivityPay } from '@/lib/activity-pay'
 import { gefenRateFor } from '@/lib/gefen-access'
 
 type InstructorSummary = {
@@ -19,6 +20,7 @@ type InstructorSummary = {
   hourlyRate:    number
   gefenHours:    number   // גפן — always ₪90/h (GEFEN_HOURLY_RATE), regardless of hourlyRate
   specialPay:    number   // includes both: hours×hourlyRate + gefenHours×GEFEN_HOURLY_RATE
+  activityPay:   number   // prices signed in advance; shown inside the special column
   travelPay:     number
   travelLabel:   string
   totalPay:      number
@@ -139,6 +141,8 @@ export default function AccountantPage() {
       .gte('session_date', firstDay)
       .lte('session_date', lastDay)
 
+    const activityOf = activityTotals((await loadActivityPay(supabase, firstDay, lastDay)).rows)
+
     // Tally per instructor, counting co-taught sessions for everyone listed.
     // One entry per ordinary lesson, holding its attendance — the by_attendance
     // model prices each lesson on its own, so a count is not enough.
@@ -191,6 +195,7 @@ export default function AccountantPage() {
       // than a separate field — this screen's table has no room for a sixth
       // column; the breakdown label below spells out the two rates separately.
       const specialPay  = hours * hourlyRate + gHours * gefenRateFor(r.name)
+      const activityPay = activityOf.get(r.id) ?? 0
       const reportedKm  = reportedOf.has(r.id) ? Math.round(reportedOf.get(r.id)! * 100) / 100 : null
       const travelPay   = computeTravel(p, workingDays, overrideOf.has(r.id) ? overrideOf.get(r.id)! : null, reportedKm)
 
@@ -204,10 +209,11 @@ export default function AccountantPage() {
         specialHours: hours,
         hourlyRate,
         gefenHours:  gHours,
-        specialPay:  Math.round(specialPay),
+        specialPay:  Math.round(specialPay + activityPay),
+        activityPay,
         travelPay:   Math.round(travelPay),
         travelLabel: TRAVEL_LABEL[travelConfigOf(p).type],
-        totalPay:    Math.round(lessonPay + specialPay + travelPay),
+        totalPay:    Math.round(lessonPay + specialPay + activityPay + travelPay),
         paid:        false, // could track with a separate instructor_payments table
       }
     }).sort((a, b) => b.totalPay - a.totalPay)
@@ -402,6 +408,7 @@ export default function AccountantPage() {
                           {[
                             ins.specialHours > 0 ? `${ins.specialHours}ש' × ₪${ins.hourlyRate}` : '',
                             ins.gefenHours > 0 ? (gefenRateFor(ins.name) > 0 ? `גפן ${ins.gefenHours} × 45 דק' × ₪${GEFEN_HOURLY_RATE}` : `גפן ${ins.gefenHours} × 45 דק' (ללא תשלום)`) : '',
+                            ins.activityPay > 0 ? `נחתם מראש ₪${ins.activityPay.toLocaleString()}` : '',
                           ].filter(Boolean).join(' + ') || '—'}
                         </div>
                       </div>

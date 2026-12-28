@@ -3,6 +3,7 @@
 // קבוע" checkbox + 🗑 remove-from-group, synced from the coordinator
 // attendance screen ("➕ הוסף חניך" now opens a search panel; "➕ חניך חדש"
 // moved inside it as the fallback for someone truly new to the system)
+import WorkAgreements from '@/components/WorkAgreements'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -152,7 +153,7 @@ type Student = {
   phone: string | null
 }
 
-type PayKind = 'base' | 'regular' | 'special' | 'travel'
+type PayKind = 'base' | 'regular' | 'special' | 'travel' | 'activity'
 type PayItem = {
   key: string
   kind: PayKind
@@ -205,6 +206,7 @@ const PAY_BADGE: Record<PayKind, { text: string; color: string }> = {
   base:    { text: '💼 קבוע',   color: '#f0b90b' },
   travel:  { text: '🚗 נסיעות', color: '#81d4fa' },
   special: { text: '★ מיוחדת',  color: '#c084fc' },
+  activity: { text: '✍️ סוכם מראש', color: '#4ade80' },
   regular: { text: '',          color: C.muted   },
 }
 
@@ -1671,6 +1673,7 @@ export default function InstructorPage() {
 
     return (
       <Shell account={account} onLogout={logout} sub={`שלום ${account.name} 👋 · ${todayLabel}`}>
+        <WorkAgreements />
         <TabBar tabs={tabsFor(account.email)} tab={tab} onPick={openTab} />
 
         {tab === 'students' && (

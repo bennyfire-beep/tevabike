@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_HOURLY_RATE, DEFAULT_RATE_PER_LESSON, GEFEN_HOURLY_RATE } from '@/lib/attendance'
+import { activityTotals, loadActivityPay } from '@/lib/activity-pay'
 import { gefenRateFor } from '@/lib/gefen-access'
 import {
   computeTravel, travelConfigOf, travelDetail, TRAVEL_LABEL, type TravelType,
@@ -37,6 +38,8 @@ type Row = {
   workingDays: number
   travelDetail: string
   travelPay: number
+  activityPay: number         // prices signed in advance (lib/activity-pay.ts)
+  activityNames: string
   travelIsOverride: boolean   // this month has its own instructor_travel row
   overrideKm: number | null   // manual km entered for this month, per_km only
   total: number
@@ -102,6 +105,14 @@ export default function SalariesClient() {
       setLoading(false)
       return
     }
+
+    const activity = await loadActivityPay(supabase, from, to)
+    if (activity.error) {
+      setError('הטעינה נכשלה: ' + activity.error)
+      setLoading(false)
+      return
+    }
+    const activityOf = activityTotals(activity.rows)
 
     // Tally per instructor. A session counts for instructor_id and for anyone
     // listed in instructor_ids when it was co-taught.
@@ -180,6 +191,8 @@ export default function SalariesClient() {
           : null
         const travelPay = computeTravel(p, workingDays, override ? override.amount : null, reportedKm)
 
+        const activityPay = activityOf.get(i.id) ?? 0
+
         return {
           id: i.id,
           name: i.name ?? '—',
@@ -200,9 +213,11 @@ export default function SalariesClient() {
           workingDays,
           travelDetail: travelDetail(p, workingDays, overrideKm, reportedKm),
           travelPay,
+          activityPay,
+          activityNames: activity.rows.filter(a => a.instructor_id === i.id).map(a => a.title).join(', '),
           travelIsOverride: override !== null,
           overrideKm,
-          total: lessonPay + specialPay + travelPay,
+          total: lessonPay + specialPay + travelPay + activityPay,
         }
       }),
     )
@@ -250,7 +265,7 @@ export default function SalariesClient() {
 
   // Instructors who worked nothing this month are noise in a payroll report.
   const active = useMemo(
-    () => rows.filter(r => r.lessons > 0 || r.specialCount > 0 || r.travelPay > 0),
+    () => rows.filter(r => r.lessons > 0 || r.specialCount > 0 || r.travelPay > 0 || r.activityPay > 0),
     [rows],
   )
   const grand        = useMemo(() => active.reduce((s, r) => s + r.total, 0), [active])
@@ -306,6 +321,14 @@ export default function SalariesClient() {
                     </span>
                     <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{ils(r.specialPay)}</span>
                   </div>
+
+                  {/* Prices signed in advance */}
+                  {r.activityPay > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, paddingBottom: 7, borderBottom: `1px solid ${C.border}` }}>
+                      <span style={{ color: '#4ade80' }}>✍️ נחתם מראש<span style={{ opacity: 0.75 }}> · {r.activityNames}</span></span>
+                      <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{ils(r.activityPay)}</span>
+                    </div>
+                  )}
 
                   {/* Travel */}
                   {editingTravelId === r.id ? (
@@ -380,9 +403,9 @@ export default function SalariesClient() {
             </div>
           </div>
 
-          {rows.some(r => r.lessons === 0 && r.specialCount === 0 && r.travelPay === 0) && (
+          {rows.some(r => r.lessons === 0 && r.specialCount === 0 && r.travelPay === 0 && r.activityPay === 0) && (
             <div style={{ color: C.muted, fontSize: 12, marginTop: 12, textAlign: 'center' }}>
-              {rows.filter(r => r.lessons === 0 && r.specialCount === 0 && r.travelPay === 0).length} מדריכים ללא פעילות החודש אינם מוצגים
+              {rows.filter(r => r.lessons === 0 && r.specialCount === 0 && r.travelPay === 0 && r.activityPay === 0).length} מדריכים ללא פעילות החודש אינם מוצגים
             </div>
           )}
         </>
