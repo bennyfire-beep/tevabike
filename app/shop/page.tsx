@@ -265,6 +265,12 @@ export default function ShopPage() {
         </div>
       </div>
 
+      <p className="px-6 pt-4 text-center">
+        <a href="/ramps" className="font-bold underline underline-offset-4" style={{ color: C.offWhite }}>
+          רמפות ומתקנים לאופניים
+        </a>
+      </p>
+
       {tab === "tshirts" && <TshirtSection />}
 
       {tab === "accessories" && (

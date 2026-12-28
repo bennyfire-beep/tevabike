@@ -520,6 +520,7 @@ export default function Home() {
                 { label: 'הרשמה',   href: '/register' },
                 { label: 'למה אנחנו', href: '#why'    },
                 { label: 'חנות',     href: '/shop'    },
+                { label: 'רמפות ומתקנים', href: '/ramps' },
                 { label: 'ניהול',    href: '/admin'    },
               ].map(l => (
                 <div key={l.label} style={{ marginBottom: 10 }}>
