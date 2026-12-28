@@ -14,6 +14,6 @@ Working example: `videos/berms-rain-reel/` (`render.sh`, `scripts/`, `captions.j
 5. **B-roll overlay** (the user wants this whenever they explain something on camera): keep the voice running and cut the picture to riding footage exactly on the word it shows (e.g. "הגלגל האחורי מחליק" shows the rear wheel sliding). 1.5-3 s a shot, start on the talking face, return to it between shots, never cover the hook or the closing line. Mute the b-roll's own sound or keep it very low. Use only the user's footage; if a shot is missing, list what to film.
 6. **Check**: transcribe the final mix again, view a contact sheet, then send the video. Schedule only after the user approves the edit.
 7. **Structure the user likes**: open on the best 2 s of action (only the action), explain with overlays, end on a fun riding moment.
-   Titles are rounded purple pills with a white rim, never square boxes: the opening title flies in from the sides, numbered steps pop up (`scripts/titles.js`), each with a soft whoosh.
+   Titles are rounded purple pills with a white rim, never square boxes: the opening title flies in from the sides, numbered steps pop up (`scripts/titles.js`) with a small ting. No whoosh sounds: the user dislikes them, titles enter silently.
 8. **Rhythm**: a series, a new reel about every two days on each network (about 3 a week), after the reels already scheduled.
 9. **Posting times**: Metricool `getBestTimeToPostByNetwork` (Instagram, Facebook, TikTok) and vidIQ `best_time_to_post` (YouTube). Fetch fresh, in Asia/Jerusalem.

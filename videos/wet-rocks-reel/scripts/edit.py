@@ -47,10 +47,10 @@ db = lambda x: 10**(x/20); sp = mask(0., .15, .2, .35); m = load(MUS, 2)[:N]; m 
 m = pipe(m*(db(-6)*(1-sp)+db(-22)*sp), "equalizer=f=2200:t=q:w=0.9:g=-4")
 ride = np.zeros((N, 1)); x = load(f"{CL}/{H['src']}.mp4", 1, "highpass=f=120")[int(H["in"]*SR):int((H["in"]+hd)*SR)]; x *= .08/np.sqrt((x**2).mean()); f = int(.1*SR)
 x[-f:] *= np.linspace(1, 0, f)[:, None]; ride[:len(x)] = x
-rng = np.random.default_rng(5); wh = np.zeros((N, 1)); L = int(.42*SR); u = np.arange(L)/L   # soft synthesized whoosh under each title
+wh = np.zeros((N, 1)); u = np.arange(int(.7*SR))/SR     # titles enter silently; a small synthesized ting as each step number pops
+ting = sum(g*np.sin(2*np.pi*1568*r*u)*np.exp(-u/d) for r, g, d in ((1, 1, .16), (2.76, .45, .09), (5.4, .2, .04)))*np.minimum(1, u/.002)
 for q in tags:
-    n = rng.standard_normal(L); lo = np.convolve(n, np.ones(40)/40, "same"); hi = n-np.convolve(n, np.ones(8)/8, "same")
-    w = (lo*4*(1-u)+hi*.5*u)*np.sin(np.pi*u**.7)**2; i = int(max(0, q["a"]-.05)*SR); w = w[:N-i]; wh[i:i+len(w), 0] += w/np.sqrt((w**2).mean())*.03
+    if "num" in q: i = int((q["a"]+.26)*SR); w = ting[:N-i]; wh[i:i+len(w), 0] += w*.09
 subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(SR),"-ac","2","-i","-","-af","loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,volume=1.4dB,alimiter=limit=0.82:level=false",f"{W}/mix.wav"], input=(voice*db(3)+m+ride+wh).astype("<f4").tobytes(), check=True)
 sel = sp[:, 0] > .9; R = lambda x: 20*np.log10(np.sqrt((x[sel]**2).mean())); print("duration", round(D, 2), "voice/music dB", round(R(voice*db(3)), 1), round(R(m), 1))
 # ---- titles and captions, drawn alike (purple pill, white letters)
