@@ -20,8 +20,8 @@ export type RampProduct = {
 }
 
 const img = (name: string, height: number) => ({ src: `/ramps/${name}.webp`, width: 900, height })
-const PAIR = img('pair', 248)
-const DOUBLE = img('double', 210)
+const PAIR = img('pair', 266)
+const DOUBLE = img('double', 221)
 const BRIDGE = img('bridge', 206)
 const TEETER = img('teeter', 340)
 
@@ -32,10 +32,10 @@ const BRIDGE_GUIDE = guide('bridge', 'גשר')
 const TEETER_GUIDE = guide('teeter', 'נדנדה')
 
 export const RAMP_PRODUCTS: RampProduct[] = [
-  { slug: 'single', name: 'רמפה אחת', text: 'קיקר עגול או נחיתה ישרה, לבחירה.', size: '120 × 40 ס"מ, גובה 30 ס"מ', price: { kit: 380, assembled: 420 }, images: [img('single', 493)], guides: [RAMPS_GUIDE] },
-  { slug: 'pair', name: 'זוג רמפות', text: 'קיקר ונחיתה, מתחברות גב אל גב.', size: 'כל אחת 120 × 40 ס"מ, גובה 30 ס"מ', price: { kit: 760, assembled: 840 }, images: [PAIR], guides: [RAMPS_GUIDE] },
-  { slug: 'roller', name: 'רול', text: 'גל אחד, מתפרק לשני חצאים.', size: '200 × 40 ס"מ, גובה 25 ס"מ', price: { kit: 690, assembled: 770 }, images: [img('roller', 273)], guides: [ROLLER_GUIDE] },
-  { slug: 'double', name: 'רול כפול', text: 'שני גלים ברצף.', size: '400 × 40 ס"מ, גובה 25 ס"מ', price: { kit: 1390, assembled: 1540 }, images: [DOUBLE], guides: [ROLLER_GUIDE] },
+  { slug: 'single', name: 'רמפה אחת', text: 'קיקר עגול או נחיתה ישרה, לבחירה.', size: '120 × 40 ס"מ, גובה 35 ס"מ', price: { kit: 380, assembled: 420 }, images: [img('single', 517)], guides: [RAMPS_GUIDE] },
+  { slug: 'pair', name: 'זוג רמפות', text: 'קיקר ונחיתה, מתחברות גב אל גב.', size: 'כל אחת 120 × 40 ס"מ, גובה 35 ס"מ', price: { kit: 760, assembled: 840 }, images: [PAIR], guides: [RAMPS_GUIDE] },
+  { slug: 'roller', name: 'רול', text: 'גל אחד, מתפרק לשני חצאים.', size: '200 × 40 ס"מ, גובה 30 ס"מ', price: { kit: 690, assembled: 770 }, images: [img('roller', 295)], guides: [ROLLER_GUIDE] },
+  { slug: 'double', name: 'רול כפול', text: 'שני גלים ברצף.', size: '400 × 40 ס"מ, גובה 30 ס"מ', price: { kit: 1390, assembled: 1540 }, images: [DOUBLE], guides: [ROLLER_GUIDE] },
   { slug: 'bridge', name: 'גשר', text: 'מתפרק לשלושה חלקים.', size: '300 × 30 ס"מ, גובה 20 ס"מ', price: { kit: 690, assembled: 770 }, images: [BRIDGE], guides: [BRIDGE_GUIDE] },
   { slug: 'teeter', name: 'נדנדה', text: 'קרש איזון על ציר.', size: '235 × 30 ס"מ, גובה הציר 23 ס"מ', price: { kit: 750, assembled: 830 }, images: [TEETER], guides: [TEETER_GUIDE] },
 ]

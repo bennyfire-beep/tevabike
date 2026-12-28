@@ -52,7 +52,7 @@ export default function RampsPage() {
         <div className="mt-10 grid gap-6 leading-relaxed sm:grid-cols-3">
           <section>
             <h2 className="text-xl font-black">ערכה להרכבה</h2>
-            <p>כל החלקים חתוכים וקדוחים, עם ברגים וחוברת הרכבה. נכנסת לרכב בחלקים קטנים. צריך מברגה ודבק עץ.</p>
+            <p>כל החלקים חתוכים וקדוחים, עם ברגים וחוברת הרכבה. משטח שלם אחד לכל חלק. צריך מברגה, כליבות ודבק עץ, ורצוי שני אנשים.</p>
           </section>
           <section>
             <h2 className="text-xl font-black">מורכב</h2>
