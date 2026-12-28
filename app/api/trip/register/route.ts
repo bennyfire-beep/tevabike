@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     // ---- verify the trip and the access code ----
     const { data: trip } = await db
       .from('trips')
-      .select('id, slug, title, access_code, is_open, deposit_ils, trip_start, trip_end, balance_days_before, bank_details, bit_phone, payment_note, workshop_date, workshop_start, workshop_end, workshop_location, workshop_note')
+      .select('id, slug, title, access_code, is_open, deposit_ils, trip_start, trip_end, balance_days_before, bank_details, payment_note, workshop_date, workshop_start, workshop_end, workshop_location, workshop_note')
       .eq('slug', slug)
       .maybeSingle()
 
@@ -236,8 +236,6 @@ export async function POST(req: NextRequest) {
             trip.bank_details
               ? `להעברה בנקאית:\n${trip.bank_details}`
               : `פרטי ההעברה יישלחו אליך בוואטסאפ.`,
-            ``,
-            trip.bit_phone ? `או בביט: ${trip.bit_phone}` : '',
             ``,
             `אחרי ההעברה — פשוט תשיב למייל הזה עם צילום מסך של האישור.`,
             `אני עובר על המיילים ומאשר, ותקבל ממני הודעה שהמקום נשמר.`,

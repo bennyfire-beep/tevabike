@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import { FULL_NAME_ERROR, FULL_NAME_LABEL, splitFullName } from '@/lib/full-name'
 import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
 
 // Sign-up for /open-session, filled by a parent. The API saves the
@@ -40,7 +41,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     const phoneOk = (p: string) => p.replace(/\D/g, '').length >= 9
     if (!f.rider_first_name.trim() || !f.rider_last_name.trim()) return setError('חסרים שם פרטי ושם משפחה של הרוכב/ת')
     if (!/^\d{1,2}$/.test(f.rider_age.trim())) return setError('יש למלא גיל')
-    if (!f.parent_name.trim()) return setError('חסר שם ההורה')
+    if (!splitFullName(f.parent_name)) return setError(FULL_NAME_ERROR)
     if (!phoneOk(f.parent_phone)) return setError('מספר הנייד של ההורה לא תקין')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.parent_email.trim())) return setError('כתובת המייל לא תקינה')
     const extra = f.allergies.trim()
@@ -93,6 +94,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       <div>
         <h2 className="text-2xl font-black">📝 הרשמת רוכב/ת</h2>
         <p className="mt-1">{price} ₪ לרוכב/ת, כולל הסשן וההמבורגר. סופי וכולל מע״מ. עד {CAPACITY} רוכבים.</p>
+        <p className="mt-2 font-bold">💳 משלמים רק כאן באתר, בכרטיס אשראי.</p>
       </div>
 
       <fieldset>
@@ -108,7 +110,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       <fieldset>
         <legend className={h3}>פרטי ההורה</legend>
         <div className="grid sm:grid-cols-2 gap-3">
-          {field('parent_name', 'שם ההורה *', { autoComplete: 'name' })}
+          {field('parent_name', `${FULL_NAME_LABEL} של ההורה *`, { autoComplete: 'name' })}
           {field('parent_phone', 'נייד ההורה *', { type: 'tel', inputMode: 'tel', dir: 'ltr', autoComplete: 'tel' })}
           <div className="sm:col-span-2">{field('parent_email', 'מייל (לאישור ולחשבונית) *', { type: 'email', dir: 'ltr', autoComplete: 'email' })}</div>
         </div>
@@ -200,7 +202,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
         {sending ? 'מעבירים לתשלום…' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : `להרשמה ותשלום ${price} ₪ ←`}
       </button>
       <p className="text-xs text-center">
-        התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
+        משלמים רק כאן באתר, בכרטיס אשראי, בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
       </p>
     </form>
   )

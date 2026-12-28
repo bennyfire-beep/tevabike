@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { BENNY_EMAIL, orderHtml, sendEmail } from '@/lib/shop-order-email'
 import { MAX_DESCRIPTION, TABLE, payPath } from '@/lib/payment-links'
+import { splitFullName } from '@/lib/full-name'
 import { newCode, shopPayUrl } from '@/lib/payment-links-server'
 import { PRODUCT_PRICES } from '@/lib/shop-order-payment'
 
@@ -103,6 +104,9 @@ export async function POST(req: NextRequest) {
 
   if (!customer_name || !customer_phone) {
     return NextResponse.json({ error: 'missing_fields' }, { status: 400 })
+  }
+  if (!splitFullName(customer_name)) {
+    return NextResponse.json({ error: 'bad_name' }, { status: 400 })
   }
   if (!VALID_FULFILLMENT.includes(fulfillment)) {
     return NextResponse.json({ error: 'bad_fulfillment' }, { status: 400 })

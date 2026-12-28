@@ -4,6 +4,7 @@
 import { useState, useSyncExternalStore } from "react";
 import TshirtSection from "./TshirtSection";
 import { RAMPS_LIVE } from "@/lib/ramps";
+import { FULL_NAME_ERROR, FULL_NAME_LABEL, splitFullName } from "@/lib/full-name";
 
 const C = {
   brand: "#D4288A",
@@ -158,6 +159,10 @@ export default function ShopPage() {
     if (selectedSlugs.length === 0) return;
     if (!form.customer_name.trim() || !form.customer_phone.trim()) {
       alert("נא למלא שם וטלפון");
+      return;
+    }
+    if (!splitFullName(form.customer_name)) {
+      alert(FULL_NAME_ERROR);
       return;
     }
     if (!form.delivery_city.trim() || !form.delivery_street.trim()) {
@@ -480,7 +485,7 @@ export default function ShopPage() {
                 <input
                   className={input}
                   style={inputStyle}
-                  placeholder="שם מלא *"
+                  placeholder={`${FULL_NAME_LABEL} *`}
                   value={form.customer_name}
                   onChange={(e) => set("customer_name", e.target.value)}
                 />
@@ -529,7 +534,7 @@ export default function ShopPage() {
                 </div>
 
                 <p className="text-xs leading-relaxed" style={{ color: "#7E948A" }}>
-                  לחיצה על "מעבר לתשלום" תעביר אותך לעמוד תשלום מאובטח. החלפות והחזרות בתיאום מראש
+                  לחיצה על "מעבר לתשלום" תעביר אותך לעמוד תשלום מאובטח. משלמים רק באתר, בכרטיס אשראי. החלפות והחזרות בתיאום מראש
                   מול מחסני החברה — 0509446696.
                 </p>
 
