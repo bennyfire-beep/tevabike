@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useAdminAuth } from '@/lib/use-admin-auth'
 import { CoordinatorCtx } from '@/lib/coordinator-context'
 import { supabase } from '@/lib/supabase'
+import WorkAgreements from '@/components/WorkAgreements'
 import { isSalaryAdmin } from '@/lib/salary-access'
 
 const LEADS_HREF = '/admin/coordinator/leads'
@@ -67,6 +68,7 @@ const NAV: NavGroup[] = [
   { title: 'צוות וניהול', items: [
     { href: '/admin/coordinator/staff', label: 'צוות', icon: '🧑‍🤝‍🧑' },
     { href: '/admin/coordinator/payroll', label: 'שכר', icon: '💰', salaryOnly: true },
+    { href: '/admin/coordinator/agreements', label: 'הסכמי עבודה', icon: '✍️', salaryOnly: true },
     { href: '/admin/coordinator/reports', label: 'דוחות', icon: '📊' },
     { href: '/admin/coordinator/gemini', label: 'ניתוח AI', icon: '🧠' },
   ]},
@@ -258,6 +260,7 @@ export default function CoordinatorLayout({ children }: { children: React.ReactN
           )}
 
           <main style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <WorkAgreements />
             {children}
           </main>
         </div>
