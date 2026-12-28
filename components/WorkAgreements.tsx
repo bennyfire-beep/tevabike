@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import SignaturePad from '@/components/SignaturePad'
-import { agreementText, dateRange, formatDate, paySummary, type AgreementTerms, type EmployeeDetails } from '@/lib/employment-agreement'
+import { agreementText, dateRange, formatDate, paySummary, tierLines, type AgreementTerms, type EmployeeDetails, type PriceTier } from '@/lib/employment-agreement'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The employee's side of the agreements, on the instructor screen and in the
@@ -19,9 +19,14 @@ type Agreement = {
   terms: AgreementTerms; employee_note: string | null; signed_at: string | null; contract_text: string | null
 }
 type Offer = {
-  id: string; title: string; start_date: string; end_date: string; amount: number
+  id: string; title: string; start_date: string; end_date: string; amount: number | null; price_tiers: PriceTier[] | null
   status: 'sent' | 'signed'; employee_name: string; text: string; signed_at: string | null
 }
+
+const shekels = (n: number) => `₪${n.toLocaleString('he-IL')}`
+const priceLabel = (o: Offer) => o.price_tiers
+  ? `${shekels(o.price_tiers[0].amount)} עד ${shekels(o.price_tiers[o.price_tiers.length - 1].amount)}`
+  : shekels(o.amount ?? 0)
 
 async function api(method: 'GET' | 'POST', body?: unknown) {
   const { data: { session } } = await supabase.auth.getSession()
@@ -177,8 +182,13 @@ function OfferDialog({ o, onDone, onLater }: { o: Offer; onDone: (msg: string) =
   return (
     <Overlay title={`פעילות חדשה לאישור: ${o.title}`}>
       <p style={{ color: '#a9b8ac', fontSize: 15, margin: '0 0 12px' }}>{dateRange(o.start_date, o.end_date)}</p>
-      <p style={{ margin: 0, fontSize: 34, fontWeight: 900, color: '#b5e853' }}>₪{o.amount.toLocaleString('he-IL')}</p>
-      <p style={{ margin: '2px 0 0', color: '#a9b8ac', fontSize: 14 }}>ברוטו, בנוסף לשכר הרגיל</p>
+      <p style={{ margin: 0, fontSize: 34, fontWeight: 900, color: '#b5e853' }}>{priceLabel(o)}</p>
+      <p style={{ margin: '2px 0 0', color: '#a9b8ac', fontSize: 14 }}>ברוטו, בנוסף לשכר הרגיל{o.price_tiers ? ', לפי מספר הילדים' : ''}</p>
+      {o.price_tiers && (
+        <ul style={{ margin: '10px 0 0', paddingInlineStart: 18, fontSize: 16, lineHeight: 1.8 }}>
+          {tierLines(o.price_tiers).map((l) => <li key={l}>{l}</li>)}
+        </ul>
+      )}
       <div style={doc}>{o.text}</div>
       {declining ? (
         <>
@@ -196,7 +206,7 @@ function OfferDialog({ o, onDone, onLater }: { o: Offer; onDone: (msg: string) =
           <SignBlock agreeText="הפעילות, המועד והסכום מקובלים עליי." {...{ name, setName, agreed, setAgreed, setSignature }} />
           <Errors text={error} />
           <button style={primary} disabled={busy}
-            onClick={() => send({ action: 'sign_offer', signed_name: name, agreed, signature }, `נחתם. ₪${o.amount.toLocaleString('he-IL')} ייכנסו לשכר אחרי הפעילות.`)}>
+            onClick={() => send({ action: 'sign_offer', signed_name: name, agreed, signature }, 'נחתם. הסכום ייכנס לשכר אחרי הפעילות.')}>
             {busy ? 'שומר...' : 'אישור וחתימה'}
           </button>
           <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
@@ -258,7 +268,7 @@ export default function WorkAgreements() {
               id: a.id, status: a.status as string, title: `הסכם העסקה, גרסה ${a.version}`, signed_at: a.signed_at,
               text: a.contract_text ?? agreementText(a.terms),
             })),
-            ...offers.map((o) => ({ id: o.id, status: o.status as string, title: `${o.title} · ₪${o.amount.toLocaleString('he-IL')}`, signed_at: o.signed_at, text: o.text })),
+            ...offers.map((o) => ({ id: o.id, status: o.status as string, title: `${o.title} · ${priceLabel(o)}`, signed_at: o.signed_at, text: o.text })),
           ].map((d) => (
             <div key={d.id} style={{ borderTop: '1px solid #2c372f', padding: '14px 0' }}>
               <div style={{ fontWeight: 800, fontSize: 16 }}>{d.title}</div>

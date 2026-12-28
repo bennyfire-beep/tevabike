@@ -186,13 +186,38 @@ export function agreementText(t: AgreementTerms, d?: Partial<EmployeeDetails>): 
 
 // ── One activity, one price, agreed in advance (נספח ב') ─────────────────────
 
+/** A price by the number of riders who took part: from `riders` upwards. */
+export type PriceTier = { riders: number; amount: number }
+
 export type OfferTerms = {
   employee_name: string
   title: string
   details: string
   start_date: string
   end_date: string
-  amount: number
+  /** A fixed sum, or null when the price is by tier. */
+  amount: number | null
+  price_tiers: PriceTier[] | null
+}
+
+/** "15 ילדים: 1,200 ₪" per tier; the last one is also the maximum. */
+export function tierLines(tiers: PriceTier[]): string[] {
+  return tiers.map((t, i) => `${t.riders} ילדים${i === tiers.length - 1 ? ' ומעלה' : ''}: ${nis(t.amount)}${i === tiers.length - 1 && i > 0 ? ' (מקסימום)' : ''}`)
+}
+
+/** What a given number of riders pays, or null below the first tier. */
+export function tierAmount(tiers: PriceTier[], riders: number): number | null {
+  return tiers.filter((t) => t.riders <= riders).at(-1)?.amount ?? null
+}
+
+/** Sorted tiers from untrusted input, or null when they are not usable. */
+export function parseTiers(raw: unknown): PriceTier[] | null {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 30) return null
+  const tiers = raw.map((r) => ({ riders: Number(r?.riders), amount: Math.round(Number(r?.amount) * 100) / 100 }))
+    .sort((a, b) => a.riders - b.riders)
+  const ok = tiers.every((t, i) => Number.isInteger(t.riders) && t.riders > 0 && t.riders <= 1000
+    && t.amount > 0 && t.amount <= 100_000 && (i === 0 || t.riders > tiers[i - 1].riders))
+  return ok ? tiers : null
 }
 
 export function offerText(o: OfferTerms): string {
@@ -202,7 +227,11 @@ export function offerText(o: OfferTerms): string {
     `פעילות: ${o.title}`,
     `מועד: ${dateRange(o.start_date, o.end_date)}`,
     ...(o.details.trim() ? [`פירוט: ${o.details.trim()}`] : []),
-    `תמורה מוסכמת: ${nis(o.amount)} (ברוטו), סכום כולל עבור הפעילות, בנוסף לשכר הרגיל.`,
+    ...(o.price_tiers ? [
+      'תמורה מוסכמת (ברוטו), סכום כולל עבור הפעילות, בנוסף לשכר הרגיל, לפי מספר הילדים שהשתתפו בפועל:',
+      ...tierLines(o.price_tiers),
+      `לפחות מ־${o.price_tiers[0].riders} ילדים לא נקבעה כאן תמורה. אם הפעילות תתקיים בכל זאת, התמורה תסוכם בכתב לפניה.`,
+    ] : [`תמורה מוסכמת: ${nis(o.amount ?? 0)} (ברוטו), סכום כולל עבור הפעילות, בנוסף לשכר הרגיל.`]),
     'התמורה תשולם יחד עם שכר החודש שבו הסתיימה הפעילות, בכפוף לביצועה. שעות הפעילות לא ישולמו פעם נוספת לפי שעה.',
     'שאר תנאי הסכם ההעסקה חלים גם על פעילות זו.',
   ].join('\n')

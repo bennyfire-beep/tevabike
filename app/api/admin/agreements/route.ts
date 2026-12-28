@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireCoordinator, whatsappServiceClient } from '@/lib/whatsapp-server'
 import { isBenny, isSalaryAdmin } from '@/lib/salary-access'
-import { AGREEMENT_VERSION, EMPLOYER_NAME, agreementText, offerText, parseTerms, validYmd, type AgreementTerms } from '@/lib/employment-agreement'
+import { AGREEMENT_VERSION, EMPLOYER_NAME, agreementText, offerText, parseTerms, parseTiers, validYmd, type AgreementTerms } from '@/lib/employment-agreement'
 import { notMigrated, signatureBytes, signatureUrl, storeSignature } from '@/lib/agreement-server'
 
 // Benny's side of the employment agreements. Both salary admins can look; only
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       .select('*, admin_roles(name)').eq('id', doc).maybeSingle()
     if (error || !row) return bad('המסמך לא נמצא', 404)
     const text = row.contract_text ?? (isOffer
-      ? offerText({ ...row, employee_name: row.admin_roles?.name ?? '', amount: Number(row.amount) })
+      ? offerText({ ...row, employee_name: row.admin_roles?.name ?? '', amount: row.amount == null ? null : Number(row.amount) })
       : agreementText(row.terms as AgreementTerms))
     return NextResponse.json({
       ok: true, text, hash: row.contract_hash, ip: row.signer_ip,
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
     db.from('admin_roles').select('id, name, role, branch, active').in('role', ['instructor', 'coordinator']).order('name'),
     db.from('staff_pay').select('admin_role_id, hourly_rate, monthly_base, rate_per_lesson, travel_type, travel_rate, lesson_pay_model, attendance_rate_low, attendance_rate_mid, attendance_rate_high, attendance_threshold, attendance_threshold_2'),
     db.from('employment_agreements').select('id, admin_role_id, version, status, terms, employee_note, signed_at').order('version', { ascending: false }),
-    db.from('activity_offers').select('id, admin_role_id, title, details, start_date, end_date, amount, status, employee_note, signed_at').order('start_date', { ascending: false }).limit(300),
+    db.from('activity_offers').select('id, admin_role_id, title, details, start_date, end_date, amount, price_tiers, rider_count, status, employee_note, signed_at').order('start_date', { ascending: false }).limit(300),
   ])
   if (notMigrated(agreements.error)) return bad('הטבלאות של ההסכמים עוד לא הוקמו במסד הנתונים', 503)
   const err = roles.error ?? pay.error ?? agreements.error ?? offers.error
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ok: true, canSign: isBenny(caller.email),
     roles: roles.data, pay: pay.data, agreements: agreements.data, overlaps,
-    offers: (offers.data ?? []).map((o) => ({ ...o, amount: Number(o.amount) })),
+    offers: (offers.data ?? []).map((o) => ({ ...o, amount: o.amount == null ? null : Number(o.amount) })),
   }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
@@ -148,8 +148,11 @@ export async function POST(req: NextRequest) {
       if (title.length < 2) return bad('חסר שם הפעילות')
       if (!validYmd(start_date) || !validYmd(end_date) || end_date < start_date) return bad('התאריכים לא תקינים')
       if (!people.length || people.length > 30) return bad('יש לבחור לפחות עובד אחד')
-      const rows = people.map((p) => ({ id: String(p.id ?? ''), amount: Math.round(Number(p.amount) * 100) / 100 }))
-      if (rows.some((r) => !(r.amount > 0 && r.amount <= 100_000))) return bad('חסר סכום לאחד העובדים')
+      // One price table for everyone chosen, or a fixed sum per person.
+      const price_tiers = body.price_tiers == null ? null : parseTiers(body.price_tiers)
+      if (body.price_tiers != null && !price_tiers) return bad('טבלת המחירים לא תקינה. לכל שורה צריך מספר ילדים וסכום, בלי כפילויות.')
+      const rows = people.map((p) => ({ id: String(p.id ?? ''), amount: price_tiers ? null : Math.round(Number(p.amount) * 100) / 100 }))
+      if (rows.some((r) => r.amount !== null && !(r.amount > 0 && r.amount <= 100_000))) return bad('חסר סכום לאחד העובדים')
       if (new Set(rows.map((r) => r.id)).size !== rows.length) return bad('עובד נבחר פעמיים')
       const { data: found } = await db.from('admin_roles').select('id').in('id', rows.map((r) => r.id))
       if ((found ?? []).length !== rows.length) return bad('אחד העובדים לא נמצא', 404)
@@ -157,11 +160,21 @@ export async function POST(req: NextRequest) {
       if (!sig) return bad('חסרה החתימה שלך')
       const employer_signature_path = await storeSignature(db, 'employer/offers', sig)
       const { error } = await db.from('activity_offers').insert(rows.map((r) => ({
-        admin_role_id: r.id, amount: r.amount, title, details, start_date, end_date,
+        admin_role_id: r.id, amount: r.amount, price_tiers, title, details, start_date, end_date,
         employer_signed_name: EMPLOYER_NAME, employer_signed_at: now, employer_signature_path,
       })))
       if (error) throw error
       return NextResponse.json({ ok: true })
+    }
+
+    // After the activity: how many took part decides which agreed price is paid.
+    if (body.action === 'set_rider_count') {
+      const count = Number(body.rider_count)
+      if (body.rider_count === '' || !Number.isInteger(count) || count < 0 || count > 1000) return bad('מספר הילדים לא תקין')
+      const { data, error } = await db.from('activity_offers').update({ rider_count: count })
+        .eq('id', String(body.id ?? '')).eq('status', 'signed').not('price_tiers', 'is', null).select('id')
+      if (error) throw error
+      return data?.length ? NextResponse.json({ ok: true }) : bad('הפעילות לא נמצאה או שעוד לא נחתמה', 404)
     }
 
     if (body.action === 'cancel_offer') {

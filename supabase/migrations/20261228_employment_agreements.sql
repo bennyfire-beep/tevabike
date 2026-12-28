@@ -3,6 +3,9 @@
 -- employment_agreements: one row per version per employee. Terms are frozen
 -- once sent; a change is a new version. Signed rows are never edited.
 -- activity_offers: one price for one activity for one employee (נספח ב').
+--   The price is a fixed amount, or price_tiers by the number of riders who took
+--   part: [{"riders": 15, "amount": 1200}, ...]. A tiered price is paid only
+--   once rider_count was recorded after the activity.
 -- signed_activity_pay: the only thing the pay screens read. Signed, and the
 -- activity has ended.
 --
@@ -55,7 +58,9 @@ create table if not exists activity_offers (
   details text not null default '' check (char_length(details) <= 1000),
   start_date date not null,
   end_date date not null,
-  amount numeric(10, 2) not null check (amount > 0 and amount <= 100000),
+  amount numeric(10, 2) check (amount > 0 and amount <= 100000),
+  price_tiers jsonb check (jsonb_typeof(price_tiers) = 'array'),
+  rider_count int check (rider_count between 0 and 1000),
   status text not null default 'sent' check (status in ('sent', 'signed', 'declined', 'cancelled')),
 
   employer_signed_name text not null,
@@ -72,21 +77,23 @@ create table if not exists activity_offers (
   contract_hash text,
 
   check (end_date >= start_date),
+  check ((amount is null) <> (price_tiers is null)),
   check (status <> 'signed'
          or (signed_at is not null and signature_path is not null and contract_text is not null and contract_hash is not null))
 );
 create index if not exists activity_offers_role on activity_offers (admin_role_id, end_date);
 
--- A signed document cannot be rewritten or deleted, even by the server. The one
--- change allowed is cancelling a signed activity (it did not take place).
+-- A signed document cannot be rewritten or deleted, even by the server. Two
+-- changes are allowed on a signed activity: cancelling it (it did not take
+-- place) and recording how many riders took part. Neither touches what was signed.
 create or replace function protect_signed_agreement() returns trigger
 language plpgsql set search_path = public, pg_temp as $$
 begin
   if old.status <> 'signed' then
     return case when tg_op = 'DELETE' then old else new end;
   end if;
-  if tg_op = 'UPDATE' and tg_table_name = 'activity_offers' and new.status = 'cancelled'
-     and to_jsonb(new) - 'status' = to_jsonb(old) - 'status' then
+  if tg_op = 'UPDATE' and tg_table_name = 'activity_offers' and new.status in ('signed', 'cancelled')
+     and to_jsonb(new) - 'status' - 'rider_count' = to_jsonb(old) - 'status' - 'rider_count' then
     return new;
   end if;
   raise exception 'a signed agreement cannot be changed';
@@ -108,10 +115,19 @@ create policy activity_offers_salary_admin_read on activity_offers
   for select to authenticated using (is_salary_admin());
 
 create or replace view signed_activity_pay with (security_invoker = true) as
-  select id, admin_role_id as instructor_id, title, end_date as pay_date, amount
-  from activity_offers
-  where status = 'signed'
-    and end_date <= (now() at time zone 'Asia/Jerusalem')::date;
+  select o.id, o.admin_role_id as instructor_id, o.title, o.end_date as pay_date,
+    coalesce(o.amount, t.amount) as amount
+  from activity_offers o
+  -- The highest tier the recorded number of riders reached.
+  left join lateral (
+    select (x->>'amount')::numeric as amount
+    from jsonb_array_elements(o.price_tiers) x
+    where (x->>'riders')::int <= o.rider_count
+    order by (x->>'riders')::int desc limit 1
+  ) t on true
+  where o.status = 'signed'
+    and o.end_date <= (now() at time zone 'Asia/Jerusalem')::date
+    and coalesce(o.amount, t.amount) is not null;
 revoke all on signed_activity_pay from anon, authenticated;
 grant select on signed_activity_pay to authenticated, service_role;
 

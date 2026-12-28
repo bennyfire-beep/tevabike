@@ -7,7 +7,7 @@ import SignaturePad from '@/components/SignaturePad'
 import { lessonPayConfigOf } from '@/lib/lesson-pay'
 import { GEFEN_HOURLY_RATE } from '@/lib/attendance'
 import { GEFEN_PEOPLE } from '@/lib/gefen-access'
-import { agreementText, dateRange, formatDate, paySummary, type AgreementTerms } from '@/lib/employment-agreement'
+import { agreementText, dateRange, formatDate, paySummary, tierAmount, tierLines, type AgreementTerms, type PriceTier } from '@/lib/employment-agreement'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Employment agreements: one per employee, plus a signed price per activity.
@@ -31,7 +31,7 @@ type Agreement = {
 }
 type Offer = {
   id: string; admin_role_id: string; title: string; details: string; start_date: string; end_date: string
-  amount: number; status: 'sent' | 'signed' | 'declined' | 'cancelled'; employee_note: string | null; signed_at: string | null
+  amount: number | null; price_tiers: PriceTier[] | null; rider_count: number | null; status: 'sent' | 'signed' | 'declined' | 'cancelled'; employee_note: string | null; signed_at: string | null
 }
 type Data = { canSign: boolean; roles: Role[]; pay: Pay[]; agreements: Agreement[]; offers: Offer[]; overlaps: Record<string, string[]> }
 type Doc = { text: string; hash: string | null; ip: string | null; employer: Signer; employee: Signer }
@@ -62,7 +62,7 @@ const AG_STATUS = {
   cancelled: { text: 'בוטל', color: '#7a8f7d' },
 }
 const OFFER_STATUS = {
-  sent: { text: 'מחכה לחתימה', color: '#81d4fa' }, signed: { text: 'חתום, נכנס לשכר', color: '#b5e853' },
+  sent: { text: 'מחכה לחתימה', color: '#81d4fa' }, signed: { text: 'חתום', color: '#b5e853' },
   declined: { text: 'לא אושר', color: '#ff8f6b' }, cancelled: { text: 'בוטל', color: '#7a8f7d' },
 }
 
@@ -221,6 +221,7 @@ function Editor({ person, initial, onSaved, onClose }: {
 function OfferForm({ people, onSaved }: { people: Person[]; onSaved: (msg: string) => void }) {
   const [f, setF] = useState({ title: '', details: '', start_date: '', end_date: '' })
   const [amounts, setAmounts] = useState<Record<string, string>>({})
+  const [tiers, setTiers] = useState<{ riders: string; amount: string }[] | null>(null)
   const [signature, setSignature] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -228,7 +229,7 @@ function OfferForm({ people, onSaved }: { people: Person[]; onSaved: (msg: strin
 
   async function send() {
     setBusy(true); setError('')
-    const d = await api('POST', '', { action: 'send_offers', ...f, people: chosen, signature })
+    const d = await api('POST', '', { action: 'send_offers', ...f, people: chosen, price_tiers: tiers, signature })
     setBusy(false)
     if (d.ok) onSaved('נשלח. החלון ייפתח לעובדים בכניסה הבאה לאפליקציה.')
     else setError(d.error)
@@ -241,13 +242,39 @@ function OfferForm({ people, onSaved }: { people: Person[]; onSaved: (msg: strin
         <label style={lbl}>מתאריך<input style={input} type="date" value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></label>
         <label style={lbl}>עד תאריך<input style={input} type="date" value={f.end_date} min={f.start_date} onChange={(e) => setF({ ...f, end_date: e.target.value })} /></label>
       </div>
-      <button style={{ ...quiet, marginBottom: 14 }} onClick={() => setF({ ...f, title: 'Sleep & Ride', start_date: '2027-01-21', end_date: '2027-01-22' })}>
+      <button style={{ ...quiet, marginBottom: 14 }} onClick={() => {
+        setF({
+          title: 'Sleep & Ride', start_date: '2027-01-21', end_date: '2027-01-22',
+          details: 'הובלת המחנה: בניית התוכנית והלו״ז, תוכן מקצועי, ציוד, הכנת אוכל משותפת, לינה במועדון, בטיחות ותפעול.',
+        })
+        setTiers(['15', '16', '17', '18'].map((riders) => ({ riders, amount: '' })))
+      }}>
         מילוי לפי Sleep & Ride, 21–22.1
       </button>
       <label style={{ ...lbl, marginBottom: 14 }}>מה כולל התפקיד (לא חובה)
         <textarea style={{ ...input, minHeight: 70 }} value={f.details} maxLength={1000} onChange={(e) => setF({ ...f, details: e.target.value })} />
       </label>
-      <p style={{ ...lbl, marginBottom: 6 }}>מי עובד, וכמה כל אחד מקבל (₪ ברוטו לכל הפעילות)</p>
+      <label style={{ ...lbl, marginBottom: 14 }}>איך נקבע המחיר
+        <select style={input} value={tiers ? 'tiers' : 'fixed'} onChange={(e) => setTiers(e.target.value === 'tiers' ? [{ riders: '', amount: '' }] : null)}>
+          <option value="fixed">סכום קבוע לכל עובד</option><option value="tiers">לפי מספר הילדים שהשתתפו</option>
+        </select>
+      </label>
+      {tiers && (
+        <div style={{ marginBottom: 14 }}>
+          {tiers.map((t, i) => (
+            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+              <input aria-label={`מספר ילדים, שורה ${i + 1}`} placeholder="ילדים" style={{ ...input, marginTop: 0 }} type="number" min={1} value={t.riders}
+                onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, riders: e.target.value } : x)))} />
+              <input aria-label={`סכום, שורה ${i + 1}`} placeholder="₪ ברוטו" style={{ ...input, marginTop: 0 }} type="number" min={1} value={t.amount}
+                onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
+              <button aria-label={`הסרת שורה ${i + 1}`} style={quiet} disabled={tiers.length === 1} onClick={() => setTiers(tiers.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          <button style={quiet} onClick={() => setTiers([...tiers, { riders: '', amount: '' }])}>הוספת שורה</button>
+          <p style={{ ...lbl, fontWeight: 400, marginTop: 8 }}>השורה האחרונה היא המקסימום. כל עובד שתבחרו יקבל את אותה טבלה.</p>
+        </div>
+      )}
+      <p style={{ ...lbl, marginBottom: 6 }}>{tiers ? 'מי עובד' : 'מי עובד, וכמה כל אחד מקבל (₪ ברוטו לכל הפעילות)'}</p>
       {people.map((p) => (
         <div key={p.roleId} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48 }}>
           <label style={{ flex: 1, display: 'flex', gap: 10, alignItems: 'center', fontSize: 15 }}>
@@ -255,7 +282,7 @@ function OfferForm({ people, onSaved }: { people: Person[]; onSaved: (msg: strin
               onChange={(e) => { const next = { ...amounts }; if (e.target.checked) next[p.roleId] = ''; else delete next[p.roleId]; setAmounts(next) }} />
             {p.name}
           </label>
-          {p.roleId in amounts && (
+          {!tiers && p.roleId in amounts && (
             <input aria-label={`סכום עבור ${p.name}`} style={{ ...input, width: 120, marginTop: 0 }} type="number" inputMode="decimal" min={1} dir="ltr"
               value={amounts[p.roleId]} onChange={(e) => setAmounts({ ...amounts, [p.roleId]: e.target.value })} />
           )}
@@ -267,6 +294,41 @@ function OfferForm({ people, onSaved }: { people: Person[]; onSaved: (msg: strin
       <button style={{ ...btn, background: '#b5e853', color: '#0d0f0e', marginTop: 12 }} disabled={busy || !signature || !chosen.length} onClick={send}>
         {busy ? 'שולח...' : 'חתימה ושליחה לעובדים'}
       </button>
+    </div>
+  )
+}
+
+/** A price by number of riders: shows the table, and records how many took part. */
+function RiderCount({ o, canSign, onSaved }: { o: Offer & { price_tiers: PriceTier[] }; canSign: boolean; onSaved: (msg: string) => void }) {
+  const [count, setCount] = useState(o.rider_count == null ? '' : String(o.rider_count))
+  const [error, setError] = useState('')
+  const ended = o.end_date <= new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
+  const pay = o.rider_count == null ? null : tierAmount(o.price_tiers, o.rider_count)
+  async function save() {
+    setError('')
+    const d = await api('POST', '', { action: 'set_rider_count', id: o.id, rider_count: count })
+    if (d.ok) onSaved('מספר הילדים נשמר.')
+    else setError(d.error)
+  }
+  return (
+    <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.7 }}>
+      <div style={{ color: '#9db0a0' }}>{tierLines(o.price_tiers).join(' · ')}</div>
+      {o.status === 'signed' && ended && (
+        <>
+          {o.rider_count == null
+            ? <strong style={{ color: '#ff8f6b' }}>עוד לא בשכר: חסר כמה ילדים השתתפו.</strong>
+            : pay == null
+              ? <strong style={{ color: '#ff8f6b' }}>{o.rider_count} ילדים: לא סוכם מחיר למספר הזה, ולכן לא נכנס כלום לשכר.</strong>
+              : <strong style={{ color: '#4cdb7a' }}>{o.rider_count} ילדים, לתשלום ₪{pay.toLocaleString('he-IL')}</strong>}
+          {canSign && (
+            <div style={{ display: 'flex', gap: 10, marginTop: 8, maxWidth: 320 }}>
+              <input aria-label="כמה ילדים השתתפו" placeholder="כמה השתתפו" style={{ ...input, marginTop: 0 }} type="number" min={0} value={count} onChange={(e) => setCount(e.target.value)} />
+              <button style={btn} disabled={count === ''} onClick={save}>שמירה</button>
+            </div>
+          )}
+          {error && <p role="alert" style={{ color: '#ff8f6b', margin: '6px 0 0' }}>{error}</p>}
+        </>
+      )}
     </div>
   )
 }
@@ -357,10 +419,11 @@ export default function AgreementsPage() {
           <div key={o.id} style={card}>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
               <strong style={{ fontSize: 16 }}>{nameOf(o.admin_role_id)} · {o.title}</strong>
-              <span style={{ color: '#4cdb7a', fontWeight: 800 }}>₪{o.amount.toLocaleString('he-IL')}</span>
+              {o.amount != null && <span style={{ color: '#4cdb7a', fontWeight: 800 }}>₪{o.amount.toLocaleString('he-IL')}</span>}
               <span style={{ color: '#9db0a0', fontSize: 14 }}>{dateRange(o.start_date, o.end_date)}</span>
               <span style={{ color: OFFER_STATUS[o.status].color, fontSize: 14, fontWeight: 700 }}>{OFFER_STATUS[o.status].text}</span>
             </div>
+            {o.price_tiers && <RiderCount key={String(o.rider_count)} o={{ ...o, price_tiers: o.price_tiers }} canSign={data.canSign} onSaved={saved} />}
             {o.employee_note && <p style={{ margin: '8px 0 0', fontSize: 14 }}>״{o.employee_note}״</p>}
             {data.overlaps[o.id] && (
               <p style={{ margin: '8px 0 0', fontSize: 14, color: '#ff8f6b', lineHeight: 1.6 }}>

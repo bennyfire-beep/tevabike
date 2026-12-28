@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   const [agreements, offers] = await Promise.all([
     m.db.from('employment_agreements').select('id, version, status, terms, employee_note, signed_at, contract_text')
       .in('admin_role_id', m.ids).in('status', ['sent', 'changes_requested', 'signed']).order('version', { ascending: false }),
-    m.db.from('activity_offers').select('id, admin_role_id, title, details, start_date, end_date, amount, status, signed_at, contract_text')
+    m.db.from('activity_offers').select('id, admin_role_id, title, details, start_date, end_date, amount, price_tiers, status, signed_at, contract_text')
       .in('admin_role_id', m.ids).in('status', ['sent', 'signed']).order('start_date', { ascending: false }).limit(60),
   ])
   const err = agreements.error ?? offers.error
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     agreements: agreements.data,
     offers: (offers.data ?? []).map(({ admin_role_id, contract_text, ...o }) => {
-      const terms = { ...o, amount: Number(o.amount), employee_name: m.names.get(admin_role_id) ?? '' }
+      const terms = { ...o, amount: o.amount == null ? null : Number(o.amount), employee_name: m.names.get(admin_role_id) ?? '' }
       return { ...terms, text: contract_text ?? offerText(terms) }
     }),
   }, { headers: { 'Cache-Control': 'no-store' } })
@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
     if (!o) return gone()
     const name = m.names.get(o.admin_role_id) ?? ''
     if (!sameName(signed_name, name)) return bad(`יש לכתוב את השם המלא: ${name}`)
-    const text = offerText({ ...o, employee_name: name, amount: Number(o.amount) }) + signedLines(o.employer_signed_at)
+    const text = offerText({ ...o, employee_name: name, amount: o.amount == null ? null : Number(o.amount) }) + signedLines(o.employer_signed_at)
     const contract_hash = contractHash(text, [signed_name, now, signer.signer_ip], sig)
     const signature_path = await storeSignature(db, `employee/${o.admin_role_id}`, sig)
     const { data: done, error: upErr } = await db.from('activity_offers').update({
