@@ -2,7 +2,8 @@
 import json, os, subprocess, sys
 import numpy as np
 SR = 48000; CL, STEM, MUS, FONTS, OUT = sys.argv[1:6]; W = sys.argv[6] if len(sys.argv) > 6 else "."
-E = json.load(open(os.path.join(os.path.dirname(__file__), "..", "edit.json"))); H = E["hook"]; hd = H["out"]-H["in"]
+E = json.load(open(os.path.join(os.path.dirname(__file__), "..", "edit.json"))); H = E["hook"]; hd = H["out"]-H["in"]; sl = H.get("slow")
+if sl: hd += (sl[1]-sl[0])*(1/sl[2]-1)
 def load(p, ch, af="anull"):
     r = subprocess.run(["ffmpeg","-v","error","-i",p,"-vn","-af",af,"-ac",str(ch),"-ar",str(SR),"-f","f32le","-"], stdout=subprocess.PIPE, check=True).stdout
     return np.frombuffer(r, "<f4").reshape(-1, ch).astype(float)
@@ -37,10 +38,10 @@ def mask(lo, pre, post, sm):
 voice = voice*gain[:, None]*mask(.1, .12, .25, .12)
 voice = pipe(voice, "acompressor=threshold=-22dB:ratio=3:attack=6:release=120:makeup=1,equalizer=f=250:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=1:g=3,deesser=i=0.25,alimiter=limit=0.7:level=false")
 db = lambda x: 10**(x/20); sp = mask(0., .15, .2, .35); m = load(MUS, 2)[:N]; m = np.vstack([m, np.zeros((N-len(m), 2))])
-m = pipe(m*(db(-8)*(1-sp)+db(-22)*sp), "equalizer=f=2200:t=q:w=0.9:g=-4")
-ride = np.zeros((N, 1)); x = load(f"{CL}/{H['src']}.mp4", 1, "highpass=f=120")[int(H["in"]*SR):int(H["out"]*SR)]; x *= .08/np.sqrt((x**2).mean()); f = int(.1*SR)
+m = pipe(m*(db(-6)*(1-sp)+db(-22)*sp), "equalizer=f=2200:t=q:w=0.9:g=-4")
+ride = np.zeros((N, 1)); x = load(f"{CL}/{H['src']}.mp4", 1, "highpass=f=120")[int(H["in"]*SR):int((H["in"]+hd)*SR)]; x *= .08/np.sqrt((x**2).mean()); f = int(.1*SR)
 x[-f:] *= np.linspace(1, 0, f)[:, None]; ride[:len(x)] = x
-subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(SR),"-ac","2","-i","-","-af","loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000",f"{W}/mix.wav"], input=(voice*db(3)+m+ride).astype("<f4").tobytes(), check=True)
+subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(SR),"-ac","2","-i","-","-af","loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,volume=1.4dB,alimiter=limit=0.82:level=false",f"{W}/mix.wav"], input=(voice*db(3)+m+ride).astype("<f4").tobytes(), check=True)
 sel = sp[:, 0] > .9; R = lambda x: 20*np.log10(np.sqrt((x[sel]**2).mean())); print("duration", round(D, 2), "voice/music dB", round(R(voice*db(3)), 1), round(R(m), 1))
 # ---- captions: white, spoken word brand purple
 T = lambda s: f"0:{int(s//60):02d}:{s%60:05.2f}"; P, WH = r"{\c&HF755A8&}", r"{\c&HFFFFFF&}"
@@ -49,15 +50,21 @@ ass = ["[Script Info]","ScriptType: v4.00+","PlayResX: 1080","PlayResY: 1920","S
  "Style: W,Heebo Black,92,&H00FFFFFF,&H00FFFFFF,&H00101010,&H90000000,0,0,0,0,100,100,0,0,1,7,3,2,110,110,560,-1",
  "Style: T,Heebo Black,112,&H00FFFFFF,&H00FFFFFF,&H00F755A8,&H00F755A8,0,0,0,0,100,100,0,0,3,20,0,8,80,80,330,-1","","[Events]",
  "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text"]
-for k, line in enumerate(H["title"]): ass.append(f"Dialogue: 1,{T(.1+.45*k)},{T(hd)},T,,0,0,{330+175*k},,{{\\fscx80\\fscy80\\t(0,130,\\fscx100\\fscy100)}}{line}")
+for k, line in enumerate(H["title"]): ass.append(f"Dialogue: 1,{T(.1+.45*k)},{T(hd)},T,,0,0,{190+165*k},,{{\\fscx80\\fscy80\\t(0,130,\\fscx100\\fscy100)}}{line}")
 for i, ph in enumerate(caps):
     stop = min(ph[-1][2]+.3, caps[i+1][0][1] if i+1 < len(caps) else D)
     for j, (w, a, b) in enumerate(ph):
         b = ph[j+1][1] if j+1 < len(ph) else stop
         ass.append(f"Dialogue: 0,{T(a)},{T(b)},W,,0,0,0,,"+" ".join((P if n == j else WH)+q[0] for n, q in enumerate(ph)))
 open(f"{W}/c.ass", "w").write("\n".join(ass)+"\n")
+for line, a, b, row in [(x, at("2628", a), at("2628", b), 0) for x, a, b in E.get("tags_talk", [])] + [(x, at("2632", a), at("2632", b), r) for x, a, b, r in E.get("tags_end", [])]:
+    ass.insert(-1, f"Dialogue: 1,{T(a)},{T(b)},T,,0,0,{330+175*row},,{{\\fscx80\\fscy80\\t(0,130,\\fscx100\\fscy100)}}{line}")
+open(f"{W}/c.ass", "w").write("\n".join(ass)+"\n")
+if sl:                                             # hook with its peak in slow motion
+    a, b, r = sl; seg = lambda i, u, v, x: f"[0:v]trim={u}:{v},setpts=(PTS-STARTPTS)/{x}{',minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1' if x < 1 else ''},fps=30[s{i}]"
+    subprocess.run(["ffmpeg","-v","error","-y","-i",f"{CL}/{H['src']}.mp4","-filter_complex",";".join([seg(0,H["in"],a,1),seg(1,a,b,r),seg(2,b,H["out"]+.4,1)])+";[s0][s1][s2]concat=n=3:v=1[v]","-map","[v]","-an","-c:v","libx264","-crf","14","-preset","veryfast",f"{W}/hook.mp4"], check=True)
 # ---- picture: list of (clip, source in, output start, zoom, focus y)
-ov = [(at("2628", a), at("2628", b), s, c, z) for s, a, b, c, z in E["overlay"]]; cut = [(0, H["src"], H["in"], 1.0)]
+ov = [(at("2628", a), at("2628", b), s, c, z) for s, a, b, c, z in E["overlay"]]; cut = [(0, "hook", 0, 1.0) if sl else (0, H["src"], H["in"], 1.0)]
 faces = [(at("2628", a), a, z) for a, z in E["face"]]
 pts = sorted({hd} | {x[0] for x in faces} | {x[0] for x in ov} | {x[1] for x in ov} | {q for s, a, b, q in segs if s == "2632"})
 for p in pts:
@@ -69,7 +76,7 @@ for p in pts:
 F = lambda x: round(x*30); inp, fc = [], []
 for i, (p, s, a, z) in enumerate(cut):
     n = (F(cut[i+1][0]) if i+1 < len(cut) else F(D))-F(p); w, h = round(1080*z/2)*2, round(1920*z/2)*2; fx = .38 if s == "2628" else .5
-    inp += ["-ss", f"{a:.3f}", "-t", f"{n/30+.3:.3f}", "-i", f"{CL}/{s}.mp4"]
+    inp += ["-ss", f"{a:.3f}", "-t", f"{n/30+.3:.3f}", "-i", f"{W if s == 'hook' else CL}/{s}.mp4"]
     fc.append(f"[{i}:v]fps=30,scale={w}:{h}:flags=lanczos,crop=1080:1920:(iw-1080)*{fx}:(ih-1920)*.5,setsar=1,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]"); print(f"{p:6.2f} {s} from {a:.2f} x{z}")
 fc.append("".join(f"[v{i}]" for i in range(len(cut)))+f"concat=n={len(cut)}:v=1,ass={W}/c.ass:fontsdir={FONTS}[v]")
 subprocess.run(["ffmpeg","-v","error","-y",*inp,"-i",f"{W}/mix.wav","-filter_complex",";".join(fc),"-map","[v]","-map",f"{len(cut)}:a","-c:v","libx264","-preset","veryfast","-crf","21","-maxrate","8500k","-bufsize","17M","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",OUT], check=True)
