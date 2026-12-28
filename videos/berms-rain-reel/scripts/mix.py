@@ -11,8 +11,8 @@ def pipe(x, af):
 def curve(pts, n): return np.interp(np.arange(n)/SR, *zip(*pts))[:, None]
 v, nv, mus = load(V, 1), load(NV, 1), load(M, 2); n = min(map(len, (v, nv, mus))); v, nv, mus = v[:n], nv[:n], mus[:n]
 # how much of the original room to leave around the voice: more where the recording is quiet and clean, almost none in the wind
-keep = curve([(0,0),(2.45,0),(2.5,.45),(9.2,.45),(9.5,.1),(12.7,.1),(13,.45),(20,.45),(20.3,.25),(24.4,.25),(24.5,.07),(38.3,.07),(38.4,.5),(99,.5)], n)
-voice = pipe(v + nv*keep, "highpass=f=95,afftdn=nr=14:nf=-50:tn=1")[:n]
+keep = curve([(0,0),(2.45,0),(2.5,.85),(9.2,.85),(9.5,.12),(12.7,.12),(13,.85),(24.4,.85),(24.5,.2),(38.3,.2),(38.4,.8),(99,.8)], n)
+voice = pipe(v + nv*keep, "highpass=f=95,afftdn=nr=8:nf=-52")[:n]
 if len(voice) < n: voice = np.vstack([voice, np.zeros((n-len(voice), 1))])
 P = json.load(open(CAP)) + [[["(uncaptioned, unclear)", 16.3, 17.2]]]; P.sort(key=lambda p: p[0][1]); g = []                          # level every spoken phrase to the same loudness
 for ph in P:
