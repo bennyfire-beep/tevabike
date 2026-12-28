@@ -160,7 +160,7 @@ export const SESSION_RATE_OVERRIDES: ReadonlyArray<{
 // (staff_pay.rate_per_lesson) instead of hours × hourly_rate.
 //
 // אופיר כהן: every training he teaches is ₪180 flat, wherever it was; his
-// other work hours (מחסן, בניה, מחנה ...) are ₪50/h via staff_pay.hourly_rate.
+// other work hours (מחסן, בניה, מחנה ...) go by staff_pay.hourly_rate.
 // ─────────────────────────────────────────────────────────────────────────────
 export const TRAINING_SELF_REPORTERS: ReadonlyArray<string> = [
   '5af24d21-8305-4d8b-ae5b-66a14d364300', // אופיר כהן
