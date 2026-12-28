@@ -2,6 +2,10 @@
 // A price changed here changes the page, the WhatsApp message and the
 // structured data. The PDF price list is separate and needs its own update.
 
+/** Off: /ramps opens only by its direct link, without order buttons, and is
+ *  hidden from search engines. On: it is linked from the site and takes orders. */
+export const RAMPS_LIVE: boolean = false
+
 export type RampOption = 'kit' | 'assembled'
 
 export const OPTION_LABEL: Record<RampOption, string> = {

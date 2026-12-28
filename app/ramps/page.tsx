@@ -1,16 +1,17 @@
 // app/ramps/page.tsx — the ramps price list: every product as a kit or assembled,
 // ordered on WhatsApp. Products and prices live in lib/ramps.ts.
 import type { Metadata } from 'next'
-import { RAMP_PRODUCTS, RAMP_SET } from '@/lib/ramps'
+import { RAMP_PRODUCTS, RAMP_SET, RAMPS_LIVE } from '@/lib/ramps'
 import { SITE_URL, jsonLd } from '@/lib/site-public'
 import RampCard from './RampCard'
 
-const description = 'רמפות, רולים, גשר ונדנדה לאופניים מבירץ\' 18 מ"מ. ערכה להרכבה עצמית או מורכב, הזמנה בוואטסאפ.'
+const description = 'רמפות, רולים, גשר ונדנדה לאופניים מבירץ\' 18 מ"מ. ערכה להרכבה עצמית או מורכב.'
 
 export const metadata: Metadata = {
   title: 'רמפות ומתקנים לאופניים | טבע בייק',
   description,
   alternates: { canonical: '/ramps' },
+  robots: RAMPS_LIVE ? undefined : { index: false, follow: false },
   openGraph: { title: 'רמפות ומתקנים לאופניים | טבע בייק', description, images: ['/ramps/og.jpg'] },
 }
 
@@ -28,13 +29,13 @@ const PRODUCTS_LD = {
 export default function RampsPage() {
   return (
     <main className="bg-[#F5F2EE] text-[#111C16]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(PRODUCTS_LD)} />
+      {RAMPS_LIVE && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(PRODUCTS_LD)} />}
 
       <header className="bg-[#152A1E] pb-12 pt-28 text-white">
         <div className="mx-auto max-w-6xl px-6">
           <h1 className="text-4xl font-black leading-tight sm:text-5xl">רמפות ומתקנים לאופניים</h1>
           <p className="mt-3 max-w-2xl text-lg">
-            מתקנים ניידים מעץ בירץ&apos; בעובי 18 מ&quot;מ. בוחרים ערכה להרכבה עצמית או מוצר מורכב, ומזמינים בוואטסאפ.
+            מתקנים ניידים מעץ בירץ&apos; בעובי 18 מ&quot;מ. {RAMPS_LIVE ? 'בוחרים ערכה להרכבה עצמית או מוצר מורכב, ומזמינים בוואטסאפ.' : 'ערכה להרכבה עצמית או מוצר מורכב. ההזמנות ייפתחו בקרוב.'}
           </p>
         </div>
       </header>

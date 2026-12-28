@@ -3,6 +3,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import TshirtSection from "./TshirtSection";
+import { RAMPS_LIVE } from "@/lib/ramps";
 
 const C = {
   brand: "#D4288A",
@@ -265,11 +266,13 @@ export default function ShopPage() {
         </div>
       </div>
 
-      <p className="px-6 pt-4 text-center">
-        <a href="/ramps" className="font-bold underline underline-offset-4" style={{ color: C.offWhite }}>
-          רמפות ומתקנים לאופניים
-        </a>
-      </p>
+      {RAMPS_LIVE && (
+        <p className="px-6 pt-4 text-center">
+          <a href="/ramps" className="font-bold underline underline-offset-4" style={{ color: C.offWhite }}>
+            רמפות ומתקנים לאופניים
+          </a>
+        </p>
+      )}
 
       {tab === "tshirts" && <TshirtSection />}
 

@@ -1,7 +1,7 @@
 'use client'
 import Image from 'next/image'
 import { useState } from 'react'
-import { OPTION_LABEL, rampOrderUrl, rampPrice, setSaving, type RampOption, type RampProduct } from '@/lib/ramps'
+import { OPTION_LABEL, rampOrderUrl, rampPrice, RAMPS_LIVE, setSaving, type RampOption, type RampProduct } from '@/lib/ramps'
 
 const OPTIONS: RampOption[] = ['kit', 'assembled']
 
@@ -37,14 +37,18 @@ export default function RampCard({ product, featured = false }: { product: RampP
       {featured && <p className="mt-3 font-bold text-[#B51E77]">{`חוסכים ${rampPrice(setSaving(option))} לעומת קנייה בנפרד`}</p>}
 
       <div className="mt-auto pt-4">
-        <a
-          href={rampOrderUrl(product, option)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block rounded-xl bg-[#C2207C] px-4 py-3 text-center text-lg font-black text-white transition-colors hover:bg-[#A31967]"
-        >
-          הזמנה בוואטסאפ
-        </a>
+        {RAMPS_LIVE ? (
+          <a
+            href={rampOrderUrl(product, option)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block rounded-xl bg-[#C2207C] px-4 py-3 text-center text-lg font-black text-white transition-colors hover:bg-[#A31967]"
+          >
+            הזמנה בוואטסאפ
+          </a>
+        ) : (
+          <p className="rounded-xl bg-[#E3DED6] px-4 py-3 text-center text-lg font-black">ההזמנות ייפתחו בקרוב</p>
+        )}
         <p className="mt-3 text-center text-sm">
           הוראות הרכבה:{' '}
           {product.guides.map((g, i) => (
