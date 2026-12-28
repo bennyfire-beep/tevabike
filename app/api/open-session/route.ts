@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { FULL_NAME_ERROR, splitFullName } from '@/lib/full-name'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
 import { getPaidEvent, isValidTestCode } from '@/lib/paid-events'
@@ -51,7 +52,8 @@ export async function POST(req: NextRequest) {
 
   if (!rider_first_name || !rider_last_name) return bad('חסרים שם פרטי ושם משפחה של הרוכב/ת')
   if (!/^\d{1,2}$/.test(rider_age)) return bad('יש למלא גיל')
-  if (!parent_name) return bad('חסר שם ההורה')
+  const payer = splitFullName(parent_name)
+  if (!payer) return bad(FULL_NAME_ERROR)
   if (!phoneOk(parent_phone)) return bad('מספר הנייד של ההורה לא תקין')
   if (!EMAIL.test(parent_email)) return bad('כתובת המייל לא תקינה')
   if (!allergies) return bad('יש למלא אלרגיות ורגישויות למזון (אפשר לכתוב "אין")')
@@ -112,8 +114,8 @@ export async function POST(req: NextRequest) {
         RedirectURL: `${origin}${PAGE_PATH}/paid`,
         FailRedirectURL: `${origin}${PAGE_PATH}?payment=failed#register`,
         IPNURL: `${origin}/api/open-session/ipn`,
-        CustomerFirstName: parent_name.split(/\s+/)[0],
-        CustomerLastName: parent_name.split(/\s+/).slice(1).join(' '),
+        CustomerFirstName: payer.first,
+        CustomerLastName: payer.last,
         EmailAddress: parent_email,
         PhoneNumber: parent_phone,
         Custom1: reg.id,

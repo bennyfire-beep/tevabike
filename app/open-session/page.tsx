@@ -159,7 +159,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
         <div className="max-w-2xl mx-auto space-y-4">
           {payment === 'failed' && (
             <p role="alert" className="rounded-2xl p-4 border-2 border-[#B42318] bg-white font-bold text-[#B42318]">
-              התשלום לא עבר והמקום לא נשמר. אפשר למלא את הטופס ולנסות שוב.
+              התשלום לא עבר והמקום לא נשמר. אפשר למלא את הטופס ולנסות שוב, כאן באתר ובכרטיס אשראי.
             </p>
           )}
           {preview && (
