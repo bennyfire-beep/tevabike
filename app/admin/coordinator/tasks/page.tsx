@@ -9,7 +9,7 @@ import { APPROVALS, STATUSES, type AiKey, type Member, type Task, type TaskStatu
 // נתיב: app/admin/coordinator/tasks/page.tsx
 // ============================================================
 
-type Board = { tasks: Task[]; team: Member[]; keys: AiKey[]; benny: boolean }
+type Board = { tasks: Task[]; team: Member[]; keys: AiKey[]; benny: boolean; may_connect: boolean }
 
 async function api(body?: unknown) {
   const { data: { session } } = await supabase.auth.getSession()
@@ -106,11 +106,11 @@ export default function TasksPage() {
           {done.map(row)}
         </details>}
 
-        <section style={{ ...card, marginTop: 32 }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>חיבור הקלוד שלי</h3>
+        {(board.may_connect || board.keys.length > 0) && <section style={{ ...card, marginTop: 32 }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>החיבור הסגור של טל</h3>
           <p style={{ ...muted, margin: '0 0 14px' }}>
-            הקלוד שלך יוכל לראות מי נרשם ומי שילם, לענות ללקוחות בוואטסאפ, ליצור קישור לתשלום עם חשבונית ולעדכן משימות.
-            שינוי פעילות, שינוי מחיר או החזר הוא רק מבקש, ובני מאשר כאן. אין לו גישה לשכר או למחיקות. רישום לחוגים נשאר בחיבור הנפרד של האתר.
+            הקלוד של טל יכול לראות מי נרשם ומי שילם, לענות ללקוחות בוואטסאפ, ליצור קישור לתשלום עם חשבונית, לרשום לחוגים, להזמין מהחנות ולעדכן משימות.
+            שינוי פעילות, שינוי מחיר או החזר הוא רק מבקש, ובני מאשר כאן. אין לו גישה לשכר או למחיקות. לכל השאר יש את החיבור הפתוח של האתר.
           </p>
           {url && <div style={{ marginBottom: 14 }}>
             <label style={lbl}>הכתובת האישית שלך. היא כמו סיסמה: לא מעבירים אותה לאף אחד, והיא מוצגת רק עכשיו.
@@ -125,8 +125,8 @@ export default function TasksPage() {
               <button disabled={busy} style={quiet} onClick={() => { if (window.confirm(`לנתק את החיבור של ${k.owner}?`)) { setUrl(''); act({ action: 'revoke_key', id: k.id }) } }}>ניתוק</button>
             </div>
           ))}
-          <button disabled={busy} onClick={connect} style={btn}>יצירת חיבור אישי</button>
-        </section>
+          {board.may_connect && <button disabled={busy} onClick={connect} style={btn}>יצירת חיבור אישי</button>}
+        </section>}
       </>}
     </div>
   )

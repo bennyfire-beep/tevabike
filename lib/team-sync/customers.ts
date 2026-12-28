@@ -1,8 +1,6 @@
 // What a coordinator's assistant can do with customers: see who registered and
 // paid, read and answer WhatsApp, and create a payment link. Server side.
 import type { AdminDb } from '@/lib/admin-api'
-import { HIDDEN_TSHIRT_SLUGS } from '@/lib/tshirt-hidden'
-import { closedProducts, getStock } from '@/lib/tshirt-stock-server'
 import { MAX_AMOUNT, MAX_DESCRIPTION, MIN_AMOUNT, TABLE as LINKS, parseAmount, payPath, shekels } from '@/lib/payment-links'
 import { newCode } from '@/lib/payment-links-server'
 import { SITE_URL } from '@/lib/site-public'
@@ -71,19 +69,6 @@ export async function createPaymentLink(db: AdminDb, userId: string, args: Recor
   })
   check(error)
   return { ok: true, text: `נוצר קישור לתשלום של ${shekels(amount)} עבור ${description}: ${SITE_URL}${payPath(code)}\nהקישור עוד לא נשלח ללקוח. אחרי שהלקוח ישלם, החשבונית תצא ותישלח אליו במייל לבד.` }
-}
-
-export async function shopItems(db: AdminDb): Promise<Outcome> {
-  const [{ data, error }, stock, closed] = await Promise.all([
-    db.from('tshirt_products').select('slug, name, description, preorder_price, regular_price, preorder_active, category').order('display_order'),
-    getStock(db), closedProducts(db),
-  ])
-  check(error)
-  const items = data!.filter((p) => p.category !== 'test' && !HIDDEN_TSHIRT_SLUGS.includes(p.slug)).map((p) => {
-    const sizes = stock.filter((s) => s.product_slug === p.slug && s.available > 0).map((s) => s.size)
-    return { name: p.name, description: p.description, price: p.preorder_active ? p.preorder_price : p.regular_price, sizes_in_stock: closed.includes(p.slug) ? [] : sizes }
-  })
-  return { ok: true, text: `The customer chooses a size and pays here: ${SITE_URL}/shop?tab=tshirts\nEmpty sizes_in_stock = cannot be ordered now.\n${JSON.stringify(items)}` }
 }
 
 // ── WhatsApp ─────────────────────────────────────────────────────────────────

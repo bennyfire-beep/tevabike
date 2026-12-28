@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { adminDb, requireCoordinator } from '@/lib/admin-api'
 import { isBenny } from '@/lib/salary-access'
 import { SITE_URL } from '@/lib/site-public'
-import { createKey, createTask, decide, isUuid, listTasks, members, updateTask } from '@/lib/team-sync/server'
+import { createKey, createTask, decide, isUuid, listTasks, mayConnect, members, updateTask } from '@/lib/team-sync/server'
 
 // ============================================================
 // נתיב: app/api/admin/team-tasks/route.ts
@@ -38,7 +38,7 @@ export const GET = (req: NextRequest) => handle(req, async (db, me) => {
   const [tasks, { data: keys, error }] = await Promise.all([listTasks(db, team), q])
   if (error) throw new Error(error.message)
   return NextResponse.json({
-    ok: true, tasks, team, benny: me.benny,
+    ok: true, tasks, team, benny: me.benny, may_connect: mayConnect(me.id),
     keys: keys.map(({ user_id, ...k }) => ({ ...k, owner: team.find((m) => m.id === user_id)?.name ?? '' })),
   }, { headers: { 'Cache-Control': 'no-store' } })
 })
@@ -57,6 +57,7 @@ export const POST = (req: NextRequest) => handle(req, async (db, me) => {
       if (typeof body.approve !== 'boolean') return fail('בקשה לא תקינה', 400)
       return send(await decide(db, body.id, body.approve))
     case 'new_key':
+      if (!mayConnect(me.id)) return fail('החיבור האישי פתוח רק לטל. לשאר יש את החיבור הפתוח של האתר', 403)
       return NextResponse.json({ ok: true, url: `${SITE_URL}/api/team-sync/${await createKey(db, me.id)}` }, { headers: { 'Cache-Control': 'no-store' } })
     case 'revoke_key': {
       if (!isUuid(body.id)) return fail('מזהה לא תקין', 400)
