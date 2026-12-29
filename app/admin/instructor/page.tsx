@@ -1233,7 +1233,8 @@ export default function InstructorPage() {
   useEffect(() => {
     if (!account) return
     let cancelled = false
-    fetch(`/api/instructor/travel-status?instructor_id=${encodeURIComponent(account.id)}&date=${today}`)
+    authHeaders()
+      .then(headers => fetch(`/api/instructor/travel-status?date=${today}`, { headers: headers ?? {} }))
       .then(r => r.json())
       .then((d: TravelStatus) => {
         if (cancelled || !d?.is_per_km) return
@@ -1401,9 +1402,11 @@ export default function InstructorPage() {
     // Saved through the service-role route: attendance and its present_count
     // are what the pay reports price the lesson from.
     try {
+      const headers = await authHeaders()
+      if (!headers) { alert('החיבור פג — יש להתחבר מחדש'); return }
       const r = await fetch('/api/instructor/save', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify({
           session: {
             id: s.id,
@@ -1441,10 +1444,12 @@ export default function InstructorPage() {
     setTravelSaving(true)
     setTravelError('')
     try {
+      const headers = await authHeaders()
+      if (!headers) { setTravelError('החיבור פג — יש להתחבר מחדש'); return }
       const r = await fetch('/api/instructor/travel-save', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ instructor_id: me.id, travel_date: today, origin: travelOrigin.trim(), km }),
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ travel_date: today, origin: travelOrigin.trim(), km }),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) { setTravelError(d.error ?? 'שמירת הנסיעות נכשלה'); return }
