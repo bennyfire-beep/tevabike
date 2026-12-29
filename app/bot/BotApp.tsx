@@ -1,0 +1,426 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Track, { type Mode } from './Track'
+import Results, { type ResultView } from './Results'
+import { canRecord, hush, record, speak, unlockSpeech, type Recording } from './voice'
+import type { Activity } from '@/lib/bot/activities'
+import type { BotAnswer } from '@/lib/bot/answer'
+import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
+import { payPath } from '@/lib/payment-links'
+import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type StepId } from '@/lib/register-bot'
+import './bot.css'
+
+// The customers' app. It knows only what it is handed here and by /api/bot/*:
+// public text. The one thing it can send is a registration, one way.
+
+type Go = 'register' | 'tricks' | 'results' | 'game'
+type Item = {
+  id: number
+  from: 'bot' | 'me'
+  text?: string
+  card?: string
+  results?: ResultView[]
+  show?: 'home' | 'activities' | 'tricks' | 'game' | 'results-link'
+  group?: Card['group']
+  link?: { href: string; label: string }
+}
+type Reg = { answers: Answers; order: StepId[]; id: string }
+type Who = 'adult' | 'kid'
+type InstallEvent = Event & { prompt: () => Promise<void> }
+
+const WHO_KEY = 'tb_bot_who'
+const FEDERATION = 'https://israelcycling.org.il'
+const HELLO = 'היי! אני הבוט של טבע בייק. אפשר להירשם לפעילות, ללמוד תרגיל, או לשאול מי מוביל בעולם. במה מתחילים?'
+
+const newId = () => {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 15) | 64
+  b[8] = (b[8] & 63) | 128
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+const post = (url: string, body: unknown) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export default function BotApp({ activities, preview }: { activities: Activity[]; preview: boolean }) {
+  const [who, setWho] = useState<Who | null | undefined>(undefined)
+  const [items, setItems] = useState<Item[]>([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }])
+  const [mode, setMode] = useState<Mode>('idle')
+  const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [reg, setReg] = useState<Reg | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [sound, setSound] = useState(true)
+  const [menu, setMenu] = useState(false)
+  const [installed, setInstalled] = useState(true)
+  const [ios, setIos] = useState(false)
+  const [micOk, setMicOk] = useState(false)
+
+  const level = useRef(0)
+  const nextItem = useRef(2)
+  const rec = useRef<Recording | null>(null)
+  const asked = useRef<string[]>([])
+  const install = useRef<InstallEvent | null>(null)
+  const voiceNote = useRef(false)
+  const end = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+
+  const next = reg ? nextStep(reg.answers) : null
+  const step = next?.kind === 'ask' ? next.step : null
+
+  const add = useCallback((x: Omit<Item, 'id'>) => {
+    const id = nextItem.current++
+    setItems((l) => [...l, { ...x, id }])
+  }, [])
+
+  useEffect(() => {
+    let saved: Who | null = null
+    try { const v = localStorage.getItem(WHO_KEY); saved = v === 'adult' || v === 'kid' ? v : null } catch { /* asked each time */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- known only on the device
+    setWho(saved)
+    setMicOk(canRecord())
+    setIos(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    setInstalled(window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
+    window.speechSynthesis?.getVoices() // starts loading the list
+    // On a preview the saved icon must carry the preview's pass (app.webmanifest/route.ts).
+    const pass = new URLSearchParams(location.search).get('app')
+    if (preview && pass && /^[A-Za-z0-9]{10,64}$/.test(pass)) history.replaceState(null, '', `/bot?_vercel_share=${pass}&app=${pass}`)
+    const onInstall = (e: Event) => { e.preventDefault(); install.current = e as InstallEvent }
+    window.addEventListener('beforeinstallprompt', onInstall)
+    const onHide = () => { if (document.hidden) { rec.current?.cancel(); hush() } }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstall)
+      document.removeEventListener('visibilitychange', onHide)
+      rec.current?.cancel(); hush()
+    }
+  }, [preview])
+
+  useEffect(() => {
+    if (items.length > 2) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+  }, [items, busy, step?.id])
+
+  /** Says it on the track: aloud when there is a voice, otherwise the rider jumps for about as long. */
+  function perform(text: string, aloud: boolean) {
+    setMode('speak')
+    const rest = () => setMode((m) => (m === 'speak' ? 'idle' : m))
+    if (aloud && sound && text) {
+      if (speak(text, rest)) return
+      if (!voiceNote.current) {
+        voiceNote.current = true
+        add({ from: 'bot', text: 'בטלפון הזה אין קול בעברית, אז אני עונה בכתב.' })
+      }
+    }
+    setTimeout(rest, Math.min(6000, 1500 + text.length * 25))
+  }
+
+  function choose(w: Who) {
+    try { localStorage.setItem(WHO_KEY, w) } catch { /* asked again next time */ }
+    setWho(w)
+    unlockSpeech()
+    perform('', false)
+  }
+
+  function open(go: Go) {
+    hush()
+    if (go === 'register') {
+      add({ from: 'me', text: 'הרשמה לפעילות' })
+      if (who === 'kid') { add({ from: 'bot', text: 'להרשמה צריך הורה. תביאו אותו, הוא ילחץ למטה על "אני ההורה" ונמשיך יחד.' }); perform('', false); return }
+      add({ from: 'bot', text: 'לאן נרשמים? לחוג שבועי אני רושם אתכם כאן. לפעילות מיוחדת נפתח הטופס שלה.' })
+      add({ from: 'bot', show: 'activities' })
+    } else if (go === 'tricks') {
+      add({ from: 'me', text: 'תרגילים וקפיצות' })
+      add({ from: 'bot', text: 'בחרו תרגיל, או פשוט שאלו אותי.', })
+      add({ from: 'bot', show: 'tricks', group: 'basics' })
+    } else if (go === 'results') {
+      add({ from: 'me', text: 'מי מוביל בעולם?' })
+      void loadResults()
+      return
+    } else {
+      add({ from: 'me', text: 'המשחק' })
+      add({ from: 'bot', show: 'game' })
+    }
+    perform('', false)
+  }
+
+  async function loadResults() {
+    setBusy(true); setMode('think')
+    try {
+      const d = await (await fetch('/api/bot/results')).json()
+      if (d.results?.length) add({ from: 'bot', results: d.results })
+      else add({ from: 'bot', text: 'לא הצלחתי לקרוא תוצאות עכשיו, אז אני לא מנחש. נסו שוב עוד מעט.' })
+    } catch { add({ from: 'bot', text: 'אין חיבור. בדקו את האינטרנט ונסו שוב.' }) }
+    add({ from: 'bot', show: 'results-link' })
+    setBusy(false); perform('', false)
+  }
+
+  async function ask(q: string, aloud: boolean) {
+    setBusy(true); setMode('think')
+    let a: BotAnswer & { resultsData?: ResultView[] } = { text: 'אין חיבור. בדקו את האינטרנט ונסו שוב.', by: 'unsure' }
+    try {
+      const d = await (await post('/api/bot/ask', { question: q, adult: who === 'adult', before: asked.current.slice(-2) })).json()
+      if (typeof d.text === 'string') a = d
+    } catch { /* the text above */ }
+    if (a.by === 'ai' || a.by === 'card') asked.current.push(q)
+    let say = a.text
+    if (a.results) {
+      const r = a.resultsData ?? []
+      const top = r[0]
+      say = top
+        ? `${top.title} ${top.year}. ${[top.men[0] && `בגברים ראשון ${top.men[0].name}`, top.men[1] && `שני ${top.men[1].name}`, top.women[0] && `בנשים ראשונה ${top.women[0].name}`].filter(Boolean).join(', ')}.`
+        : 'לא הצלחתי לקרוא את התוצאות עכשיו, אז אני לא מנחש.'
+      add({ from: 'bot', text: say })
+      if (r.length) add({ from: 'bot', results: r })
+    } else if (a.card) add({ from: 'bot', card: a.card })
+    else add({ from: 'bot', text: a.text })
+    if (a.go === 'register') add(who === 'kid' ? { from: 'bot', text: 'להרשמה צריך הורה. תביאו אותו ונמשיך יחד.' } : { from: 'bot', show: 'activities' })
+    if (a.go === 'game') add({ from: 'bot', show: 'game' })
+    if (a.go === 'results' && !a.results) add({ from: 'bot', show: 'results-link' })
+    setBusy(false)
+    perform(say, aloud)
+  }
+
+  // ── registration for a weekly class ───────────────────────────────────────
+  function startClass() {
+    setReg({ answers: {}, order: [], id: newId() })
+    setSaveFailed(false)
+    add({ from: 'me', text: 'חוג שבועי' })
+    add({ from: 'bot', text: 'מעולה. כמה שאלות קצרות ואתם רשומים. את מי רושמים?' })
+    perform('', false)
+  }
+
+  async function save(a: Answers, id: string) {
+    setBusy(true); setMode('think'); setSaveFailed(false)
+    try {
+      const r = await post('/api/register-bot', { id, answers: a, utm_source: 'app' })
+      const d = await r.json()
+      if (!r.ok || !d.ok) throw new Error(d.error || 'משהו השתבש. נסו שוב.')
+      setReg(null)
+      if (d.test) add({ from: 'bot', text: `זו גרסת ניסיון, אז כלום לא נשמר ולא נשלח. באתר החי ההרשמה הייתה נקלטת: ${d.label}${d.amount ? `, ₪${d.amount} לחודש, ואז תשלום באשראי` : ''}.` })
+      else if (d.payCode) add({ from: 'bot', text: `נרשמתם! נשאר לשלם ₪${d.amount} עבור החודש הראשון, בעמוד מאובטח.`, link: { href: payPath(d.payCode), label: `לתשלום ₪${d.amount} באשראי` } })
+      else add({ from: 'bot', text: 'נרשמתם! לא חויבתם עכשיו. ניצור איתכם קשר להמשך.' })
+      setBusy(false); perform('', false)
+    } catch (e) {
+      setSaveFailed(true); setBusy(false); setMode('idle')
+      add({ from: 'bot', text: e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError) ? e.message : 'אין חיבור. בדקו את האינטרנט ונסו שוב.' })
+    }
+  }
+
+  function answer(raw: string, shown = raw) {
+    if (!reg || !step || busy) return
+    const p = parseAnswer(step, raw)
+    add({ from: 'me', text: shown })
+    setDraft('')
+    if (!p.ok) { add({ from: 'bot', text: p.error }); return }
+    const a = { ...reg.answers, [step.id]: p.value }
+    const n = nextStep(a)
+    if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); setReg(null); return }
+    setReg({ ...reg, answers: a, order: [...reg.order, step.id] })
+    if (n.kind === 'ask') { add({ from: 'bot', text: n.step.prompt, link: n.step.link }); perform('', false) }
+    else void save(a, reg.id)
+  }
+
+  function back() {
+    const last = reg?.order[reg.order.length - 1]
+    if (!reg || !last || busy) return
+    const a = { ...reg.answers }
+    delete a[last]
+    setReg({ answers: a, order: reg.order.slice(0, -1), id: newId() })
+    setSaveFailed(false)
+    const n = nextStep(a)
+    if (n.kind === 'ask') add({ from: 'bot', text: n.step.id === 'type' ? 'את מי רושמים?' : n.step.prompt, link: n.step.link })
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    const v = draft.trim()
+    if (!v || busy) return
+    if (reg && step) {
+      const unknown = !step.input && v.length > 12 && !parseAnswer(step, v).ok
+      if (!isQuestion(step, v) && !unknown) { answer(v); return }
+    }
+    add({ from: 'me', text: v })
+    setDraft('')
+    await ask(v, false)
+    if (reg && step) add({ from: 'bot', text: `נחזור להרשמה. ${step.id === 'type' ? 'את מי רושמים?' : step.id === 'confirm' ? 'הפרטים שלמעלה נכונים?' : step.prompt}`, link: step.link })
+  }
+
+  // ── voice ─────────────────────────────────────────────────────────────────
+  async function talk() {
+    if (rec.current) { rec.current.stop(); return }
+    if (busy) return
+    hush(); unlockSpeech()
+    try {
+      setMode('listen')
+      rec.current = await record((l) => { level.current = l }, (sound) => { rec.current = null; void heard(sound) })
+    } catch (e) {
+      rec.current = null
+      setMode('idle')
+      add({ from: 'bot', text: (e as Error).name === 'NotAllowedError' ? 'אין לי הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הטלפון, או פשוט להקליד.' : 'לא הצלחתי לפתוח את המיקרופון. אפשר להקליד.' })
+    }
+  }
+
+  async function heard(wav: ArrayBuffer | null) {
+    if (!wav) { setMode('idle'); return }
+    setBusy(true); setMode('think')
+    let error = 'אין חיבור. בדקו את האינטרנט ונסו שוב.'
+    try {
+      const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1' }, body: wav })
+      const d = await r.json()
+      if (r.ok && d.text) { add({ from: 'me', text: d.text }); await ask(d.text, true); return }
+      error = d.error ?? error
+    } catch { /* the text above */ }
+    setBusy(false); setMode('idle')
+    add({ from: 'bot', text: error })
+  }
+
+  async function addToHome() {
+    setMenu(false)
+    if (install.current) { const e = install.current; install.current = null; await e.prompt(); return }
+    add({ from: 'bot', text: ios
+      ? 'באייפון, בדפדפן ספארי:\n1. לוחצים על כפתור השיתוף, ריבוע עם חץ למעלה. אם הוא לא מופיע, לוחצים קודם על שלוש הנקודות.\n2. גוללים ובוחרים "הוספה למסך הבית".\n3. לוחצים "הוסף".'
+      : 'באנדרואיד, בדפדפן כרום:\n1. לוחצים על שלוש הנקודות למעלה.\n2. בוחרים "הוספה למסך הבית" או "התקנת האפליקציה".\n3. מאשרים.' })
+  }
+
+  const talkable = who === 'adult' && micOk && !reg
+  return (
+    <main className="tb-bot">
+      <section className="tb-top">
+        <div className="tb-bar">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static logo */}
+          <img src="/logo.png" alt="טבע בייק" width={118} height={31} />
+          <div className="tb-bar-btns">
+            <button type="button" onClick={() => { if (sound) hush(); setSound(!sound) }} aria-pressed={sound} aria-label={sound ? 'השתקת הקול' : 'הפעלת הקול'}>{sound ? '🔊' : '🔇'}</button>
+            <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="תפריט">☰</button>
+          </div>
+        </div>
+        <div className="tb-track"><Track mode={mode} level={level} /></div>
+        <p className="tb-state" role="status">{mode === 'listen' ? 'מקשיב…' : mode === 'think' ? 'חושב…' : ''}</p>
+        {preview && <p className="tb-preview">גרסת ניסיון: הרשמות לא נשמרות</p>}
+        {menu && (
+          <div className="tb-menu">
+            {!installed && <button type="button" onClick={addToHome}>שמירה על מסך הבית</button>}
+            {who && <button type="button" onClick={() => { setMenu(false); setReg(null); setWho(null) }}>{who === 'kid' ? 'אני ההורה' : 'החלפת משתמש'}</button>}
+            <a href="/" target="_blank" rel="noopener">לאתר טבע בייק</a>
+            <a href="/privacy" target="_blank" rel="noopener">פרטיות</a>
+            <a href="/accessibility" target="_blank" rel="noopener">נגישות</a>
+          </div>
+        )}
+      </section>
+
+      <section className="tb-log" role="log" aria-live="polite">
+        {who === null ? (
+          <div className="tb-gate">
+            <h1>מי איתי?</h1>
+            <button type="button" className="tb-main" onClick={() => choose('adult')}>הורה או רוכב מעל 18</button>
+            <button type="button" className="tb-alt" onClick={() => choose('kid')}>ילד/ה או נוער</button>
+            <p>אני בוט, לא בן אדם, ואני יכול לטעות. שאלות חופשיות והקלטות של מבוגרים עוברות לשירות בינה מלאכותית כדי לענות. אצלנו הן לא נשמרות.</p>
+          </div>
+        ) : who && items.map((m) => <Bubble key={m.id} item={m} activities={activities} kid={who === 'kid'} onGo={open} onClass={startClass} onCard={(c) => { add({ from: 'me', text: c.title }); add({ from: 'bot', card: c.id }); perform(c.short, false) }} />)}
+        {busy && <div className="tb-dots" aria-label="רגע"><i /><i /><i /></div>}
+        <div ref={end} />
+      </section>
+
+      {who && (
+        <section className="tb-foot">
+          {saveFailed && reg && <button type="button" className="tb-main" disabled={busy} onClick={() => save(reg.answers, reg.id)}>לנסות שוב</button>}
+          {step?.options && (
+            <div className="tb-chips tb-options">
+              {step.options.map((o) => <button key={o.value} type="button" disabled={busy} onClick={() => answer(o.value, o.label)}>{o.label}{o.hint && <small>{o.hint}</small>}</button>)}
+            </div>
+          )}
+          {reg ? (
+            <div className="tb-links">
+              {reg.order.length > 0 && <button type="button" disabled={busy} onClick={back}>חזרה שלב</button>}
+              <button type="button" disabled={busy} onClick={() => { setReg(null); setSaveFailed(false); add({ from: 'bot', text: 'עצרנו את ההרשמה. כלום לא נשמר.' }) }}>ביטול ההרשמה</button>
+            </div>
+          ) : items.length > 2 && (
+            <div className="tb-chips tb-quick">
+              {who === 'kid' && <button type="button" onClick={() => { setWho(null) }}>אני ההורה</button>}
+              {who === 'adult' && <button type="button" onClick={() => open('register')}>הרשמה</button>}
+              <button type="button" onClick={() => open('tricks')}>תרגילים</button>
+              <button type="button" onClick={() => open('results')}>תוצאות</button>
+              <button type="button" onClick={() => open('game')}>המשחק</button>
+            </div>
+          )}
+          <form onSubmit={submit} noValidate>
+            <input
+              ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={step?.id === 'notes' ? 1000 : 300}
+              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step?.input ? 'כתבו כאן' : 'שאלו אותי…'}
+              inputMode={step?.input === 'number' ? 'numeric' : step?.input === 'tel' ? 'tel' : step?.input === 'email' ? 'email' : 'text'}
+              autoComplete={step?.id === 'full_name' ? 'name' : step?.id === 'phone' ? 'tel' : step?.id === 'email' ? 'email' : 'off'}
+            />
+            {draft.trim() || !talkable
+              ? <button type="submit" className="tb-send" disabled={busy || !draft.trim()} aria-label="שליחה">➤</button>
+              : <button type="button" className={`tb-send tb-mic${mode === 'listen' ? ' on' : ''}`} disabled={busy} onClick={talk} aria-label={mode === 'listen' ? 'סיימתי לדבר' : 'לדבר עם הבוט'}>{mode === 'listen' ? '■' : '🎙️'}</button>}
+          </form>
+        </section>
+      )}
+    </main>
+  )
+}
+
+function Bubble({ item, activities, kid, onGo, onClass, onCard }: {
+  item: Item; activities: Activity[]; kid: boolean; onGo: (g: Go) => void; onClass: () => void; onCard: (c: Card) => void
+}) {
+  const [group, setGroup] = useState<Card['group']>(item.group ?? 'basics')
+  if (item.show === 'home') return (
+    <div className="tb-tiles">
+      <button type="button" onClick={() => onGo('register')}><b>📝</b>הרשמה לפעילות</button>
+      <button type="button" onClick={() => onGo('tricks')}><b>🚵</b>תרגילים וקפיצות</button>
+      <button type="button" onClick={() => onGo('results')}><b>🏆</b>מי מוביל בעולם</button>
+      <button type="button" onClick={() => onGo('game')}><b>🎮</b>המשחק <small>בקרוב</small></button>
+    </div>
+  )
+  if (item.show === 'activities') return (
+    <ul className="tb-acts">
+      <li><div><strong>חוג שבועי</strong><span>ילדים, נוער ומבוגרים. נרשמים כאן בצ׳אט</span></div><button type="button" onClick={onClass}>להרשמה</button></li>
+      {activities.map((a) => (
+        <li key={a.id}><div><strong>{a.title}</strong><span>{a.when}{a.note && ` · ${a.note}`}</span><em>{a.needs}</em></div><a href={a.link} target="_blank" rel="noopener">{a.cta}</a></li>
+      ))}
+    </ul>
+  )
+  if (item.show === 'tricks') return (
+    <div className="tb-tricks">
+      <div className="tb-tabs">{GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={g.id === group} onClick={() => setGroup(g.id)}>{g.label}</button>)}</div>
+      <div className="tb-chips">{CARDS.filter((c) => c.group === group).map((c) => <button key={c.id} type="button" onClick={() => onCard(c)}>{c.title}</button>)}</div>
+    </div>
+  )
+  if (item.show === 'game') return (
+    <div className="tb-game">
+      <strong>המשחק של טבע בייק בבנייה 🎮</strong>
+      <p>כאן תראו איך אתם מתקדמים בתרגילים. הוא ייפתח רק אחרי שיהיה אישור הורים מסודר, ובינתיים אנחנו לא אוספים כלום: לא שמות, לא תמונות ולא סרטונים.</p>
+      <button type="button" onClick={() => onGo('tricks')}>בינתיים, לתרגילים</button>
+    </div>
+  )
+  if (item.show === 'results-link') return (
+    <p className="tb-note">תוצאות ודירוג בישראל מתפרסמים באתר איגוד האופניים. <a href={FEDERATION} target="_blank" rel="noopener noreferrer">לאתר האיגוד</a></p>
+  )
+  if (item.results) return <Results results={item.results} />
+  if (item.card) {
+    const c = CARDS.find((x) => x.id === item.card)
+    return c ? <TrickCard card={c} kid={kid} /> : null
+  }
+  return (
+    <div className={`tb-msg ${item.from}`}>
+      {item.text}
+      {item.link && <a href={item.link.href} target="_blank" rel="noopener">{item.link.label}</a>}
+    </div>
+  )
+}
+
+function TrickCard({ card: c, kid }: { card: Card; kid: boolean }) {
+  return (
+    <article className="tb-card">
+      <h2>{c.title}</h2>
+      <p>{c.short}</p>
+      {c.before && <div className="before"><h3>לפני שמנסים</h3><ul>{c.before.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+      {c.steps && <ol>{c.steps.map((x) => <li key={x}>{x}</li>)}</ol>}
+      {c.mistake && <p><b>טעות נפוצה:</b> {c.mistake}</p>}
+      {c.safety && <p className="safe"><b>בטיחות:</b> {c.safety}</p>}
+      {kid && c.group === 'jumps' && <p className="safe">קופצים רק כשיש מבוגר או מדריך לידכם.</p>}
+      <p className="ask">רוצים ללמוד את זה איתנו? {HELP_CONTACT}</p>
+    </article>
+  )
+}
