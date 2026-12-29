@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import CalendarPopupSection from '@/components/CalendarPopupSection'
 import YearCalendar from '@/components/YearCalendar'
 import { readCalendar } from '@/lib/calendar-read'
 import { todayInIsrael } from '@/lib/ride-sessions'
@@ -38,6 +39,9 @@ export default async function CalendarPage() {
             הפעילויות שלנו
           </h1>
           <p style={{ color: '#56635C', fontSize: 17, margin: 0 }}>לוחצים על פעילות ונרשמים. חגים וימים ללא פעילות נמצאים בלוח השנה למטה.</p>
+          <a href="#yoman" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 18, padding: '0 24px', borderRadius: 12, background: '#7B2CBF', color: '#fff', fontSize: 17, fontWeight: 800, textDecoration: 'none' }}>
+            הפעילויות ביומן שלי
+          </a>
         </div>
 
         <YearCalendar events={events} today={today} />
@@ -50,6 +54,7 @@ export default async function CalendarPage() {
           <a href="/register" className="btn-primary">הרשמה לחוג</a>
         </div>
       </div>
+      <CalendarPopupSection events={events} today={today} />
     </main>
   )
 }

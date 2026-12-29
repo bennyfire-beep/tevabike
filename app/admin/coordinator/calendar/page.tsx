@@ -2,9 +2,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
+import UpdatesPanel from './UpdatesPanel'
 import {
-  CALENDAR_LINK, CALENDAR_SELECT, CALENDAR_TYPES, CALENDAR_TYPE_META, formatEventRange,
-  type CalendarEvent, type CalendarEventType,
+  AUDIENCE_LABEL, CALENDAR_LINK, CALENDAR_SELECT, CALENDAR_TYPES, CALENDAR_TYPE_META, formatEventRange,
+  type Audience, type CalendarEvent, type CalendarEventType,
 } from '@/lib/calendar-events'
 
 // ============================================================
@@ -27,14 +28,14 @@ const input: React.CSSProperties = {
 }
 const label: React.CSSProperties = { ...muted, display: 'block', marginBottom: 4, fontWeight: 600 }
 
-type Draft = { start_date: string; end_date: string; type: CalendarEventType; title: string; note: string; link: string }
-const EMPTY: Draft = { start_date: '', end_date: '', type: 'closed', title: '', note: '', link: '' }
+type Draft = { start_date: string; end_date: string; type: CalendarEventType; title: string; note: string; link: string; audience: Audience | '' }
+const EMPTY: Draft = { start_date: '', end_date: '', type: 'closed', title: '', note: '', link: '', audience: '' }
 
 // Registration pages offered while typing. Any other page or https address works too.
 const PAGES = ['/register', '/open-session', '/sleep-and-ride-2027', '/darom-2027', '/morzine-2027', '/morzine-adults', '/instructors-course', '/hakpatzot', '/rides']
 
 const toDraft = (e: CalendarEvent): Draft => ({
-  start_date: e.start_date, end_date: e.end_date ?? '', type: e.type, title: e.title, note: e.note ?? '', link: e.link ?? '',
+  start_date: e.start_date, end_date: e.end_date ?? '', type: e.type, title: e.title, note: e.note ?? '', link: e.link ?? '', audience: e.audience ?? '',
 })
 
 export default function CalendarAdminPage() {
@@ -46,6 +47,7 @@ export default function CalendarAdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [showPast, setShowPast] = useState(false)
+  const [saves, setSaves] = useState(0) // the updates panel looks again after each one
 
   const fetchEvents = useCallback(async () => {
     const { data, error } = await supabase
@@ -99,7 +101,7 @@ export default function CalendarAdminPage() {
     const link = draft.link.trim().replace(/^https?:\/\/(www\.)?tevabike\.com(?=\/)/, '')
     if (link && !CALENDAR_LINK.test(link)) { setError('קישור להרשמה מתחיל ב־/ (עמוד באתר) או ב־https://'); return }
 
-    const row = { start_date: draft.start_date, end_date: end, type: draft.type, title, note: draft.note.trim() || null, link: link || null }
+    const row = { start_date: draft.start_date, end_date: end, type: draft.type, title, note: draft.note.trim() || null, link: link || null, audience: draft.audience || null }
     setSaving(true)
     const { error } = editingId
       ? await supabase.from('site_calendar_events').update(row).eq('id', editingId)
@@ -107,6 +109,7 @@ export default function CalendarAdminPage() {
     setSaving(false)
     if (error) { setError(error.message); return }
     cancelEdit()
+    setSaves((n) => n + 1)
     await load()
   }
 
@@ -115,6 +118,7 @@ export default function CalendarAdminPage() {
     const { error } = await supabase.from('site_calendar_events').delete().eq('id', e.id)
     if (error) { setError(error.message); return }
     if (editingId === e.id) cancelEdit()
+    setSaves((n) => n + 1)
     await load()
   }
 
@@ -139,6 +143,8 @@ export default function CalendarAdminPage() {
         </div>
       </div>
 
+      <UpdatesPanel reload={saves} />
+
       {/* ── Add / edit form ── */}
       <div style={{ ...card, marginBottom: 20, borderColor: editingId ? '#b5e853' : '#252b27' }}>
         <div style={{ fontWeight: 800, marginBottom: 12 }}>{editingId ? '✏️ עריכת אירוע' : '+ הוספת אירוע'}</div>
@@ -158,6 +164,14 @@ export default function CalendarAdminPage() {
             <select style={input} value={draft.type}
               onChange={(e) => setDraft({ ...draft, type: e.target.value as CalendarEventType })}>
               {CALENDAR_TYPES.map((t) => <option key={t} value={t}>{CALENDAR_TYPE_META[t].label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={label} htmlFor="cal-audience">למי נשלח ליומן (כשיש קישור להרשמה)</label>
+            <select id="cal-audience" style={input} value={draft.audience}
+              onChange={(e) => setDraft({ ...draft, audience: e.target.value as Audience | '' })}>
+              <option value="">לפי עמוד ההרשמה, ואם לא ידוע: לכולם</option>
+              {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select>
           </div>
         </div>

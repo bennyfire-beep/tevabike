@@ -14,6 +14,16 @@ export type CalendarEvent = {
   note: string | null
   /** Registration page: a path on this site or an https address. Missing until migration 20261229 has run. */
   link?: string | null
+  /** Whose calendar it goes to. Missing until migration 20261230 has run, and then: everyone's. */
+  audience?: Audience | null
+}
+
+/** Who an activity is for. Decides which calendar feed it goes to (lib/calendar-feed.ts). */
+export type Audience = 'adults' | 'kids' | 'all'
+export const AUDIENCE_LABEL: Record<Audience, string> = {
+  all: 'גם מבוגרים וגם ילדים',
+  adults: 'מבוגרים שרוכבים',
+  kids: 'ילדים ונוער (מגיע להורים)',
 }
 
 /** An event as /calendar shows it. */
@@ -23,6 +33,12 @@ export type CalendarItem = CalendarEvent & {
   image?: string | null
   /** Default: by type, see activityIcon(). */
   icon?: ActivityIconName
+  /** HH:MM on the first and the last day. Without them it is an all-day event. */
+  start_time?: string
+  end_time?: string
+  place?: string
+  /** The event's fixed name in people's own calendars. Default: id. It never holds the date, so a moved event stays the same event. */
+  uid?: string
 }
 
 /** Drawn in components/ActivityIcon.tsx. */

@@ -1,5 +1,6 @@
 import HomeClient from './home-client'
 import ActivityStrip from '@/components/ActivityStrip'
+import CalendarPopupSection from '@/components/CalendarPopupSection'
 import { readCalendar } from '@/lib/calendar-read'
 import { todayInIsrael } from '@/lib/ride-sessions'
 
@@ -9,5 +10,11 @@ export const revalidate = 600
 
 export default async function HomePage() {
   const today = todayInIsrael()
-  return <HomeClient activities={<ActivityStrip events={await readCalendar(today)} today={today} />} />
+  const events = await readCalendar(today)
+  return (
+    <>
+      <HomeClient activities={<ActivityStrip events={events} today={today} />} />
+      <CalendarPopupSection events={events} today={today} />
+    </>
+  )
 }

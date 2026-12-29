@@ -15,6 +15,8 @@ const CSS = `
 .tbact-top { display:flex; flex-wrap:wrap; align-items:center; gap:2px 24px; margin-bottom:18px; }
 .tbact h2 { margin:0; font-size:clamp(24px,3.4vw,34px); font-weight:900; letter-spacing:-0.02em; color:#0C1814; }
 .tbact-all { display:inline-flex; align-items:center; min-height:44px; font-size:16px; font-weight:800; color:#A81E6C; text-decoration:underline; text-underline-offset:4px; }
+.tbact-mine { display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:12px; background:#7B2CBF; color:#fff; font-size:16px; font-weight:800; text-decoration:none; }
+.tbact-mine:hover { background:#5A189A; }
 .tbact ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:14px; }
 @media (max-width:620px) { .tbact ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } }
 .tbact-tile { height:100%; display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:18px 10px 14px; color:#0C1814; text-decoration:none; background:#FBF7FC; border:1px solid #7B2CBF33; border-radius:18px; transition:transform .2s, border-color .2s, box-shadow .2s; }
@@ -37,6 +39,7 @@ export default function ActivityStrip({ events, today }: { events: CalendarItem[
         <div className="tbact-top">
           <h2 id="tbact-h">הפעילויות הקרובות שלנו</h2>
           <a className="tbact-all" href="/calendar">לכל הפעילויות ולוח השנה</a>
+          <a className="tbact-mine" href="#yoman">הפעילויות ביומן שלי</a>
         </div>
         <ul>
           {open.map((ev) => {
