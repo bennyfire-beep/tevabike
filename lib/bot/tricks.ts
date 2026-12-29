@@ -207,6 +207,8 @@ export function findCards(q: string): { card: Card; score: number }[] {
   const text = forms(q)
   return CARDS
     .map((card) => ({ card, score: card.keys.reduce((s, k) => (text.includes(` ${strip(k)} `) ? Math.max(s, strip(k).length) + 1 : s), 0) }))
+    // "Tyre pressure for downhill" is about the pressure, not about downhill.
+    .map((x) => (x.card.group === 'world' ? { ...x, score: x.score / 2 } : x))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
 }
