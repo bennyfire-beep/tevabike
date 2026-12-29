@@ -162,7 +162,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       const d = await (await post('/api/bot/ask', { question: q, adult: who === 'adult', before: asked.current.slice(-2) })).json()
       if (typeof d.text === 'string') a = d
     } catch { /* the text above */ }
-    if (a.by === 'ai' || a.by === 'card') asked.current.push(q)
+    if (a.by === 'ai' || a.by === 'card' || a.by === 'site') asked.current.push(q)
     let say = a.text
     if (a.results) {
       const r = a.resultsData ?? []
@@ -352,14 +352,19 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
               autoComplete={step?.id === 'full_name' ? 'name' : step?.id === 'phone' ? 'tel' : step?.id === 'email' ? 'email' : 'off'}
             />
             {draft.trim() || !talkable
-              ? <button type="submit" className="tb-send" disabled={busy || !draft.trim()} aria-label="שליחה">➤</button>
-              : <button type="button" className={`tb-send tb-mic${mode === 'listen' ? ' on' : ''}`} disabled={busy} onClick={talk} aria-label={mode === 'listen' ? 'סיימתי לדבר' : 'לדבר עם הבוט'}>{mode === 'listen' ? '■' : '🎙️'}</button>}
+              ? <button type="submit" className="tb-send" disabled={busy || !draft.trim()} aria-label="שליחה"><Send /></button>
+              : <button type="button" className={`tb-send tb-mic${mode === 'listen' ? ' on' : ''}`} disabled={busy} onClick={talk} aria-label={mode === 'listen' ? 'סיימתי לדבר' : 'לדבר עם הבוט'}>{mode === 'listen' ? <Stop /> : <Mic />}</button>}
           </form>
         </section>
       )}
     </main>
   )
 }
+
+const Svg = ({ d, fill }: { d: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width={25} height={25} aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+const Mic = () => <Svg d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11.5a7 7 0 0 0 14 0M12 18.5V22" />
+const Stop = () => <Svg fill d="M7 7h10v10H7z" />
+const Send = () => <Svg d="M20 12H4m7-7-7 7 7 7" />
 
 function Bubble({ item, activities, kid, onGo, onClass, onCard }: {
   item: Item; activities: Activity[]; kid: boolean; onGo: (g: Go) => void; onClass: () => void; onCard: (c: Card) => void

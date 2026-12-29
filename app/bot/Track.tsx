@@ -69,7 +69,7 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
       }
       smooth *= 0.86
       if (!queue.length) {
-        if (m === 'speak') { roller(34, 5); kicker(H * (0.15 + Math.random() * 0.13)); roller(70, 4) }
+        if (m === 'speak') { roller(34, 5); kicker(H * (0.2 + Math.random() * 0.12)); roller(70, 4) }
         else if (m === 'idle') roller(90 + Math.random() * 60, H * (0.03 + Math.random() * 0.05))
         else for (let i = 0; i < 10; i++) queue.push(1)
       }
@@ -91,7 +91,7 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
     function bike(x: number, yy: number, a: number, compress: number) {
       c!.save()
       c!.translate(x, yy)
-      c!.scale(1.15, 1.15)
+      c!.scale(1.5, 1.5)
       c!.rotate(-a)
       // turn around the middle of rider and bike
       if (trick === 'בקפליפ!') { c!.translate(0, -16); c!.rotate(turn); c!.translate(0, 16) }
@@ -120,8 +120,8 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
       // rider
       const hx = -5 - sup * 13, hy = -25 + compress * 5 - sup * 3
       const sx = 3 - sup * 5, sy = -36 + compress * 6 + sup * 3
-      if (sup > 0.15) line([hx, hy, hx - 9 * sup - 3, hy + 3, hx - 17 * sup - 3, hy + 2], 3.4, '#4c1d95')
-      else line([hx, hy, 3, -18 + compress * 3, 0, -9], 3.4, '#4c1d95')
+      if (sup > 0.15) line([hx, hy, hx - 9 * sup - 3, hy + 3, hx - 17 * sup - 3, hy + 2], 3.4, '#fbcfe8')
+      else line([hx, hy, 3, -18 + compress * 3, 0, -9], 3.4, '#fbcfe8')
       line([hx, hy, sx, sy], 5.4, '#a78bfa')
       if (free > 0.2) line([sx, sy + 1, sx + 3, sy - 9 * free], 2.6, '#ddd6fe')
       else line([sx, sy + 1, sx + 6, sy + 7, 7, -23], 2.6, '#ddd6fe')
@@ -185,7 +185,7 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
       spin += (m === 'think' ? 13 : v / 9) * dt
       shake = Math.max(0, shake - dt * 3.4)
       pop = Math.max(0, pop - dt * 0.9)
-      const x = RX(), floor = at(x), slope = Math.atan2(at(x + 13) - at(x - 13), 26)
+      const x = RX(), floor = at(x), slope = Math.atan2(at(x + 18) - at(x - 18), 36)
       if (!air) {
         const rise = (floor - y) / Math.max(dt, 0.001)
         // the ground falls away faster than the rider does

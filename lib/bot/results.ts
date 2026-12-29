@@ -90,12 +90,17 @@ const isMen = (s: string) => /\bmen/i.test(s)
 /** Not the juniors, the under 23s or the short races. */
 const OTHER = /junior|under|u-?23|short track|xcc|eliminator|time trial|marathon|e-?bike|team|nation|manufacturer/i
 
+/** Medal tables write the country's name under the rider's. */
+const COUNTRIES = /\s(United States|Great Britain|United Kingdom|New Zealand|South Africa|Czech Republic|France|Canada|Austria|Switzerland|Netherlands|Germany|Italy|Spain|Australia|Ireland|Norway|Sweden|Denmark|Belgium|Slovenia|Czechia|Slovakia|Poland|Colombia|Brazil|Argentina|Chile|Ecuador|Japan|China|Latvia|Lithuania|Estonia|Romania|Hungary|Bulgaria|Israel|Portugal|Thailand|Indonesia|Venezuela|Andorra|Finland|Greece|Croatia|Ukraine|Mexico)$/
+
 /** "United States Asa Vermette" or "Asa Vermette (USA)" → the name alone. */
 function person(c: Cell): Place | null {
   let name = c.text.replace(/\([A-Z]{3}\)/g, '').trim()
   if (c.country && name.startsWith(c.country)) name = name.slice(c.country.length).trim()
   if (c.country && name.endsWith(c.country)) name = name.slice(0, -c.country.length).trim()
-  return /\p{L}{2,}.*\s.*\p{L}{2,}/u.test(name) && name.length < 60 ? { rank: 0, name, country: c.country } : null
+  const tail = COUNTRIES.exec(name)
+  if (tail) name = name.slice(0, tail.index).trim()
+  return /\p{L}{2,}.*\s.*\p{L}{2,}/u.test(name) && name.length < 60 ? { rank: 0, name, country: c.country || (tail?.[1] ?? '') } : null
 }
 
 export function standings(tables: Table[], section?: RegExp): { men: Place[]; women: Place[]; rounds: number } {

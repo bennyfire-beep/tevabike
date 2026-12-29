@@ -4,7 +4,7 @@
 // is thrown away.
 import { askAi } from '@/lib/bot/ai'
 import { UNSURE, blockedAnswer, grounded } from '@/lib/bot/guard'
-import { pickInfo, readPublicInfo } from '@/lib/bot/public-info'
+import { classLines, pickInfo, quoteLines, readPublicInfo } from '@/lib/bot/public-info'
 import { SOURCES } from '@/lib/bot/results'
 import { cardText, findCards } from '@/lib/bot/tricks'
 import { isPrivateTopic } from '@/lib/not-public'
@@ -17,10 +17,10 @@ export type BotAnswer = {
   results?: string[]
   /** Opens a part of the app. */
   go?: 'register' | 'results' | 'game'
-  by: 'fence' | 'results' | 'app' | 'card' | 'ai' | 'unsure'
+  by: 'fence' | 'results' | 'app' | 'card' | 'site' | 'ai' | 'unsure'
 }
 
-const RESULTS = /(מי|מה).{0,14}(ראשון|ראשונה|שני|שנייה|שלישי|שלישית|מוביל|מובילה|זכה|זכתה|ניצח|ניצחה|אלוף|אלופת|אלופה|במקום)|דירוג|דירוגים|תוצאות|גביע העולם|אליפות|אלוף העולם|אלופת העולם|world cup|ranking|standings|champion/i
+const RESULTS = /(מי|מה).{0,14}(ראשון|ראשונה|שני|שנייה|שלישי|שלישית|מוביל|מובילה|זכה|זכתה|ניצח|ניצחה|אלוף|אלופת|אלופה|במקום)|דירוג|דירוגים|תוצאות|(מי|מיהו|מיהי).{0,10}הכי (טוב|טובה|מהיר|מהירה|חזק|חזקה)|גביע העולם|אליפות|אלוף העולם|אלופת העולם|world cup|ranking|standings|champion/i
 const NO_SOURCE = /סלופסטייל|slopestyle|פריסטייל|freestyle|דרט|דירט|dirt|פאמפ|פמפ|קראנקוורקס|crankworx|רמפייג|rampage|כביש|טור דה|tour de/i
 const ISRAEL = /ישראל|בארץ|איגוד|ליגה|ליגת|לאומי/
 const REGISTER = /(רוצה|רוצים|אפשר|איך|איפה|בוא|תרשום|תרשמו|לרשום|נרשמים|להירשם|הירשם|הרשמה|להצטרף|תצרף).{0,20}(להירשם|לרשום|הרשמה|נרשמים|להצטרף|אותי|אותנו|את הבן|את הבת|לחוג|לטיול|למחנה|לפעילות)|^(הרשמה|להירשם|לרשום)|תרשום אותי|מה פתוח|אילו פעילויות|איזה פעילויות/
@@ -53,15 +53,23 @@ export async function answerQuestion(raw: string, o: { ai: boolean; before?: str
   if (best && best.score >= 2 && !CLUB.test(q)) return { by: 'card', card: best.card.id, text: best.card.short }
   if (GAME.test(q)) return { by: 'app', go: 'game', text: 'המשחק עוד בבנייה. הוא ייפתח אחרי שיהיה אישור הורים מסודר.' }
 
+  const club = CLUB.test(q)
+  const site = club || o.ai ? await readPublicInfo() : ''
+  if (/חוג|סניף|אימון/.test(q) && /כמה|מחיר|עלות|עולה|מתי|יום|ימים|שעה|שעות|איפה|אילו|איזה|יש/.test(q)) {
+    const lines = classLines(site, q)
+    if (lines.length) return { by: 'site', text: `${lines.length > 1 ? 'אלה החוגים:' : 'החוג:'}\n${lines.join('\n')}` }
+  }
+
   if (o.ai) {
     if (!o.aiAllowed()) return { by: 'unsure', text: 'שאלתם הרבה בזמן קצר 🙂 חכו כמה דקות, או בחרו תרגיל מהרשימה.' }
-    const cards = CLUB.test(q) ? [] : findCards(q).slice(0, 2).map((x) => cardText(x.card))
-    const info = [...cards, pickInfo(await readPublicInfo(), q)].filter(Boolean).join('\n\n')
+    const cards = club ? [] : findCards(q).slice(0, 2).map((x) => cardText(x.card))
+    const info = [...cards, pickInfo(site, q)].filter(Boolean).join('\n\n')
     if (info) {
       const a = await askAi(q, info, (o.before ?? []).slice(-2))
       if (a.ok && grounded(a.text, info) && !isPrivateTopic(a.text)) return { by: 'ai', text: a.text }
-      if (!a.ok && a.reason !== 'unknown') return { by: 'unsure', text: best ? best.card.short : `העומס גבוה עכשיו ואני לא מצליח לענות. ${UNSURE}`, card: best?.card.id }
     }
   }
-  return best && !CLUB.test(q) ? { by: 'card', card: best.card.id, text: best.card.short } : { by: 'unsure', text: UNSURE }
+  const lines = club ? quoteLines(site, q) : []
+  if (lines.length) return { by: 'site', text: `זה מה שכתוב באתר:\n${lines.join('\n')}` }
+  return best && !club ? { by: 'card', card: best.card.id, text: best.card.short } : { by: 'unsure', text: UNSURE }
 }

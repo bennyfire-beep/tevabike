@@ -8,7 +8,7 @@ const HE: Record<string, string> = {
   Netherlands: 'הולנד', Germany: 'גרמניה', Italy: 'איטליה', Spain: 'ספרד', Australia: 'אוסטרליה', 'New Zealand': 'ניו זילנד', Ireland: 'אירלנד', Norway: 'נורווגיה',
   Sweden: 'שוודיה', Denmark: 'דנמרק', Belgium: 'בלגיה', Slovenia: 'סלובניה', Czechia: 'צ׳כיה', 'Czech Republic': 'צ׳כיה', Poland: 'פולין', Colombia: 'קולומביה', Brazil: 'ברזיל',
   Argentina: 'ארגנטינה', Chile: 'צ׳ילה', Ecuador: 'אקוודור', Japan: 'יפן', China: 'סין', 'South Africa': 'דרום אפריקה', Latvia: 'לטביה', Andorra: 'אנדורה', Romania: 'רומניה',
-  Hungary: 'הונגריה', Bulgaria: 'בולגריה', Israel: 'ישראל', Portugal: 'פורטוגל', Luxembourg: 'לוקסמבורג', Thailand: 'תאילנד', Indonesia: 'אינדונזיה', Venezuela: 'ונצואלה',
+  Hungary: 'הונגריה', Bulgaria: 'בולגריה', Israel: 'ישראל', Portugal: 'פורטוגל', Slovakia: 'סלובקיה', Finland: 'פינלנד', Greece: 'יוון', Croatia: 'קרואטיה', Ukraine: 'אוקראינה', Mexico: 'מקסיקו', Lithuania: 'ליטא', Estonia: 'אסטוניה', Luxembourg: 'לוקסמבורג', Thailand: 'תאילנד', Indonesia: 'אינדונזיה', Venezuela: 'ונצואלה',
 }
 const day = (iso: string) => new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(iso))
 
@@ -29,7 +29,7 @@ export default function Results({ results }: { results: ResultView[] }) {
     <div className="tb-results">
       {results.map((r) => (
         <details key={r.id} open={results.length < 3 || undefined}>
-          <summary>{r.title} {r.year}{r.men[0] && <small dir="ltr">🥇 {r.men[0].name}</small>}</summary>
+          <summary>{r.title} {r.year}{r.men[0] && <small>{[r.men[0], r.women[0]].filter(Boolean).map((p) => p.name).join(' · ')}</small>}</summary>
           <div className="cols"><List label="גברים" places={r.men} /><List label="נשים" places={r.women} /></div>
           <p>נכון לעדכון האחרון של הדף, {day(r.asOf)}. ייתכן שהיו תחרויות מאז. מקור: <a href={r.url} target="_blank" rel="noopener noreferrer">ויקיפדיה</a>, ברישיון <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>.</p>
         </details>

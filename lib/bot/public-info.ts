@@ -35,3 +35,25 @@ export function pickInfo(info: string, question: string): string {
   for (const { b } of ranked) if (out.length + b.length < MAX_CHARS) out += `${b}\n\n`
   return out.trim()
 }
+
+/** Days and prices of the weekly classes, word for word from the site. No AI, so no mistakes in a price. */
+export function classLines(info: string, question: string): string[] {
+  const block = info.split(/\n(?=## )/).find((b) => b.startsWith('## חוגים')) ?? ''
+  let lines = block.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).replace(/₪(\d[\d,]*)/g, '$1 ₪'))
+  const branch = ['משגב', 'גילון', 'צורית', 'ביריה', 'פרוד', 'אמירים', 'מטה אשר'].filter((b) => question.includes(b))
+  if (branch.length) lines = lines.filter((l) => branch.some((b) => l.includes(b)))
+  const adults = /מבוגר|נשים|גברים|בשבילי|חשמלי/.test(question), kids = /ילד|נוער|נער|(^|\s)ה?(בן|בת|בני) /.test(question)
+  if (adults !== kids) {
+    const some = lines.filter((l) => (adults ? l.includes('מבוגרים') : !l.includes('מבוגרים')))
+    if (some.length) lines = some
+  }
+  return lines
+}
+
+/** The site's own lines that hold the question's words, for when the AI is not there to phrase an answer. */
+export function quoteLines(info: string, question: string): string[] {
+  const topics = ['מורזין', 'דרום', 'יהל', 'סשן', 'open session', 'sleep', 'סליפ', 'קורס', 'מחנה', 'הקפצות', 'סדנ', 'השכר', 'חנות'].filter((t) => question.toLowerCase().includes(t))
+  if (!topics.length) return []
+  return info.split('\n').map((l) => l.replace(/^[-#\s]+/, '').trim())
+    .filter((l) => l.length > 20 && l.length < 260 && !l.startsWith('[') && topics.some((t) => l.toLowerCase().includes(t))).slice(0, 3)
+}
