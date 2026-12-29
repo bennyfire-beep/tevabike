@@ -1,4 +1,4 @@
-"""captions.json -> captions.ass: short RTL phrases, the spoken word lit in yellow. usage: make-captions.py captions.json out.ass"""
+"""captions.json -> captions.ass: short RTL phrases, the spoken word lit in purple (#B46BFF). usage: make-captions.py captions.json out.ass"""
 import json, sys
 C = json.load(open(sys.argv[1])); t = lambda s: f"0:{int(s//60):02d}:{s%60:05.2f}"
 out = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 0", "ScaledBorderAndShadow: yes", "", "[V4+ Styles]",
@@ -10,6 +10,6 @@ for i, ph in enumerate(C):
     end = min(ph[-1][2] + .35, nxt)
     for k, (w, a, b) in enumerate(ph):
         b = ph[k+1][1] if k+1 < len(ph) else end
-        txt = " ".join((r"{\c&H1EE0FF&}" if j == k else r"{\c&HFFFFFF&}") + x[0] for j, x in enumerate(ph))
+        txt = " ".join((r"{\c&HFF6BB4&}" if j == k else r"{\c&HFFFFFF&}") + x[0] for j, x in enumerate(ph))
         out.append(f"Dialogue: 0,{t(a)},{t(b)},W,,0,0,0,,{txt}")
 open(sys.argv[2], "w").write("\n".join(out) + "\n")
