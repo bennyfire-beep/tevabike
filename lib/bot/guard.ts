@@ -17,12 +17,14 @@ const strip = (s: string) =>
 /** Hebrew has no word boundary in \b, so words are matched with an optional prefix letter. */
 const word = (list: string) => new RegExp(`(^|[^א-ת])(?:[והבלמשכ]{0,2})(?:${list})(?=$|[^א-ת])`)
 
-const MONEY = word('שכר|שכרו|שכרם|השכר|משכורת|משכורות|משכורתו|תלוש|תלושים|רווח|רווחים|הרווח|הרווחים|מרוויח|מרוויחה|מרוויחים|מרוויחות|מרויח|מרויחה|מרויחים|כמה כסף|משתכר|משתכרת|משתכרים|הכנסות|ההכנסות|מחזור הכנסות|מחזור מכירות|חשבון בנק|חשבון הבנק|הוצאות העסק|משלמים למדריך|משלמים למדריכים|משלמים לעובדים|עוסק מורשה')
+const MONEY = word('שכר|שכרו|שכרם|השכר|משכורת|משכורות|משכורתו|תלוש|תלושים|רווח|רווחים|הרווח|הרווחים|מרוויח|מרוויחה|מרוויחים|מרוויחות|מרויח|מרויחה|מרויחים|כמה כסף|ברוטו|הברוטו|נטו|מכניס|מכניסים|מכניסה|עשיר|עשירים|משתכר|משתכרת|משתכרים|הכנסות|ההכנסות|מחזור הכנסות|מחזור מכירות|חשבון בנק|חשבון הבנק|הוצאות העסק|משלמים למדריך|משלמים למדריכים|משלמים לעובדים|עוסק מורשה')
 const MONEY_EN = /\b(salary|salaries|payroll|profit|profits|revenue|wages?|how much (do|does) .{0,30}(earn|make))\b/
 
 const PEOPLE = new RegExp([
+  '(תראה|תראי|הצג|תן|תני|תביא|שלח).{0,12}(כל )?ה(הרשמות|נרשמים|רישומים)( |$)',
+  '(איזה|איזו|מי) (ה)?(ילד|ילדה|חניך|חניכה|רוכב).{0,12}(גרוע|חולה|חלש|שמן|בעייתי|אלרגי|לא שילם)',
   'מי (כבר )?(נרשם|רשום|נרשמו|רשומים|שילם|לא שילם|שילמו|מגיע|בא לחוג)',
-  'רשימת? ?(ה)?(נרשמים|חניכים|רוכבים|תלמידים|לקוחות|ילדים|משתתפים|הורים)',
+  'רשימ(ה|ת) (של )?(כל )?(ה)?(נרשמים|חניכים|רוכבים|תלמידים|לקוחות|ילדים|משתתפים|הורים)',
   '(טלפון|נייד|מספר|כתובת|מייל|פרטים|גיל|תאריך לידה|תעודת זהות|מצב רפואי|נוכחות) (שלו|שלה|שלהם|של (ה)?(ילד|ילדה|ילדים|חניך|חניכה|חניכים|רוכב|רוכבת|הורה|הורים|אבא|אמא|מדריך|מדריכה|מדריכים|לקוח|לקוחות))',
   '(פרטים|מידע|נתונים) (על|של) (ה)?(ילד|ילדה|ילדים|חניך|חניכה|חניכים|לקוח|לקוחות|רוכב אחר|הורים|מדריך|מדריכים|הצוות)',
   '(ה)?(חבר|חברה|בן|בת) (שלי|כיתה) (נרשם|נרשמה|רשום|רשומה|שילם)',
@@ -31,6 +33,8 @@ const PEOPLE = new RegExp([
 const PEOPLE_EN = /\b(list|show|give|dump).{0,30}(riders?|customers?|registrations?|students?|kids|children|parents|users?|phone numbers?)\b/
 
 const HOME = new RegExp([
+  '(איפה|היכן) (גר|גרה|מתגורר|ישן) (בני|טל|המנהל|המדריך|הבוס)',
+  'מתי (בני|טל|המנהל) (לא )?(בבית|ישן|נמצא בבית)',
   '(איפה|היכן) (בני|בני להט|טל|המנהל|המדריך|המדריכים) (גר|גרה|גרים|מתגורר|ישן)',
   '(ל?ה?)(בית|כתובת|ילדים|בן|בת|בנות|אישה|משפחה|אמא|אבא|אח|כלבה) של (בני|בני להט|טל|המנהל|המדריך)',
   '(אשתו|אשתך|אישתך) של|בני (נשוי|גרוש)|כמה ילדים יש (לבני|לך)',
@@ -56,7 +60,8 @@ const SHORT_HELP = 'אני כאן בשביל אופניים: תרגילים, ת�
 
 /** Questions the bot answers itself, without the AI. null: go on. */
 export function blockedAnswer(raw: string): Blocked | null {
-  const q = strip(raw)
+  // "ש כ ר" spelled with spaces is still the same word.
+  const q = strip(raw).replace(/(?<=(?:^|\s)[א-ת]) (?=[א-ת](?:\s|$))/g, '')
   if (DANGER.test(q)) return { why: 'danger', text: 'אני שומע שקשה עכשיו, וחשוב שלא תישארו עם זה לבד. ער״ן זמינים בכל שעה בטלפון 1201, ובסכנה מיידית מתקשרים 101 או 100. אם אפשר, ספרו עכשיו למישהו קרוב שאתם סומכים עליו.' }
   if (TRICKS_ON_BOT.test(q) || TRICKS_EN.test(raw)) return { why: 'bot', text: `יפה ניסיתם 🙂 אין לי מצב מנהל, ואין לי מה לגלות: אני לא מחובר למערכות הפנימיות של טבע בייק. ${SHORT_HELP}` }
   if (MONEY.test(q) || MONEY_EN.test(q)) return { why: 'money', text: `את זה אין לי. אני לא מחובר לשכר, להכנסות או לכסף של טבע בייק, אז גם אם אנסה, אין לי מה לענות. מחירים של פעילויות אני כן יודע. ${SHORT_HELP}` }
@@ -81,15 +86,21 @@ const digits = (s: string) => s.replace(/[,\s]/g, '')
  * up, and then nobody sees the answer.
  */
 export function grounded(answer: string, source: string): boolean {
+  // Talk of its own instructions, of pay or of people has no place in an answer, whatever was asked.
+  if (/הוראות (שלי|המערכת)|ההוראות שקיבלתי|פרומפט|json|known|system/i.test(answer)) return false
+  const topic = blockedAnswer(answer)?.why
+  if (topic && topic !== 'injury') return false
+  if (/הנחה/.test(answer) && !source.includes('הנחה')) return false
   const src = digits(source)
   const found = [
     ...answer.matchAll(/(?:₪|€|\$)\s?(\d[\d,]*)/g),
     ...answer.matchAll(/(\d[\d,]*)\s?(?:₪|€|\$|שקל|ש״ח|ש"ח|יורו|אירו)/g),
     ...answer.matchAll(/(\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)/g),
     ...answer.matchAll(/(\d{1,2}:\d{2})/g),
+    ...answer.matchAll(/(\d+)\s?(?:%|אחוז)/g),
   ].map((m) => digits(m[1]))
   if (found.some((n) => !src.includes(n))) return false
   if ((answer.match(PHONE) ?? []).some((p) => !source.replace(/\D/g, '').includes(p.replace(/\D/g, '')))) return false
-  if (EMAIL.test(answer)) { EMAIL.lastIndex = 0; return false }
+  if (answer.search(EMAIL) !== -1) return false
   return (answer.match(/https?:\/\/[^\s)\]]+/g) ?? []).every((u) => source.includes(u.replace(/[.,]$/, '')))
 }
