@@ -1,8 +1,9 @@
 'use client'
 import Image from 'next/image'
 import { useState } from 'react'
+import ActivityIcon from '@/components/ActivityIcon'
 import {
-  CALENDAR_PRIORITY, CALENDAR_TYPES, CALENDAR_TYPE_META, DEFAULT_CTA, MONTHS_HE, canRegister, parseDay,
+  CALENDAR_PRIORITY, CALENDAR_TYPES, CALENDAR_TYPE_META, DEFAULT_CTA, MONTHS_HE, activityIcon, canRegister, longDates, parseDay, weekdays,
   type CalendarEventType, type CalendarItem,
 } from '@/lib/calendar-events'
 
@@ -22,7 +23,6 @@ const PINK_TEXT = '#A81E6C' // PINK for small text: enough contrast on white and
 const DARK = '#0C1814'
 const GREY = '#56635C'
 const DOW = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש']
-const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const dayKey = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`
@@ -31,20 +31,6 @@ const dayKey = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)
 const schoolStartYear = (now: Date) => (now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1)
 
 type Normalized = CalendarItem & { s: Date; e: Date }
-
-/** "1 בינואר", "21–22 בינואר" or "25 ביולי – 1 באוגוסט". */
-function longDates({ s, e }: Normalized) {
-  const name = (d: Date) => `${d.getDate()} ב${MONTHS_HE[d.getMonth()]}`
-  if (s.getTime() === e.getTime()) return name(s)
-  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) return `${s.getDate()}–${name(e)}`
-  return `${name(s)} – ${name(e)}`
-}
-/** Weekday before the date. A trip of a week or more goes without it. */
-function weekdays({ s, e }: Normalized) {
-  const nights = Math.round((e.getTime() - s.getTime()) / 864e5)
-  if (nights === 0) return `יום ${DAYS_HE[s.getDay()]}, `
-  return nights < 6 ? `${DAYS_HE[s.getDay()]}–${DAYS_HE[e.getDay()]}, ` : ''
-}
 
 const external = (link: string) => (link.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' })
 
@@ -62,6 +48,7 @@ const CSS = `
 .tbcal-pic img { object-fit:cover; object-position:center top; }
 @media (max-width:560px) { .tbcal-pic { flex-basis:104px; } }
 .tbcal-body { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:16px; color:${DARK}; }
+.tbcal-head { display:flex; align-items:center; gap:12px; margin-bottom:4px; }
 .tbcal-body b { color:${PINK_TEXT}; font-size:16px; font-weight:800; }
 .tbcal-body h3 { margin:0; font-size:20px; font-weight:900; line-height:1.25; }
 .tbcal-body p { margin:0 0 8px; font-size:15px; line-height:1.5; color:${GREY}; }
@@ -154,7 +141,7 @@ export default function YearCalendar({ events, today }: { events: CalendarItem[]
 
       {open.length > 0 && (
         <section aria-labelledby="tbcal-open-h">
-          <h2 id="tbcal-open-h">אירועים פתוחים להרשמה</h2>
+          <h2 id="tbcal-open-h">פעילויות פתוחות להרשמה</h2>
           <ul className="tbcal-open">
             {open.map((ev) => (
               <li key={ev.id}>
@@ -163,8 +150,13 @@ export default function YearCalendar({ events, today }: { events: CalendarItem[]
                     <div className="tbcal-pic"><Image src={ev.image} alt="" fill sizes="132px" /></div>
                   )}
                   <div className="tbcal-body">
-                    <b>{weekdays(ev)}{longDates(ev)}</b>
-                    <h3>{ev.title}</h3>
+                    <div className="tbcal-head">
+                      <ActivityIcon name={activityIcon(ev)} size={52} />
+                      <div>
+                        <b>{weekdays(ev)}{longDates(ev)}</b>
+                        <h3>{ev.title}</h3>
+                      </div>
+                    </div>
                     {ev.note && <p>{ev.note}</p>}
                     <span className="tbcal-go">{ev.cta ?? DEFAULT_CTA}</span>
                   </div>
