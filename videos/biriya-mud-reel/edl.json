@@ -1,0 +1,17 @@
+{"_": "out = seconds on the reel; every shot runs until the next one. Ride section cuts sit on the 126 BPM beat (0.47619 s).", "total": 28.05,
+ "video": [
+  {"out": 0, "clip": "2634", "in": 1.5},
+  {"out": 2.45, "clip": "2641", "in": 0.3, "eq": "saturation=0.85"},
+  {"out": 4.15, "clip": "2636", "in": 7.5, "eq": "saturation=0.85"},
+  {"out": 7.5, "clip": "2643", "in": 0.4, "eq": "gamma=1.35"},
+  {"out": 8.9, "clip": "2642", "in": 3.7, "eq": "saturation=0.9"},
+  {"out": 10.25, "clip": "2634", "in": 11.75},
+  {"out": 11.4286, "clip": "b89b0ac0", "in": 9.4},
+  {"out": 13.3333, "clip": "2642", "in": 0.9, "eq": "saturation=0.9"},
+  {"out": 15.2381, "clip": "2643", "in": 1.9, "eq": "gamma=1.35"},
+  {"out": 16.6667, "clip": "2649", "in": 0.7, "eq": "gamma=1.5:contrast=1.15"},
+  {"out": 18.5714, "clip": "2648", "in": 1.75, "eq": "gamma=1.3"},
+  {"out": 20.0, "clip": "2650", "in": 0.6, "eq": "gamma=1.2"},
+  {"out": 22.8571, "clip": "2638", "in": 4.4}],
+ "voice": [{"out": 0, "stem": 0, "dur": 11.4286}, {"out": 22.8571, "stem": 11.4286, "dur": 5.0}],
+ "ride_sound": [11.4286, 22.8571]}
