@@ -352,7 +352,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           <form onSubmit={submit} noValidate>
             <input
               ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={step?.id === 'notes' ? 1000 : 300}
-              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step?.input ? 'כתבו כאן' : 'שאלו אותי…'}
+              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : 'שאלו אותי…'}
               inputMode={step?.input === 'number' ? 'numeric' : step?.input === 'tel' ? 'tel' : step?.input === 'email' ? 'email' : 'text'}
               autoComplete={step?.id === 'full_name' ? 'name' : step?.id === 'phone' ? 'tel' : step?.id === 'email' ? 'email' : 'off'}
             />
