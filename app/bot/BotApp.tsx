@@ -250,7 +250,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   async function talk() {
     if (rec.current) { rec.current.stop(); return }
     if (busy) return
-    hush(); unlockSpeech()
+    hush(); unlockSpeech(); setMenu(false)
     try {
       setMode('listen')
       rec.current = await record((l) => { level.current = l }, (sound) => { rec.current = null; void heard(sound) })
@@ -309,7 +309,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         )}
       </section>
 
-      <section className="tb-log" role="log" aria-live="polite">
+      <section className="tb-log" role="log" aria-live="polite" onClickCapture={() => setMenu(false)}>
         {who === null ? (
           <div className="tb-gate">
             <h1>מי איתי?</h1>
@@ -323,7 +323,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       </section>
 
       {who && (
-        <section className="tb-foot">
+        <section className="tb-foot" onClickCapture={() => setMenu(false)}>
           {saveFailed && reg && <button type="button" className="tb-main" disabled={busy} onClick={() => save(reg.answers, reg.id)}>לנסות שוב</button>}
           {step?.options && (
             <div className="tb-chips tb-options">

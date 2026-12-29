@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
   const tag = (at: number) => String.fromCharCode(...new Uint8Array(wav.slice(at, at + 4)))
   if (wav.byteLength < 8_000 || wav.byteLength > MAX_BYTES || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return fail('לא שמעתי. נסו שוב.', 400)
   const t = await transcribe(wav)
+  if (!t.ok && process.env.VERCEL_ENV === 'preview') return fail('בגרסת הניסיון אני שומע ומצייר את הקול, אבל הבנת הדיבור עוד לא מחוברת. בינתיים אפשר להקליד.', 503)
   if (!t.ok) return fail(t.reason === 'busy' ? 'יש עומס על הדיבור. אפשר להמשיך בהקלדה.' : 'הדיבור לא זמין כרגע. אפשר להמשיך בהקלדה.', 503)
   return t.text ? NextResponse.json({ text: t.text }) : fail('לא שמעתי. נסו שוב.', 422)
 }

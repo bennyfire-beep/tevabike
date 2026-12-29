@@ -29,7 +29,7 @@ export default function Results({ results }: { results: ResultView[] }) {
     <div className="tb-results">
       {results.map((r) => (
         <details key={r.id} open={results.length < 3 || undefined}>
-          <summary>{r.title} {r.year}{r.men[0] && <small>{[r.men[0], r.women[0]].filter(Boolean).map((p) => p.name).join(' · ')}</small>}</summary>
+          <summary>{r.title} {r.year}{r.men[0] && <small>{[r.men[0] && `גברים: ${r.men[0].name}`, r.women[0] && `נשים: ${r.women[0].name}`].filter(Boolean).join(' · ')}</small>}</summary>
           <div className="cols"><List label="גברים" places={r.men} /><List label="נשים" places={r.women} /></div>
           <p>נכון לעדכון האחרון של הדף, {day(r.asOf)}. ייתכן שהיו תחרויות מאז. מקור: <a href={r.url} target="_blank" rel="noopener noreferrer">ויקיפדיה</a>, ברישיון <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>.</p>
         </details>
