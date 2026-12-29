@@ -98,7 +98,12 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }, [preview])
 
   useEffect(() => {
-    if (items.length > 2) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    if (items.length <= 2) return
+    // The last question goes to the top, so a long answer is read from its start.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const mine = end.current?.parentElement?.querySelectorAll('.tb-msg.me')
+    const at = mine?.[mine.length - 1] ?? end.current
+    at?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
   }, [items, busy, step?.id])
 
   /** Says it on the track: aloud when there is a voice, otherwise the rider jumps for about as long. */
