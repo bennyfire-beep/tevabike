@@ -23,10 +23,13 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // English vision page for the Haifa park. A static page on purpose: it has its
-  // own look, without the Hebrew menu, chat and popups of the rest of the site.
+  // English and Hebrew vision pages for the Haifa park. Static on purpose: they have
+  // their own look, without the Hebrew menu, chat and popups of the rest of the site.
   async rewrites() {
-    return [{ source: "/haifa-park", destination: "/haifa-park/index.html" }];
+    return [
+      { source: "/haifa-park", destination: "/haifa-park/index.html" },
+      { source: "/haifa-park/he", destination: "/haifa-park/he.html" },
+    ];
   },
   async headers() {
     return [
