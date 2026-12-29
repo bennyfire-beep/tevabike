@@ -28,9 +28,10 @@ const DARK = '#0C1814'
 const OFF_WHITE = '#F5F2EE'
 
 async function calendarEvents(today: string) {
+  const db = adminDb()
   const [rows, premium] = await Promise.all([
-    supabase.from('site_calendar_events').select(CALENDAR_SELECT).order('start_date', { ascending: true }),
-    adminDb()?.from('trips').select('trip_start, trip_end').eq('slug', PREMIUM_SLUG).eq('is_open', true).maybeSingle() ?? null,
+    (db ?? supabase).from('site_calendar_events').select(CALENDAR_SELECT).order('start_date', { ascending: true }),
+    db?.from('trips').select('trip_start, trip_end').eq('slug', PREMIUM_SLUG).eq('is_open', true).maybeSingle() ?? null,
   ])
   if (rows.error) console.error('[calendar] query failed:', rows.error.message)
   if (premium?.error) console.error('[calendar] trip read failed:', premium.error.message)

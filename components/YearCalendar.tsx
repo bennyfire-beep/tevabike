@@ -39,8 +39,12 @@ function longDates({ s, e }: Normalized) {
   if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) return `${s.getDate()}–${name(e)}`
   return `${name(s)} – ${name(e)}`
 }
-const weekdays = ({ s, e }: Normalized) =>
-  s.getTime() === e.getTime() ? `יום ${DAYS_HE[s.getDay()]}` : `${DAYS_HE[s.getDay()]}–${DAYS_HE[e.getDay()]}`
+/** Weekday before the date. A trip of a week or more goes without it. */
+function weekdays({ s, e }: Normalized) {
+  const nights = Math.round((e.getTime() - s.getTime()) / 864e5)
+  if (nights === 0) return `יום ${DAYS_HE[s.getDay()]}, `
+  return nights < 6 ? `${DAYS_HE[s.getDay()]}–${DAYS_HE[e.getDay()]}, ` : ''
+}
 
 const external = (link: string) => (link.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' })
 
@@ -159,7 +163,7 @@ export default function YearCalendar({ events, today }: { events: CalendarItem[]
                     <div className="tbcal-pic"><Image src={ev.image} alt="" fill sizes="132px" /></div>
                   )}
                   <div className="tbcal-body">
-                    <b>{weekdays(ev)}, {longDates(ev)}</b>
+                    <b>{weekdays(ev)}{longDates(ev)}</b>
                     <h3>{ev.title}</h3>
                     {ev.note && <p>{ev.note}</p>}
                     <span className="tbcal-go">{ev.cta ?? DEFAULT_CTA}</span>

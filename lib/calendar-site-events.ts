@@ -33,7 +33,7 @@ export function siteEvents(premium: { trip_start: string; trip_end: string } | n
 
   list.push(event(
     'instructors-course', course.COURSE_START, course.COURSE_END, 'other', 'קורס מדריכי רכיבה טכנית',
-    `${course.COURSE_LOCATION}, בשיתוף מכללת משגב`, '/instructors-course#course-form', '/instructors-course-hero.jpg',
+    `${course.COURSE_LOCATION}, בשיתוף מכללת משגב`, '/instructors-course#course-form', '/events/instructors-course-thumb.jpg',
   ))
 
   if (sleepRide.REGISTRATION_OPEN) list.push(event(
@@ -51,13 +51,13 @@ export function siteEvents(premium: { trip_start: string; trip_end: string } | n
   list.push(event(
     'morzine-youth', starts[0], ends[ends.length - 1], 'camp', 'מורזין נוער 2027',
     YOUTH_OPTION_LIST.map((o) => `${o.title}: עד ${parseDay(o.end).getDate()}.${parseDay(o.end).getMonth() + 1}`).join(' · '),
-    '/morzine-2027#register', '/morzine-youth-cover.jpg',
+    '/morzine-2027#register', '/events/morzine-youth-thumb.jpg',
   ))
 
   // Joining starts with a riding video on WhatsApp, not with a form.
   if (premium) list.push(event(
     'morzine-vip', premium.trip_start, premium.trip_end, 'camp', PREMIUM_NAME,
-    'שבוע רכיבה למבוגרים באלפים הצרפתיים', PREMIUM_PATH, '/morzine-premium/hero-riders.jpg', 'לפרטים והצטרפות',
+    'שבוע רכיבה למבוגרים באלפים הצרפתיים', PREMIUM_PATH, '/events/morzine-vip-thumb.jpg', 'לפרטים והצטרפות',
   ))
 
   if (!shuttles.REGISTRATION_CLOSED) for (const d of shuttles.DATES) list.push(event(
