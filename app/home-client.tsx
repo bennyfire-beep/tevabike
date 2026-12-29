@@ -149,7 +149,7 @@ export default function HomeClient({ activities }: { activities: ReactNode }) {
           <img
             src="/logo.png"
             alt="Tev Bike"
-            style={{ height: 64, borderRadius: 8, marginBottom: 24, boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}
+            style={{ height: 64, borderRadius: 8, margin: '0 auto 24px', boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}
           />
 
           {/* Headline */}
