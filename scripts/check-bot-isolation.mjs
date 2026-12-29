@@ -12,7 +12,7 @@ const START = ['app/bot', 'app/api/bot', 'lib/bot']
 const FORBIDDEN_FILES = /^(app\/(admin|student|auth|login)\/|lib\/(admin|whatsapp-(?!optin\.ts)|gemini|groq|register-bot-server|registration-notify|payment-links-server|site-knowledge|site-content|payroll|salary|instructor(?!s-course\.ts)|staff|expense|invoice|rivhit|make))/
 const FORBIDDEN_TEXT = [
   /SERVICE_ROLE/, /adminDb/,
-  /\.from\(\s*['"`](?!site_calendar_events['"`]|trips['"`])/, // the only two tables, both public
+  /\.from\(\s*['"`](?!site_calendar_events['"`])/, // the only table, public
   /\.rpc\(/, /auth\.(getUser|getSession|admin)/,
 ]
 /** The environment names the bot may read. */

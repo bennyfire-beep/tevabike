@@ -3,7 +3,8 @@
 // see only what the site shows everyone.
 import { CALENDAR_SELECT, canRegister, formatEventRange, type CalendarEvent, type CalendarItem } from '@/lib/calendar-events'
 import { mergeCalendar, siteEvents } from '@/lib/calendar-site-events'
-import { PREMIUM_SLUG } from '@/lib/morzine-premium'
+import { readPublicInfo } from '@/lib/bot/public-info'
+import { PREMIUM_NAME } from '@/lib/morzine-premium'
 import { isPrivateTopic } from '@/lib/not-public'
 import { supabase } from '@/lib/supabase'
 
@@ -24,15 +25,23 @@ function needs(e: CalendarItem): string {
 
 export const todayIL = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())
 
+/** Morzine VIP's dates as the site's public text gives them while it is open. The trips table itself is closed to visitors. */
+export function premiumFrom(info: string): { trip_start: string; trip_end: string } | null {
+  const line = info.split('\n').find((l) => l.startsWith(PREMIUM_NAME))
+  const m = line && /(\d{1,2})\.(\d{1,2})\.(\d{4})–(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(line)
+  if (!m) return null
+  const iso = (d: string, mo: string, y: string) => `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`
+  return { trip_start: iso(m[1], m[2], m[3]), trip_end: iso(m[4], m[5], m[6]) }
+}
+
 export async function readActivities(): Promise<Activity[]> {
   const today = todayIL()
-  const [rows, premium] = await Promise.all([
+  const [rows, info] = await Promise.all([
     supabase.from('site_calendar_events').select(CALENDAR_SELECT).gte('start_date', today).order('start_date', { ascending: true }),
-    supabase.from('trips').select('trip_start, trip_end').eq('slug', PREMIUM_SLUG).eq('is_open', true).maybeSingle(),
+    readPublicInfo(),
   ])
   if (rows.error) console.error('[bot/activities] calendar read failed:', rows.error.message)
-  if (premium.error) console.error('[bot/activities] trip read failed:', premium.error.message)
-  return mergeCalendar((rows.data ?? []) as unknown as CalendarEvent[], siteEvents(premium.data ?? null, today))
+  return mergeCalendar((rows.data ?? []) as unknown as CalendarEvent[], siteEvents(premiumFrom(info), today))
     .filter((e) => canRegister(e, today) && !isPrivateTopic(`${e.title} ${e.note ?? ''} ${e.link}`))
     .map((e) => ({ id: e.id, title: e.title, when: formatEventRange(e), note: e.note ?? '', link: e.link!, cta: e.cta ?? 'להרשמה', needs: needs(e) }))
 }
