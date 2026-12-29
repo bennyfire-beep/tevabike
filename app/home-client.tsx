@@ -127,7 +127,7 @@ export default function HomeClient({ activities }: { activities: ReactNode }) {
     <main style={{ fontFamily: 'inherit', background: '#fff', color: DARK, overflowX: 'hidden' }}>
 
       {/* ════════════════════════════ HERO ════════════════════════════ */}
-      <section style={{ position: 'relative', height: 'calc(100svh - 230px)', minHeight: 580, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <section style={{ position: 'relative', height: 'calc(100svh - 230px)', minHeight: 590, paddingTop: 66, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
         {/* Video background */}
         <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
           <iframe
@@ -149,7 +149,7 @@ export default function HomeClient({ activities }: { activities: ReactNode }) {
           <img
             src="/logo.png"
             alt="Tev Bike"
-            style={{ height: 72, borderRadius: 8, marginBottom: 36, boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}
+            style={{ height: 64, borderRadius: 8, marginBottom: 24, boxShadow: '0 8px 32px rgba(0,0,0,0.35)' }}
           />
 
           {/* Headline */}
@@ -186,12 +186,6 @@ export default function HomeClient({ activities }: { activities: ReactNode }) {
             <a href="/register" className="btn-primary">הירשמו עכשיו</a>
             <a href="#classes" className="btn-outline">גלה את החוגים</a>
           </div>
-        </div>
-
-        {/* Scroll indicator */}
-        <div className="scroll-indicator" style={{ position: 'absolute', bottom: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-          <div style={{ width: 1, height: 36, background: `linear-gradient(to bottom, transparent, rgba(255,255,255,0.35))` }} />
-          <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, letterSpacing: '0.1em' }}>SCROLL</span>
         </div>
       </section>
 

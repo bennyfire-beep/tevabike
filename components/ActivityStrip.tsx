@@ -12,7 +12,7 @@ const MAX = 6
 const CSS = `
 .tbact { background:#fff; padding:28px 20px 36px; }
 .tbact-in { max-width:1160px; margin:0 auto; }
-.tbact-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 20px; margin-bottom:18px; }
+.tbact-top { display:flex; flex-wrap:wrap; align-items:center; gap:2px 24px; margin-bottom:18px; }
 .tbact h2 { margin:0; font-size:clamp(24px,3.4vw,34px); font-weight:900; letter-spacing:-0.02em; color:#0C1814; }
 .tbact-all { display:inline-flex; align-items:center; min-height:44px; font-size:16px; font-weight:800; color:#A81E6C; text-decoration:underline; text-underline-offset:4px; }
 .tbact ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:14px; }
@@ -46,7 +46,7 @@ export default function ActivityStrip({ events, today }: { events: CalendarItem[
               <li key={ev.id}>
                 <a className="tbact-tile" href={ev.link ?? undefined} {...out}>
                   <ActivityIcon name={activityIcon(ev)} />
-                  <b>{weekdays(range)}{longDates(range)}</b>
+                  <b>{ev.end_date ? '' : weekdays(range)}{longDates(range)}</b>
                   <h3>{ev.title}</h3>
                   <em>{ev.cta ?? DEFAULT_CTA}</em>
                 </a>
