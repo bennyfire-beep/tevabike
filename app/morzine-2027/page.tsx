@@ -392,7 +392,7 @@ export default function MorzineYouthPage() {
         )}
 
         {/* טופס הרשמה */}
-        <h2 style={h2}>הרשמה</h2>
+        <h2 id="register" style={{ ...h2, scrollMarginTop: 90 }}>הרשמה</h2>
         <fieldset style={{ border: 'none', padding: 0, margin: '0 0 18px' }}>
           <legend style={{ ...label, padding: 0 }}>לכמה זמן מצטרפים? *</legend>
           <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>

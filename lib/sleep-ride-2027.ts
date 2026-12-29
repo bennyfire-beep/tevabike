@@ -18,6 +18,9 @@ export const CAMP_TITLE_HE = 'מחנה רכיבת שטח ולילה עם החב�
 export const CAMP_PLACE = 'מועדון טבע בייק, רקפת, משגב'
 export const CAMP_DATES = 'חמישי–שישי, 21–22.1.2027'
 export const CAMP_DATES_SHORT = '21–22.1.2027'
+// The same dates for the site calendar (/calendar). Change them together.
+export const CAMP_START_DATE = '2027-01-21'
+export const CAMP_END_DATE = '2027-01-22'
 export const CAMP_START = 'חמישי 21.1.2027 בשעה 15:30'
 export const CAMP_END = 'שישי 22.1.2027 בשעה 12:00'
 export const ARRIVAL = 'הגעה: חמישי 21.1.2027, 15:30'

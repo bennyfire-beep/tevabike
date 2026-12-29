@@ -6,6 +6,9 @@
 // email will pick them up automatically.
 
 export const COURSE_DATES_LABEL = "7–8 בינואר 2027 · ימי חמישי ושישי"
+// The same dates for the site calendar (/calendar). Change both together.
+export const COURSE_START = "2027-01-07"
+export const COURSE_END = "2027-01-08"
 export const COURSE_HOURS_LABEL = "יישלחו לאחר ההרשמה"
 export const PAYMENT_REQUIRED_NOTE =
   "לסיום הרישום יש להעביר תשלום. ההרשמה תיחשב רק לאחר ביצוע התשלום."
