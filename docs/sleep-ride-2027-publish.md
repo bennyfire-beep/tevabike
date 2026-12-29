@@ -16,9 +16,9 @@ Page: `/sleep-and-ride-2027` · config: `lib/sleep-ride-2027.ts` · status: **pu
 3. ✅ Set `REGISTRATION_OPEN = true` in `lib/sleep-ride-2027.ts`.
 4. Optional ₪-test: there is no ₪1 test link for this event (iCredit is live; preview deployments
    cannot receive the IPN). The first real registration is the end-to-end check.
-5. Merge to `main` (publishes the page, the home-page card and the /calendar card), then open the
+5. Merge to `main` (publishes the page, the home-page card and its entry on /calendar), then open the
    live link and check it.
-6. ✅ Add the dates to the year calendar (no link column there; the linked card is on /calendar):
+6. ✅ Add the dates to the year calendar (the link to the form comes from `lib/calendar-site-events.ts`):
 
 ```sql
 insert into site_calendar_events (start_date, end_date, type, title, note)

@@ -5,6 +5,9 @@
 
 export const TRIP_TITLE = 'טיול הדרום'
 export const TRIP_DATES = 'שלישי–חמישי, 26–28.1.2027'
+// The same dates for the site calendar (/calendar). Change them together.
+export const TRIP_START = '2027-01-26'
+export const TRIP_END = '2027-01-28'
 
 // Row in `paid_events` (edited at /admin/coordinator/paid-events): the room
 // prices and the WhatsApp group link live there, not in code.

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { DATE_SHORT, FLYER, FLYER_ALT, FLYER_H, FLYER_PRICE, FLYER_W, PAGE_PATH, PRICE_KEY, START } from '@/lib/open-session'
 
 // One linked card for the monthly Open Session & Burger, shown in the home
-// page's upcoming-events area and on /calendar. The price comes from the
+// page's upcoming-events area. The price comes from the
 // coordinator's paid-events screen; until it loads, the flyer price shows.
 
 export default function OpenSessionCard() {
