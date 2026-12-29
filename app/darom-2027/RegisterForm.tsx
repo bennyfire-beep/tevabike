@@ -266,7 +266,7 @@ export default function RegisterForm({ testCode, prices, vanSeatsLeft }: { testC
         {sending ? 'מעבירים לתשלום…' : testPayment ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : f.room ? `להרשמה ותשלום ${prices[f.room].toLocaleString('he-IL')} ₪ ←` : 'להרשמה ותשלום ←'}
       </button>
       <p className="text-xs text-center" style={{ color: '#7E948A' }}>
-        התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
+        משלמים רק כאן באתר, בכרטיס אשראי, בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
       </p>
     </div>
   )

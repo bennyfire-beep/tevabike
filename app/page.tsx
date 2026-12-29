@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import SleepRideCard from '@/components/SleepRideCard'
 import OpenSessionCard from '@/components/OpenSessionCard'
 import { EARLY_BIRD_SLOTS, YOUTH_OPTIONS } from '@/lib/morzine-youth'
+import { RAMPS_LIVE } from '@/lib/ramps'
 
 // ─── Brand ───────────────────────────────────────────────────────────────────
 const PINK      = '#D4288A'
@@ -520,6 +521,7 @@ export default function Home() {
                 { label: 'הרשמה',   href: '/register' },
                 { label: 'למה אנחנו', href: '#why'    },
                 { label: 'חנות',     href: '/shop'    },
+                ...(RAMPS_LIVE ? [{ label: 'רמפות ומתקנים', href: '/ramps' }] : []),
                 { label: 'ניהול',    href: '/admin'    },
               ].map(l => (
                 <div key={l.label} style={{ marginBottom: 10 }}>

@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { tshirtOrderHtml, sendEmail, BENNY_EMAIL, type TshirtLine } from '@/lib/tshirt-order-email'
 import { HIDDEN_TSHIRT_SLUGS } from '@/lib/tshirt-hidden'
+import { splitFullName } from '@/lib/full-name'
 import { MAX_AMOUNT, MAX_DESCRIPTION, payPath } from '@/lib/payment-links'
 import { newCode, shopPayUrl } from '@/lib/payment-links-server'
 import { HOLD_MINUTES } from '@/lib/tshirt-stock-server'
@@ -73,6 +74,9 @@ export async function POST(req: NextRequest) {
   const customer_email = clean(body.customer_email, MAX_EMAIL)
   if (!customer_name || !customer_phone || !customer_email) {
     return NextResponse.json({ error: 'missing_fields' }, { status: 400 })
+  }
+  if (!splitFullName(customer_name)) {
+    return NextResponse.json({ error: 'bad_name' }, { status: 400 })
   }
   const fulfillment = body.fulfillment === 'delivery' ? 'delivery' : 'pickup'
   const delivery_address = fulfillment === 'delivery' ? clean(body.delivery_address, MAX_ADDRESS) : null

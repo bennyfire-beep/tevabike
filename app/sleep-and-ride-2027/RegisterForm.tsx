@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
+import { FULL_NAME_ERROR, FULL_NAME_LABEL, splitFullName } from '@/lib/full-name'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
 import { CAPACITY, EVENT_SLUG, PARENT_DECLARATION, PHOTO, TEST_PRICE, TIERS, type Tier } from '@/lib/sleep-ride-2027'
 
@@ -59,7 +60,7 @@ export default function RegisterForm({ prices, testCode }: { prices: TierPrices;
     if (!f.rider_first_name.trim() || !f.rider_last_name.trim()) return setError('חסרים שם פרטי ושם משפחה של הרוכב/ת')
     if (!/^\d{1,2}$/.test(f.rider_age.trim())) return setError('יש למלא גיל')
     if (!tier) return setError('יש לבחור תעריף')
-    if (!f.parent_name.trim()) return setError('חסר שם ההורה')
+    if (!splitFullName(f.parent_name)) return setError(FULL_NAME_ERROR)
     if (!phoneOk(f.parent_phone)) return setError('מספר הנייד של ההורה לא תקין')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.parent_email.trim())) return setError('כתובת המייל לא תקינה')
     if (!f.city.trim()) return setError('חסר יישוב')
@@ -133,7 +134,7 @@ export default function RegisterForm({ prices, testCode }: { prices: TierPrices;
       <fieldset>
         <legend className={h3}>פרטי ההורה</legend>
         <div className="grid sm:grid-cols-2 gap-3">
-          {field('parent_name', 'שם ההורה *', { autoComplete: 'name' })}
+          {field('parent_name', `${FULL_NAME_LABEL} של ההורה *`, { autoComplete: 'name' })}
           {field('parent_phone', 'נייד ההורה *', { type: 'tel', inputMode: 'tel', dir: 'ltr', autoComplete: 'tel' })}
           {field('parent_email', 'מייל (לאישור ולחשבונית) *', { type: 'email', dir: 'ltr', autoComplete: 'email' })}
           {field('city', 'יישוב *', { autoComplete: 'address-level2' })}
@@ -206,7 +207,7 @@ export default function RegisterForm({ prices, testCode }: { prices: TierPrices;
         {sending ? 'מעבירים לתשלום…' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : tier ? `להרשמה ותשלום ${prices[tier]} ₪ ←` : 'להרשמה ותשלום ←'}
       </button>
       <p className="text-xs text-center">
-        התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
+        משלמים רק כאן באתר, בכרטיס אשראי, בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
       </p>
     </form>
   )

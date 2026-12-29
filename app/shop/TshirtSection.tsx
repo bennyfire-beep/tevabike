@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { HIDDEN_TSHIRT_SLUGS } from "@/lib/tshirt-hidden";
+import { FULL_NAME_ERROR, FULL_NAME_LABEL, splitFullName } from "@/lib/full-name";
 
 const C = {
   brand: "#D4288A",
@@ -113,16 +114,13 @@ export default function TshirtSection() {
 
   useEffect(() => {
     let cancelled = false;
-    // ?tab=tshirts&test=1: רק מוצרי בדיקה (category = 'test'), שלא מופיעים בחנות.
-    // עוברים את כל המסלול האמיתי: מלאי, הזמנה, תשלום ב-iCredit וחשבונית.
-    const testMode = new URLSearchParams(window.location.search).get("test") === "1";
     Promise.all([
       supabase
         .from("tshirt_products")
         .select(
           "slug, name, description, image_urls, sizes, requires_back_name, preorder_price, regular_price, preorder_active, on_sale, preorder_deadline_label"
         )
-        .eq("category", testMode ? "test" : "clothing")
+        .eq("category", "clothing")
         .not("slug", "in", `(${HIDDEN_TSHIRT_SLUGS.join(",")})`)
         .order("display_order", { ascending: true }),
       supabase.from("tshirt_shop_settings").select("is_active, coming_soon_message, shipping_price").eq("id", true).maybeSingle(),
@@ -208,6 +206,10 @@ export default function TshirtSection() {
     if (cart.length === 0) return;
     if (!form.customer_name.trim() || !form.customer_phone.trim()) {
       alert("נא למלא שם וטלפון");
+      return;
+    }
+    if (!splitFullName(form.customer_name)) {
+      alert(FULL_NAME_ERROR);
       return;
     }
     if (!form.customer_email.trim()) {
@@ -331,7 +333,7 @@ export default function TshirtSection() {
             {anyStock ? "איך מזמינים" : "הזמנה מוקדמת עד ה-20 באוקטובר"}
           </p>
           <ul className="space-y-1">
-            <li>💳 תשלום מאובטח באשראי. ההזמנה נחשבת רק לאחר תשלום מלא</li>
+            <li>💳 משלמים רק כאן באתר, בכרטיס אשראי, בעמוד מאובטח. ההזמנה נחשבת רק לאחר תשלום מלא</li>
             {anyPreorder && (
               <li>📦 {anyStock ? "פריטים בהזמנה מוקדמת: " : ""}אספקה תוך 70 יום מה-20 באוקטובר, ונשלח לכם מייל כשיגיעו</li>
             )}
@@ -639,7 +641,7 @@ export default function TshirtSection() {
                 <input
                   className={input}
                   style={inputStyle}
-                  placeholder="שם מלא *"
+                  placeholder={`${FULL_NAME_LABEL} *`}
                   value={form.customer_name}
                   onChange={(e) => set("customer_name", e.target.value)}
                 />
