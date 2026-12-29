@@ -82,6 +82,41 @@ html.a11y-high-contrast.a11y-grayscale {
   filter: contrast(1.5) grayscale(1);
 }
 
+/* ─── Navbar row ──────────────────────────────── */
+/* On narrow screens the links stay on one line and the row scrolls sideways. */
+.nav-links {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  min-width: 0;
+}
+.nav-activities {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #7B2CBF;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.nav-activities:hover { background: #F3E8FA; }
+.nav-links a:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.nav-links .nav-activities:focus-visible { outline-color: #D4288A; }
+@media (max-width: 1100px) {
+  .nav-links {
+    overflow-x: auto;
+    margin-inline-start: 16px;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links .nav-link { flex: none; white-space: nowrap; }
+}
+
 /* ─── Navbar link hover ───────────────────────── */
 .nav-link {
   color: rgba(255,255,255,0.75);

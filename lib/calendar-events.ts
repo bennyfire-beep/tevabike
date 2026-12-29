@@ -21,7 +21,15 @@ export type CalendarItem = CalendarEvent & {
   /** The words on the button. Default: DEFAULT_CTA. */
   cta?: string
   image?: string | null
+  /** Default: by type, see activityIcon(). */
+  icon?: ActivityIconName
 }
+
+/** Drawn in components/ActivityIcon.tsx. */
+export type ActivityIconName = 'burger' | 'course' | 'tent' | 'desert' | 'alps' | 'vip' | 'van' | 'trophy' | 'bike'
+
+export const activityIcon = (e: CalendarItem): ActivityIconName =>
+  e.icon ?? (e.type === 'competition' ? 'trophy' : e.type === 'camp' ? 'tent' : 'bike')
 
 export const DEFAULT_CTA = 'להרשמה'
 
@@ -62,4 +70,21 @@ export function formatEventRange(e: Pick<CalendarEvent, 'start_date' | 'end_date
   if (s.getMonth() === en.getMonth() && s.getFullYear() === en.getFullYear())
     return `${s.getDate()}–${en.getDate()} ב${MONTHS_HE[s.getMonth()]} ${s.getFullYear()}`
   return `${s.getDate()}/${s.getMonth() + 1}/${s.getFullYear()} – ${en.getDate()}/${en.getMonth() + 1}/${en.getFullYear()}`
+}
+
+const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+type DayRange = { s: Date; e: Date }
+
+/** "1 בינואר", "21–22 בינואר" or "25 ביולי – 1 באוגוסט". */
+export function longDates({ s, e }: DayRange) {
+  const name = (d: Date) => `${d.getDate()} ב${MONTHS_HE[d.getMonth()]}`
+  if (s.getTime() === e.getTime()) return name(s)
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) return `${s.getDate()}–${name(e)}`
+  return `${name(s)} – ${name(e)}`
+}
+/** Weekday before the date. A trip of a week or more goes without it. */
+export function weekdays({ s, e }: DayRange) {
+  const nights = Math.round((e.getTime() - s.getTime()) / 864e5)
+  if (nights === 0) return `יום ${DAYS_HE[s.getDay()]}, `
+  return nights < 6 ? `${DAYS_HE[s.getDay()]}–${DAYS_HE[e.getDay()]}, ` : ''
 }

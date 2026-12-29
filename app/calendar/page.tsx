@@ -1,11 +1,7 @@
 import type { Metadata } from 'next'
 import YearCalendar from '@/components/YearCalendar'
-import { adminDb } from '@/lib/admin-api'
-import { CALENDAR_SELECT, type CalendarEvent } from '@/lib/calendar-events'
-import { mergeCalendar, siteEvents } from '@/lib/calendar-site-events'
-import { PREMIUM_SLUG } from '@/lib/morzine-premium'
+import { readCalendar } from '@/lib/calendar-read'
 import { todayInIsrael } from '@/lib/ride-sessions'
-import { supabase } from '@/lib/supabase'
 
 // ============================================================
 // לוח שנה — חגים, ימים ללא פעילות, מחנות, טיולים ואירועים. לחיצה על אירוע מובילה להרשמה שלו.
@@ -18,7 +14,7 @@ import { supabase } from '@/lib/supabase'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'לוח שנה — טבע בייק',
+  title: 'הפעילויות ולוח השנה — טבע בייק',
   description: 'לוח הפעילות השנתי של טבע בייק: אירועים, מחנות וטיולים עם הרשמה ישירה, חגים וימים ללא פעילות.',
 }
 
@@ -27,20 +23,9 @@ const PINK_TEXT = '#A81E6C'
 const DARK = '#0C1814'
 const OFF_WHITE = '#F5F2EE'
 
-async function calendarEvents(today: string) {
-  const db = adminDb()
-  const [rows, premium] = await Promise.all([
-    (db ?? supabase).from('site_calendar_events').select(CALENDAR_SELECT).order('start_date', { ascending: true }),
-    db?.from('trips').select('trip_start, trip_end').eq('slug', PREMIUM_SLUG).eq('is_open', true).maybeSingle() ?? null,
-  ])
-  if (rows.error) console.error('[calendar] query failed:', rows.error.message)
-  if (premium?.error) console.error('[calendar] trip read failed:', premium.error.message)
-  return mergeCalendar((rows.data ?? []) as unknown as CalendarEvent[], siteEvents(premium?.data ?? null, today))
-}
-
 export default async function CalendarPage() {
   const today = todayInIsrael()
-  const events = await calendarEvents(today)
+  const events = await readCalendar(today)
 
   return (
     <main dir="rtl" style={{ background: OFF_WHITE, minHeight: '100vh', padding: '56px 24px 88px' }}>
@@ -50,9 +35,9 @@ export default async function CalendarPage() {
             לוח שנה
           </span>
           <h1 style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.8rem)', fontWeight: 900, color: DARK, margin: '14px 0 8px', letterSpacing: '-0.025em' }}>
-            לוח הפעילות השנתי
+            הפעילויות שלנו
           </h1>
-          <p style={{ color: '#56635C', fontSize: 17, margin: 0 }}>לוחצים על אירוע ונרשמים. חגים וימים ללא פעילות מופיעים כאן גם.</p>
+          <p style={{ color: '#56635C', fontSize: 17, margin: 0 }}>לוחצים על פעילות ונרשמים. חגים וימים ללא פעילות נמצאים בלוח השנה למטה.</p>
         </div>
 
         <YearCalendar events={events} today={today} />
