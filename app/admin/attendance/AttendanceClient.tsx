@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase'
 import {
   ManageShell, useManageUser, Btn, Note, ErrorBox, C, DAY_NAMES, inputStyle, labelStyle,
 } from '@/components/ManageShell'
+import ExtraInstructorDialog, { type InstructorAnswer } from '@/components/ExtraInstructorDialog'
+import { creditedIds, needsMoreInstructors } from '@/lib/lesson-pay'
 
 type Group   = { id: string; name: string; branch: string; days_of_week: number[] | null; start_time: string | null; end_time: string | null }
 type Student = { id: string; full_name: string; chosen_day: number | null; track: string | null }
@@ -34,6 +36,9 @@ function AttendanceInner() {
   const [saving,   setSaving]   = useState(false)
   const [error,    setError]    = useState('')
   const [saved,    setSaved]    = useState(false)
+  const [staff,    setStaff]    = useState<{ id: string; name: string; active: boolean | null }[]>([])
+  // Too many riders for whoever is credited: holds the credited ids while asking.
+  const [askWho,   setAskWho]   = useState<string[] | null>(null)
 
   // ── Groups ──
   useEffect(() => {
@@ -46,6 +51,8 @@ function AttendanceInner() {
         if (err) setError('טעינת הקבוצות נכשלה: ' + err.message)
         else setGroups((data ?? []) as Group[])
       })
+    supabase.from('admin_roles').select('id, name, active').eq('role', 'instructor').order('name')
+      .then(({ data }) => setStaff(data ?? []))
   }, [])
 
   const group  = groups.find(g => g.id === groupId)
@@ -91,7 +98,7 @@ function AttendanceInner() {
     s => s.track !== 'once_weekly' || s.chosen_day === null || s.chosen_day === weekday,
   )
 
-  async function save() {
+  async function save(answer?: InstructorAnswer) {
     if (!groupId || !date || !group) return
     setSaving(true)
     setError('')
@@ -100,10 +107,17 @@ function AttendanceInner() {
       // 1. One lesson row per group/date, so the salaries report can count it.
       const { data: existingSession } = await supabase
         .from('class_sessions')
-        .select('id')
+        .select('id, type, instructor_id, instructor_ids, is_combined')
         .eq('group_id', groupId)
         .eq('session_date', date)
         .maybeSingle()
+
+      const credit = existingSession
+        ?? { instructor_id: user?.role === 'instructor' ? user.adminRoleId : null, instructor_ids: null, is_combined: false }
+      if (!answer && needsMoreInstructors(credit, presentCount)) { setAskWho(creditedIds(credit)); return }
+      const patch = !answer ? {}
+        : answer.combined ? { is_combined: true }
+        : { instructor_ids: [...new Set([...((credit.instructor_ids ?? []) as string[]), ...answer.extraIds])] }
 
       let sessionId = existingSession?.id ?? null
 
@@ -121,7 +135,8 @@ function AttendanceInner() {
             start_time:    group.start_time,
             end_time:      group.end_time,
             status:        'open',
-            present_count: expected.filter(s => marks[s.id]).length,
+            present_count: presentCount,
+            ...patch,
           })
           .select('id')
           .single()
@@ -129,10 +144,11 @@ function AttendanceInner() {
         if (sErr) throw new Error('יצירת השיעור נכשלה: ' + sErr.message)
         sessionId = created.id
       } else {
-        await supabase
+        const { error: uErr } = await supabase
           .from('class_sessions')
-          .update({ present_count: expected.filter(s => marks[s.id]).length })
+          .update({ present_count: presentCount, ...patch })
           .eq('id', sessionId)
+        if (uErr) throw new Error('עדכון השיעור נכשל: ' + uErr.message)
       }
 
       // 2. Replace this group/date's marks wholesale — attendance has no
@@ -160,6 +176,7 @@ function AttendanceInner() {
       }
 
       setSaved(true)
+      setAskWho(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'השמירה נכשלה')
     } finally {
@@ -172,6 +189,14 @@ function AttendanceInner() {
   return (
     <>
       <ErrorBox>{error}</ErrorBox>
+      {askWho && (
+        <ExtraInstructorDialog
+          present={presentCount} lesson={group?.name ?? ''}
+          credited={askWho.map(id => staff.find(i => i.id === id)?.name ?? '?')}
+          options={staff.filter(i => i.active !== false && !askWho.includes(i.id))}
+          busy={saving} error={error} onAnswer={save} onClose={() => setAskWho(null)}
+        />
+      )}
 
       <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: 15, marginBottom: 16, display: 'grid', gap: 12 }}>
         <div>
@@ -270,7 +295,7 @@ function AttendanceInner() {
 
           {/* Sticky save bar — reachable with a thumb on a phone */}
           <div style={{ position: 'sticky', bottom: 0, background: C.bg, paddingTop: 10, paddingBottom: 12 }}>
-            <Btn onClick={save} disabled={saving} style={{ width: '100%', fontSize: 16, padding: '14px 0' }}>
+            <Btn onClick={() => save()} disabled={saving} style={{ width: '100%', fontSize: 16, padding: '14px 0' }}>
               {saving ? 'שומר...' : saved ? '✓ נשמר — שמור שוב' : 'שמירת נוכחות'}
             </Btn>
           </div>

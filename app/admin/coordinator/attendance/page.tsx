@@ -6,6 +6,8 @@ import { saveAttendance as persistAttendance, GEFEN_HOURLY_RATE } from '@/lib/at
 import { useCoordinator } from '@/lib/coordinator-context'
 import { isBenny } from '@/lib/salary-access'
 import { isGefenUser, GEFEN_INSTRUCTOR_NAMES, createGefenSession, notifyGefenSchool, parseChildrenNames, GEFEN_LESSON_OPTIONS, GEFEN_SCHOOLS, gefenLessonLabel } from '@/lib/gefen-access'
+import ExtraInstructorDialog, { type InstructorAnswer } from '@/components/ExtraInstructorDialog'
+import { creditedIds, needsMoreInstructors } from '@/lib/lesson-pay'
 import RiderForm from '@/components/RiderForm'
 
 const BRANCH_COLOR: Record<string, string> = {
@@ -32,6 +34,7 @@ type Session = {
   gefen_children?: string[] | null
   activity_name: string | null
   instructor_ids: string[] | null
+  is_combined: boolean | null
 }
 type Rider       = { id: string; full_name: string; phone: string | null }
 type Instructor  = { id: string; name: string; active: boolean }
@@ -66,6 +69,8 @@ export default function AttendancePage() {
   const [loadingSess, setLoadingSess] = useState(false)
   const [saving, setSaving]     = useState(false)
   const [savedMsg, setSavedMsg] = useState('')
+  const [askWho, setAskWho]     = useState(false)
+  const [askError, setAskError] = useState('')
 
   // Add-rider-from-system search
   const [adding, setAdding]       = useState(false)
@@ -133,7 +138,7 @@ export default function AttendancePage() {
     setAtt({})
     const { data } = await supabase
       .from('class_sessions')
-      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids')
+      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids, is_combined')
       .eq('session_date', date)
       .order('class_name')
     setSessions((data ?? []) as Session[])
@@ -188,7 +193,7 @@ export default function AttendancePage() {
         instructor_ids: ids.length ? ids : null,
         duration: parseFloat(newHours) || 1.5, status: 'open',
       })
-      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids')
+      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids, is_combined')
       .single()
     if (error) { alert(error.message); setCreating(false); return }
     const s = data as unknown as Session
@@ -236,7 +241,7 @@ export default function AttendancePage() {
         instructor_ids: spInstructors,
         status: 'open',
       })
-      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids')
+      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids, is_combined')
       .single()
     if (error) { alert(error.message); setSpCreating(false); return }
     const s = data as unknown as Session
@@ -269,7 +274,7 @@ export default function AttendancePage() {
     // attendance panel like any other session.
     const { data: full } = await supabase
       .from('class_sessions')
-      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids')
+      .select('id, class_name, branch, session_date, duration, instructor_id, status, notes, group_id, start_time, end_time, type, is_gefen, gefen_children, activity_name, instructor_ids, is_combined')
       .eq('id', data?.id)
       .single()
     if (!full) { setGfCreating(false); return }
@@ -285,9 +290,20 @@ export default function AttendancePage() {
     if (mail.message) alert(mail.message)
   }
 
-  async function saveAttendance() {
+  async function saveAttendance(answer?: InstructorAnswer) {
     if (!selected || riders.length === 0) return
+    // Too many riders for whoever is credited: ask who else taught.
+    if (!answer && needsMoreInstructors(selected, presentCount)) { setAskError(''); setAskWho(true); return }
     setSaving(true)
+    if (answer) {
+      const patch = answer.combined ? { is_combined: true } : { instructor_ids: [...new Set([...(selected.instructor_ids ?? []), ...answer.extraIds])] }
+      const { data, error } = await supabase.from('class_sessions').update(patch).eq('id', selected.id).select('id')
+      if (error || !data?.length) { setAskError('השמירה נכשלה. נסו שוב.'); setSaving(false); return }
+      const next = { ...selected, ...patch }
+      setSelected(next)
+      setSessions(p => p.map(x => (x.id === next.id ? next : x)))
+      setAskWho(false)
+    }
     // Shared save flow: upserts attendance and recomputes the instructor pay.
     const res = await persistAttendance(selected, riders, attendance)
     if (res.error) { alert(res.error); setSaving(false); return }
@@ -712,7 +728,7 @@ export default function AttendancePage() {
                 {selected.start_time && <span style={{ color: '#7a8f7d', fontSize: 13 }}>🕒 {fmtTime(selected.start_time)}{selected.end_time ? `–${fmtTime(selected.end_time)}` : ''}</span>}
                 {selected.type === 'special'
                   ? <span style={{ color: '#7a8f7d', fontSize: 13 }}>👤 {(selected.instructor_ids ?? []).map(id => instructors.find(i => i.id === id)?.name).filter(Boolean).join(', ')}</span>
-                  : selected.instructor_id && <span style={{ color: '#7a8f7d', fontSize: 13 }}>👤 {instructors.find(i => i.id === selected.instructor_id)?.name}</span>}
+                  : <span style={{ color: '#7a8f7d', fontSize: 13 }}>👤 {creditedIds(selected).map(id => instructors.find(i => i.id === id)?.name).filter(Boolean).join(', ') || 'בלי מדריך'}{selected.is_combined ? ' · אימון משולב' : ''}</span>}
                 <div style={{ marginRight: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
                   <button onClick={() => setAdding(p => !p)} style={{ background: adding ? '#1a1e1c' : '#1f2a1f', color: adding ? '#7a8f7d' : '#b5e853', border: '1px solid #b5e85344', borderRadius: 20, padding: '5px 13px', fontFamily: 'Heebo, Arial, sans-serif', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                     {adding ? '✕ סגור' : '➕ הוסף חניך'}
@@ -732,6 +748,14 @@ export default function AttendancePage() {
                 </div>
               </div>
 
+              {askWho && (
+                <ExtraInstructorDialog
+                  present={presentCount} lesson={selected.class_name}
+                  credited={creditedIds(selected).map(id => instructors.find(i => i.id === id)?.name ?? '?')}
+                  options={instructors.filter(i => i.active && !creditedIds(selected).includes(i.id))}
+                  busy={saving} error={askError} onAnswer={saveAttendance} onClose={() => setAskWho(false)}
+                />
+              )}
               {adding && (
                 <div style={{ padding: '12px 20px', borderBottom: '1px solid #252b27', background: '#0d0f0e' }}>
                   <input
@@ -805,7 +829,7 @@ export default function AttendancePage() {
               {riders.length > 0 && (
                 <div style={{ padding: '14px 20px', borderTop: '1px solid #252b27', display: 'flex', alignItems: 'center', gap: 12 }}>
                   <button
-                    onClick={saveAttendance}
+                    onClick={() => saveAttendance()}
                     disabled={saving}
                     style={{ background: saving ? '#3a4f3a' : '#b5e853', color: saving ? '#7a8f7d' : '#0d0f0e', border: 'none', borderRadius: 8, padding: '10px 24px', fontFamily: 'Heebo, Arial, sans-serif', fontWeight: 700, fontSize: 14, cursor: saving ? 'default' : 'pointer' }}
                   >

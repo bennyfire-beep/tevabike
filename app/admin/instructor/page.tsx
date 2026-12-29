@@ -3,6 +3,8 @@
 // קבוע" checkbox + 🗑 remove-from-group, synced from the coordinator
 // attendance screen ("➕ הוסף חניך" now opens a search panel; "➕ חניך חדש"
 // moved inside it as the fallback for someone truly new to the system)
+import ExtraInstructorDialog, { type InstructorAnswer } from '@/components/ExtraInstructorDialog'
+import { creditedIds, needsMoreInstructors } from '@/lib/lesson-pay'
 import WorkAgreements from '@/components/WorkAgreements'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -108,6 +110,7 @@ type Session = {
   type: 'regular' | 'special' | null
   instructor_ids: string[] | null
   created_via?: string | null
+  is_combined?: boolean | null
 }
 type Group = {
   id: string
@@ -172,7 +175,7 @@ type PayReport = {
   specialCount: number
   workDays: number
   total: number
-  payModel: { model: string; flat: number; low: number; high: number; threshold: number }
+  payModel: { model: string; flat: number; low: number; mid: number | null; high: number; threshold: number; threshold2: number | null }
 }
 
 // ── Formatting ──────────────────────────────────────────────────────────────
@@ -473,9 +476,13 @@ function SalarySection({
 
           {report.payModel.model === 'by_attendance' && (
             <p style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: '12px 16px', color: C.muted, fontSize: 14, margin: '0 0 20px', lineHeight: 1.7 }}>
-              <span aria-hidden="true">ℹ️</span> השכר לשיעור נקבע לפי מספר החניכים שנכחו:
-              עד {report.payModel.threshold - 1} נוכחים — {fmtMoney(report.payModel.low)},
-              מ־{report.payModel.threshold} ומעלה — {fmtMoney(report.payModel.high)}.
+              <strong style={{ color: C.text }}>כמה מקבלים על אימון</strong><br />
+              עד {report.payModel.threshold - 1} ילדים: {fmtMoney(report.payModel.low)}<br />
+              {report.payModel.mid != null && report.payModel.threshold2 != null && (
+                <>{report.payModel.threshold}–{report.payModel.threshold2 - 1} ילדים: {fmtMoney(report.payModel.mid)}<br /></>
+              )}
+              {report.payModel.threshold2 ?? report.payModel.threshold} ילדים ומעלה: {fmtMoney(report.payModel.high)}<br />
+              כשיש כמה מדריכים, מחלקים את הילדים ביניהם, וכל מדריך מקבל את מלוא הסכום לפי החלק שלו.
             </p>
           )}
 
@@ -1097,6 +1104,9 @@ export default function InstructorPage() {
   // coTaughtPresent in lib/lesson-pay.ts — but never splits the pay itself.
   const [showCoPicker, setShowCoPicker] = useState(false)
   const [coSaving, setCoSaving]         = useState(false)
+  // Too many riders for whoever is credited: ask before saving.
+  const [askWho, setAskWho]             = useState(false)
+  const [askError, setAskError]         = useState('')
 
   // ── Today's travel report — per_km instructors only ───────────────────────
   const [travel,        setTravel]        = useState<TravelStatus | null>(null)
@@ -1180,7 +1190,7 @@ export default function InstructorPage() {
       const [sessRes, groupRes, staffRes, mineRes] = await Promise.all([
         supabase
           .from('class_sessions')
-          .select('id, class_name, branch, session_date, instructor_id, group_id, start_time, duration, type, instructor_ids, created_via')
+          .select('id, class_name, branch, session_date, instructor_id, group_id, start_time, duration, type, instructor_ids, created_via, is_combined')
           .eq('session_date', today)
           .order('start_time', { nullsFirst: true }),
         supabase
@@ -1394,10 +1404,19 @@ export default function InstructorPage() {
     }
   }, [today, openSession])
 
-  async function save() {
-    const s = session
+  async function save(answer?: InstructorAnswer) {
+    let s = session
     if (!s || riders.length === 0) return
+    if (!answer && needsMoreInstructors(s, presentCount)) { setAskError(''); setAskWho(true); return }
     setSaving(true)
+    if (answer) {
+      const patch = answer.combined ? { is_combined: true } : { instructor_ids: [...new Set([...(s.instructor_ids ?? []), ...answer.extraIds])] }
+      const { data, error } = await supabase.from('class_sessions').update(patch).eq('id', s.id).select('id')
+      if (error || !data?.length) { setAskError('השמירה נכשלה. נסו שוב.'); setSaving(false); return }
+      s = { ...s, ...patch }
+      setSession(s)
+      setAskWho(false)
+    }
     // Saved through the service-role route: attendance and its present_count
     // are what the pay reports price the lesson from.
     try {
@@ -1919,6 +1938,15 @@ export default function InstructorPage() {
         </div>
       )}
 
+      {askWho && (
+        <ExtraInstructorDialog
+          present={presentCount} lesson={session.class_name}
+          credited={creditedIds(session).map(id => instructorNames[id] ?? '?')}
+          options={activeInstructors.filter(i => !creditedIds(session).includes(i.id))}
+          busy={saving} error={askError} onAnswer={save} onClose={() => setAskWho(false)}
+        />
+      )}
+
       {showCoPicker && (
         <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: 16, marginBottom: 16 }}>
           <p style={{ margin: '0 0 10px', fontSize: 13, color: C.muted }}>
@@ -2052,7 +2080,7 @@ export default function InstructorPage() {
       {riders.length > 0 && (
         <div style={{ position: 'sticky', bottom: 0, marginTop: 20, paddingTop: 12, background: `linear-gradient(180deg, transparent, ${C.bg} 40%)` }}>
           <button
-            onClick={save}
+            onClick={() => save()}
             disabled={saving}
             style={{ width: '100%', minHeight: 64, background: saving ? C.surface2 : `linear-gradient(90deg, ${C.purple}, ${C.pink})`, color: saving ? C.muted : '#fff', border: 'none', borderRadius: 18, fontFamily: FONT, fontWeight: 900, fontSize: 20, cursor: saving ? 'default' : 'pointer', boxShadow: saving ? 'none' : '0 6px 20px rgba(168,85,247,0.35)' }}
           >

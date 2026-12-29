@@ -6,7 +6,8 @@ import { DEFAULT_HOURLY_RATE } from '@/lib/attendance'
 import { loadActivityPay } from '@/lib/activity-pay'
 import { gefenRateFor } from '@/lib/gefen-access'
 import { computeTravel, travelDetail } from '@/lib/travel'
-import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride } from '@/lib/lesson-pay'
+import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, creditedIds, headcountNote, needsMoreInstructors, sessionRateOverride } from '@/lib/lesson-pay'
+import ExtraInstructorDialog, { type InstructorAnswer } from '@/components/ExtraInstructorDialog'
 import { isSalaryAdmin, isBenny } from '@/lib/salary-access'
 import { currentMonth, monthBounds } from '@/lib/month'
 
@@ -77,6 +78,7 @@ type SessionRow = {
   is_gefen: boolean | null
   activity_name: string | null
   instructor_ids: string[] | null
+  is_combined: boolean | null
   duration: number | null
 }
 type Kind = 'regular' | 'special' | 'base' | 'travel' | 'activity'
@@ -127,6 +129,12 @@ export default function PayrollPage() {
   const [emailing, setEmailing] = useState(false)
   const [emailMsg, setEmailMsg] = useState('')
   const [activityError, setActivityError] = useState<string | null>(null)
+  // Lessons with more riders than their instructors normally take, or nobody credited.
+  const [unclear, setUnclear]   = useState<SessionRow[]>([])
+  const [staff, setStaff]       = useState<{ id: string; name: string; active: boolean }[]>([])
+  const [asking, setAsking]     = useState<SessionRow | null>(null)
+  const [askBusy, setAskBusy]   = useState(false)
+  const [askError, setAskError] = useState('')
 
   const load = useCallback(async (ym: string) => {
     setLoading(true)
@@ -140,7 +148,7 @@ export default function PayrollPage() {
 
     // Staff: names, both pay rates and monthly base for every role.
     const [{ data: roles }, { data: pay }] = await Promise.all([
-      supabase.from('admin_roles').select('id, name, role'),
+      supabase.from('admin_roles').select('id, name, role, active'),
       supabase.from('staff_pay').select('admin_role_id, hourly_rate, rate_per_lesson, lesson_pay_model, attendance_rate_low, attendance_rate_mid, attendance_rate_high, attendance_threshold, attendance_threshold_2, monthly_base, travel_type, travel_km, travel_rate, travel_monthly_amount'),
     ])
     const payOf: Record<string, any> = {}
@@ -185,10 +193,14 @@ export default function PayrollPage() {
     // absent lesson.
     const { data: sessions } = await supabase
       .from('class_sessions')
-      .select('id, instructor_id, class_name, branch, session_date, present_count, type, is_gefen, activity_name, instructor_ids, duration')
+      .select('id, instructor_id, class_name, branch, session_date, present_count, type, is_gefen, activity_name, instructor_ids, is_combined, duration')
       .gte('session_date', first)
       .lte('session_date', last)
       .order('session_date')
+
+    setUnclear(((sessions ?? []) as SessionRow[]).filter(s => needsMoreInstructors(s, s.present_count ?? 0)))
+    setStaff(((roles ?? []) as { id: string; name: string; role: string; active: boolean | null }[])
+      .filter(r => r.role === 'instructor').map(r => ({ id: r.id, name: r.name, active: r.active !== false })))
 
     // Per-month travel override, typed into the salary report.
     const { data: travelRows } = await supabase
@@ -300,7 +312,7 @@ export default function PayrollPage() {
             key: s.id + iid,
             name: nameOf[iid] ?? 'מדריך לא ידוע',
             kind: 'regular',
-            label: fixed ? `${s.class_name} · ${fixed.note}` : banded ? `${s.class_name} · ₪${rate} (${present} נוכחים)` : s.class_name,
+            label: fixed ? `${s.class_name} · ${fixed.note}` : banded ? `${s.class_name} · ${headcountNote(present, allCredited.length, s.is_combined)}` : s.class_name,
             branch: s.branch, date: s.session_date,
             present,
             pay: rate,
@@ -375,6 +387,18 @@ export default function PayrollPage() {
     if (!user) return
     load(month)
   }, [user, month, load])
+
+  async function answerInstructors(a: InstructorAnswer) {
+    if (!asking) return
+    setAskBusy(true); setAskError('')
+    const { data, error } = await supabase.from('class_sessions')
+      .update(a.combined ? { is_combined: true } : { instructor_ids: [...new Set([...(asking.instructor_ids ?? []), ...a.extraIds])] })
+      .eq('id', asking.id).select('id')
+    setAskBusy(false)
+    if (error || !data?.length) { setAskError('השמירה נכשלה. נסו שוב.'); return }
+    setAsking(null)
+    load(month)
+  }
 
   // Whole-session delete, right from a mispriced line item — for a session
   // opened by mistake (e.g. an instructor tapping the wrong entry on the
@@ -497,6 +521,30 @@ export default function PayrollPage() {
         <p role="alert" style={{ background: '#1c140d', border: '1px solid #ff8f6b55', borderRadius: 10, color: '#ff8f6b', padding: '10px 14px', fontSize: 13, margin: '0 0 16px' }}>
           הפעילויות שנחתמו מראש לא נטענו, ולכן הן חסרות בסכומים. רעננו את הדף.
         </p>
+      )}
+
+      {unclear.length > 0 && (
+        <section style={{ background: '#1c140d', border: '1px solid #ff8f6b55', borderRadius: 12, padding: '14px 16px', marginBottom: 20 }}>
+          <h3 style={{ margin: '0 0 4px', fontSize: 16, color: '#ff8f6b' }}>חסר מדריך ב־{unclear.length === 1 ? 'אימון אחד' : `${unclear.length} אימונים`}</h3>
+          <p style={{ margin: '0 0 10px', fontSize: 13, color: '#c9b8ad', lineHeight: 1.6 }}>יותר מ־10 ילדים למדריך, או בלי מדריך בכלל. מי שלא רשום לא מקבל שכר על האימון.</p>
+          {unclear.map(s => (
+            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '9px 0', borderTop: '1px solid #ff8f6b22', fontSize: 14 }}>
+              <span style={{ flex: 1, minWidth: 200 }}>
+                <strong>{new Date(s.session_date + 'T12:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} · {s.class_name}</strong>
+                {' · '}{s.present_count} ילדים · {creditedIds(s).map(id => staff.find(x => x.id === id)?.name ?? '?').join(', ') || 'בלי מדריך'}
+              </span>
+              <button onClick={() => { setAskError(''); setAsking(s) }} style={{ minHeight: 40, background: '#b5e853', color: '#10150f', border: 'none', borderRadius: 8, padding: '8px 16px', fontFamily: 'Heebo, Arial, sans-serif', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>השלמה</button>
+            </div>
+          ))}
+        </section>
+      )}
+      {asking && (
+        <ExtraInstructorDialog
+          present={asking.present_count ?? 0} lesson={asking.class_name}
+          credited={creditedIds(asking).map(id => staff.find(x => x.id === id)?.name ?? '?')}
+          options={staff.filter(x => x.active && !creditedIds(asking).includes(x.id))}
+          busy={askBusy} error={askError} onAnswer={answerInstructors} onClose={() => setAsking(null)}
+        />
       )}
 
       {/* KPI row */}

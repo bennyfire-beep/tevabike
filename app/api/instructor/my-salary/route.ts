@@ -4,7 +4,7 @@ import { DEFAULT_HOURLY_RATE } from '@/lib/attendance'
 import { gefenRateFor, gefenLessonLabel } from '@/lib/gefen-access'
 import { loadActivityPay } from '@/lib/activity-pay'
 import { computeTravel, travelDetail } from '@/lib/travel'
-import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, sessionRateOverride } from '@/lib/lesson-pay'
+import { lessonPayConfigOf, lessonRateFor, coTaughtPresent, headcountNote, sessionRateOverride } from '@/lib/lesson-pay'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "המשכורת שלי" — this month's pay for the signed-in instructor, and nobody
@@ -66,6 +66,7 @@ type SessionRow = {
   // for coTaughtPresent — not shown to the instructor.
   instructor_id: string | null
   instructor_ids: string[] | null
+  is_combined: boolean | null
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -87,7 +88,7 @@ export async function GET(req: NextRequest) {
       .eq('admin_role_id', adminRoleId)
       .maybeSingle(),
     db.from('class_sessions')
-      .select('id, class_name, activity_name, branch, session_date, present_count, duration, type, is_gefen, instructor_id, instructor_ids')
+      .select('id, class_name, activity_name, branch, session_date, present_count, duration, type, is_gefen, instructor_id, instructor_ids, is_combined')
       .or(credited)
       .gte('session_date', first)
       .lte('session_date', last)
@@ -197,7 +198,7 @@ export async function GET(req: NextRequest) {
         // model has a single rate, so saying "(N present)" there would mislead.
         label: fixed
           ? `${s.class_name} · ${fixed.note}`
-          : banded ? `${s.class_name ?? 'שיעור'} · ₪${rate} (${present} נוכחים)` : (s.class_name ?? 'שיעור'),
+          : banded ? `${s.class_name ?? 'שיעור'} · ${headcountNote(present, taughtBy.size, s.is_combined)}` : (s.class_name ?? 'שיעור'),
         branch: s.branch,
         date: s.session_date,
         present,

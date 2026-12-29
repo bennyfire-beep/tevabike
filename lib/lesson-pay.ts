@@ -111,6 +111,45 @@ export function coTaughtPresent(
   return n <= 1 ? p : Math.ceil(p / n)
 }
 
+// ── How many riders one instructor takes ─────────────────────────────────────
+// Usually 8 to 10. Above that somebody is missing from the lesson, so the
+// register asks who. Benny may take any number, and a combined lesson (an
+// instructor did not arrive) is the one accepted exception.
+export const RIDERS_PER_INSTRUCTOR = 10
+export const BENNY_INSTRUCTOR_ID = '71505ef8-ad76-40f7-91b6-291da09dc09b'
+
+type CreditedSession = {
+  type?: string | null
+  instructor_id: string | null
+  instructor_ids?: string[] | null
+  is_combined?: boolean | null
+}
+
+/** Everyone credited with a lesson, once each. */
+export function creditedIds(s: CreditedSession): string[] {
+  return [...new Set([...(s.instructor_id ? [s.instructor_id] : []), ...(s.instructor_ids ?? [])])]
+}
+
+/** Whether the lesson should ask who else taught it. */
+export function needsMoreInstructors(s: CreditedSession, present: number): boolean {
+  if (s.type === 'special' || present <= 0) return false
+  const ids = creditedIds(s)
+  if (!ids.length) return true
+  if (s.is_combined || ids.includes(BENNY_INSTRUCTOR_ID)) return false
+  return present > RIDERS_PER_INSTRUCTOR * ids.length
+}
+
+/** "17 ילדים, 2 מדריכים: 9 לכל אחד" — how the headcount behind a rate was reached. */
+export function headcountNote(present: number, instructors: number, combined?: boolean | null): string {
+  if (instructors > 1) {
+    const each = present / instructors
+    const band = coTaughtPresent(present, instructors)
+    const exact = Number.isInteger(each) ? '' : ` (${Math.round(each * 10) / 10}, מעוגל למעלה)`
+    return `${present} ילדים, ${instructors} מדריכים: ${band} לכל אחד${exact}`
+  }
+  return `${present} ילדים${combined ? ', אימון משולב' : ''}`
+}
+
 /**
  * What one ordinary lesson pays this instructor.
  *
