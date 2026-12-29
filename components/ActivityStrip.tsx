@@ -38,8 +38,8 @@ export default function ActivityStrip({ events, today }: { events: CalendarItem[
       <div className="tbact-in">
         <div className="tbact-top">
           <h2 id="tbact-h">הפעילויות הקרובות שלנו</h2>
-          <a className="tbact-all" href="/calendar">לכל הפעילויות ולוח השנה</a>
           <a className="tbact-mine" href="#yoman">הפעילויות ביומן שלי</a>
+          <a className="tbact-all" href="/calendar">לכל הפעילויות ולוח השנה</a>
         </div>
         <ul>
           {open.map((ev) => {

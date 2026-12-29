@@ -144,8 +144,8 @@ export default function CalendarPopup({ activities }: { activities: PopupActivit
             <fieldset>
               <legend>מי רוכב? <small>אפשר לסמן את שניהם</small></legend>
               <div className="tbyo-who">
-                <label><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />אני, מבוגר/ת שרוכב/ת</label>
-                <label><input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} />הילד/ה שלי, ואני ההורה</label>
+                <label><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />מבוגר/ת שרוכב/ת</label>
+                <label><input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} />הורה לילד/ה שרוכב/ת</label>
               </div>
             </fieldset>
 
