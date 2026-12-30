@@ -15,7 +15,7 @@ import { LEVELS, MEMBER_PRICE, RENTAL_PRICE, SUBSCRIPTION_PRICE } from '@/lib/ri
 import { FULL_NAME_ERROR, splitFullName } from '@/lib/full-name'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { tidy, type Hints } from '@/lib/bot/signup'
+import { detail, tidy, type Hints } from '@/lib/bot/signup'
 import type { Option, Step } from '@/lib/register-bot'
 
 export type Got = Record<string, string>
@@ -306,6 +306,13 @@ export function readField(x: Field, raw: string): Read {
 
 /** "בעצם חדר יחיד", "בעצם בן 12": an answer already given is changed, and what hung on it is asked again. */
 export function fixField(f: Form, a: Got, raw: string): Got | null {
+  const d = detail(raw)
+  if (d) {
+    const same = f.fields.filter((x) => x.kind === d.kind && a[x.key] !== undefined)
+    const x = same.find((x) => /emergency/.test(x.key) === d.emergency && (d.kind !== 'name' || same.length < 2 || /parent/.test(x.key) === d.parent || d.emergency))
+    const r = x && readField(x, d.value)
+    if (x && r?.ok && r.value !== a[x.key]) return { ...a, [x.key]: r.value }
+  }
   if (!/בעצם|תתקן|תתקני|תשנה|טעות|לא נכון|התכוונתי|סליחה/.test(raw)) return null
   const v = raw.replace(/^(לא[, ]+)?(בעצם|סליחה|טעות|תתקן ל|תתקן|תשנה ל|תשנה|התכוונתי ל?)[, ]*/, '').trim()
   for (const x of f.fields) {

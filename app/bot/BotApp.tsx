@@ -108,6 +108,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const opening = useRef(false)
   /** Spoken answers in a row that were not understood. */
   const misses = useRef(0)
+  const unfixed = useRef(false)
   const native = useRef(false)
   /** Someone spoke in this visit, so the end is said aloud too. */
   const spoke = useRef(false)
@@ -405,15 +406,17 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     add({ from: 'me', text: shown })
     setDraft('')
     const p = parseAnswer(step, tidy(step, raw))
-    const fix = !p.ok && !swap ? changed(reg.answers, more) : null
+    const fix = !p.ok && !swap ? changed(reg.answers, more, step.id === 'confirm' ? raw : '') : null
+    if (p.ok && step.id === 'confirm' && unfixed.current) { again(promptOf(step, reg.answers, hints)); return }
     if (!p.ok && !swap && !fix) {
       misses.current++
+      if (step.id === 'confirm') unfixed.current = true
       const text = step.id === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10" או "בעצם ביריה", או ללחוץ "חזרה שלב".' : byVoice.current ? p.error.replace(/^כתבו/, 'אמרו או כתבו') : p.error
       add({ from: 'bot', text })
       perform(text, byVoice.current)
       return
     }
-    misses.current = 0
+    misses.current = 0; unfixed.current = false
     const base: Answers = swap ? {} : fix ? fix.answers : { ...reg.answers, ...(p.ok ? { [step.id]: p.value } : {}) }
     const { answers: a, filled } = applyHints(base, hints)
     const n = nextStep(a)
@@ -423,18 +426,27 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     else void save(a, reg.id)
   }
 
+  /** Something was wrong and could not be corrected: a "yes" right after it is not yet a yes to the details. */
+  function again(details: string) {
+    unfixed.current = false
+    const text = `רגע לפני שממשיכים, זה מה שכתוב עכשיו.\n${details}`
+    add({ from: 'bot', text }); perform('זה מה שכתוב עכשיו. לרשום ככה? אפשר להגיד כן, או ללחוץ חזרה שלב.', byVoice.current)
+  }
+
   function answerForm(reg: Reg, x: NonNullable<Reg['form']>, st: FormStep, raw: string, shown: string) {
     add({ from: 'me', text: shown })
     setDraft('')
     const r = readField(st.field, raw)
     const fixed = r.ok ? null : fixField(x.f, x.got, raw)
+    if (r.ok && st.field.kind === 'confirm' && unfixed.current) { again(st.prompt); return }
     if (!r.ok && !fixed) {
       misses.current++
+      if (st.field.kind === 'confirm') unfixed.current = true
       const text = st.field.kind === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10", או ללחוץ "חזרה שלב".' : byVoice.current ? r.error.replace(/^כתבו/, 'אמרו או כתבו') : r.error
       add({ from: 'bot', text }); perform(text, byVoice.current)
       return
     }
-    misses.current = 0
+    misses.current = 0; unfixed.current = false
     const got = fixed ?? { ...x.got, [st.field.key]: r.ok ? r.value : '' }
     const form = { ...x, got, order: fixed ? x.order.filter((k) => k in got) : [...x.order, st.field.key] }
     const next: Reg = { ...reg, form }

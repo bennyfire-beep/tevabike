@@ -137,12 +137,30 @@ const without = (a: Answers, ...ids: StepId[]): Answers =>
   Object.fromEntries(Object.entries(a).filter(([k]) => !ids.includes(k as StepId)))
 
 /** "בעצם משגב": takes back an answer that was already given. null when nothing in the words differs from it. */
-export function changed(a: Answers, h: Hints): { answers: Answers; what: string } | null {
+/** "הטלפון הוא 054...", "השם של ההורה דנה כהן": a detail said again, to correct it. */
+export function detail(raw: string): { kind: 'phone' | 'email' | 'name'; value: string; parent: boolean; emergency: boolean } | null {
+  const parent = /הורה|אמא|אבא|שלי/.test(raw), emergency = /חירום/.test(raw)
+  const email = /[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+[^\s@<>".,]/.exec(raw)?.[0]
+  if (email) return { kind: 'email', value: email, parent, emergency }
+  const phone = /(?:\+?972|0)[\d -]{8,13}\d/.exec(raw)?.[0].replace(/\D/g, '').replace(/^972/, '0')
+  if (phone && /^0\d{8,9}$/.test(phone)) return { kind: 'phone', value: phone, parent, emergency }
+  const name = /(?:^|\s)ה?שם(?: המלא)?(?: של (?:הילדה|הילד|ההורה|הבן|הבת|אמא|אבא|הרוכבת|הרוכב)| שלי| שלו| שלה)?(?: הוא| זה)?[ :]+([א-תa-z'"׳״-]+(?: [א-תa-z'"׳״-]+){1,3})[.!]?$/i.exec(raw)?.[1]
+  return name ? { kind: 'name', value: name, parent, emergency } : null
+}
+
+export function changed(a: Answers, h: Hints, raw = ''): { answers: Answers; what: string } | null {
   if (h.branch && a.branch && h.branch !== a.branch) {
     return { answers: without(a, 'branch', 'track', 'day', 'session'), what: `סבבה, משנים ל${h.branch}.` }
   }
   if (h.child_age && a.child_age && h.child_age !== a.child_age) {
     return { answers: without(a, 'child_age'), what: `תיקנתי, גיל ${h.child_age}.` }
+  }
+  // In place, so everything after it stays.
+  const d = detail(raw)
+  const id: StepId | null = !d || d.emergency ? null : d.kind === 'name' ? (a.child_name && !d.parent ? 'child_name' : 'full_name') : d.kind
+  if (d && id && a[id]) {
+    const p = parseAnswer({ id, prompt: '' }, d.value)
+    if (p.ok && p.value !== a[id]) return { answers: { ...a, [id]: p.value }, what: 'תיקנתי.' }
   }
   return null
 }
