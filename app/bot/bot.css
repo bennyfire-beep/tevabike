@@ -9,7 +9,7 @@
 .tb-top { position: relative; flex-shrink: 0; padding-top: env(safe-area-inset-top); background: linear-gradient(180deg, #0C1814, #152A1E 90%); color: #fff; }
 .tb-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 0; }
 .tb-bar-btns { display: flex; gap: 6px; }
-.tb-bar-btns button { width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 19px; }
+.tb-bar-btns button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 19px; }
 .tb-track { height: clamp(120px, 21dvh, 190px); }
 .tb-state { position: absolute; inset-inline-start: 16px; bottom: 8px; margin: 0; font-weight: 800; font-size: 15px; text-shadow: 0 1px 4px #0C1814; }
 .tb-preview { position: absolute; inset-inline-end: 0; bottom: 0; margin: 0; padding: 2px 10px; background: #D4288A; font-size: 13px; font-weight: 700; border-start-start-radius: 8px; }
@@ -24,8 +24,7 @@
 .tb-msg a { display: block; margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: #D4288A; color: #fff; font-weight: 800; text-align: center; text-decoration: none; }
 
 .tb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tb-tiles button { min-height: 96px; padding: 12px; border: 0; border-radius: 18px; background: #fff; color: #0C1814; font-weight: 800; box-shadow: 0 2px 8px rgba(12,24,20,.14); }
-.tb-tiles b { display: grid; place-items: center; margin-bottom: 6px; color: #D4288A; }
+.tb-tiles button { min-height: 68px; padding: 12px; border: 0; border-radius: 18px; background: #fff; color: #0C1814; font-weight: 800; box-shadow: 0 2px 8px rgba(12,24,20,.14); }
 .tb-tiles small { font-weight: 500; color: #56635C; }
 
 .tb-acts { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }

@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const question = String(body?.question ?? '').replace(/\s+/g, ' ').trim().slice(0, 300)
   if (!question) return NextResponse.json({ error: 'חסרה שאלה' }, { status: 400 })
   const ip = clientIp(req)
-  if (tooMany(ip)) return NextResponse.json({ text: 'שאלתם הרבה בזמן קצר 🙂 חכו כמה דקות ונמשיך.', by: 'unsure' }, { status: 429 })
+  if (tooMany(ip)) return NextResponse.json({ text: 'שאלתם הרבה בזמן קצר! חכו כמה דקות ונמשיך.', by: 'unsure' }, { status: 429 })
   const history = readHistory(body?.history)
   const offer = OFFERS.find((x) => x === body?.offer)
 

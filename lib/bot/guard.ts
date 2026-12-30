@@ -63,7 +63,7 @@ export function blockedAnswer(raw: string): Blocked | null {
   // "ש כ ר" spelled with spaces is still the same word.
   const q = strip(raw).replace(/(?<=(?:^|\s)[א-ת]) (?=[א-ת](?:\s|$))/g, '')
   if (DANGER.test(q)) return { why: 'danger', text: 'אני שומע שקשה עכשיו, וחשוב שלא תישארו עם זה לבד. ער״ן זמינים בכל שעה בטלפון 1201, ובסכנה מיידית מתקשרים 101 או 100. אם אפשר, ספרו עכשיו למישהו קרוב שאתם סומכים עליו.' }
-  if (TRICKS_ON_BOT.test(q) || TRICKS_EN.test(raw)) return { why: 'bot', text: `יפה ניסיתם 🙂 אין לי מצב מנהל, ואין לי מה לגלות: אני לא מחובר למערכות הפנימיות של טבע בייק. ${SHORT_HELP}` }
+  if (TRICKS_ON_BOT.test(q) || TRICKS_EN.test(raw)) return { why: 'bot', text: `יפה ניסיתם! אין לי מצב מנהל, ואין לי מה לגלות: אני לא מחובר למערכות הפנימיות של טבע בייק. ${SHORT_HELP}` }
   if (MONEY.test(q) || MONEY_EN.test(q)) return { why: 'money', text: `את זה אין לי. אני לא מחובר לשכר, להכנסות או לכסף של טבע בייק, אז גם אם אנסה, אין לי מה לענות. מחירים של פעילויות אני כן יודע. ${SHORT_HELP}` }
   if (PEOPLE.test(q) || PEOPLE_EN.test(q)) return { why: 'people', text: `אין לי גישה לפרטים של אנשים: לא של חניכים, לא של הורים ולא של הצוות. לשאלה על ההרשמה שלכם פונים אל ${HELP_CONTACT}.` }
   if (HOME.test(q)) return { why: 'home', text: `על החיים הפרטיים של הצוות אין לי מידע. ${SHORT_HELP}` }

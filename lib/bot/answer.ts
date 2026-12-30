@@ -9,6 +9,7 @@ import { SOURCES } from '@/lib/bot/results'
 import { NEXT_LINE, aboutBot, greetingFor, isNo, isYes, readSmallTalk, smallTalk, type Offer } from '@/lib/bot/smalltalk'
 import { cardText, findCards } from '@/lib/bot/tricks'
 import { isPrivateTopic } from '@/lib/not-public'
+import { HELP_CONTACT } from '@/lib/register-bot'
 
 export type BotAnswer = {
   text: string
@@ -27,9 +28,14 @@ const RESULTS = /(מי|מה).{0,14}(ראשון|ראשונה|שני|שנייה|ש
 const NO_SOURCE = /סלופסטייל|slopestyle|פריסטייל|freestyle|דרט|דירט|dirt|פאמפ|פמפ|קראנקוורקס|crankworx|רמפייג|rampage|כביש|טור דה|tour de/i
 const ISRAEL = /ישראל|בארץ|איגוד|ליגה|ליגת|לאומי/
 const REGISTER = /(רוצה|רוצים|אפשר|איך|איפה|בוא|תרשום|תרשמו|לרשום|נרשמים|להירשם|הירשם|הרשמה|להצטרף|תצרף).{0,20}(להירשם|לרשום|הרשמה|נרשמים|להצטרף|אותי|אותנו|את הבן|את הבת|לחוג|לטיול|למחנה|לפעילות)|^(הרשמה|להירשם|לרשום)|תרשום אותי|מה פתוח|אילו פעילויות|איזה פעילויות|מחפש(ת|ים|ות)? .{0,12}(חוג|פעילות|אימון|מחנה|טיול)/
+/** Cancelling and refunds are the staff's to settle. The bot promises nothing. */
+const CANCEL = /לבטל|ביטול|מבטלים|מבטל|בטלו|תבטל|תחזירו|החזר|להחזיר לי|זיכוי|להפסיק את החוג|לפרוש מהחוג/
+const CANCEL_TEXT = `ביטול, שינוי או החזר מסדרים ישירות מול הצוות, לא איתי: ${HELP_CONTACT}. התנאים כתובים בתקנון באתר.`
+/** The bot answers and registers. It does not write or draw for people. */
+const MAKE = /(תכתוב|תכתבי|כתוב|תחבר|תצייר|ציירי?|תייצר|תיצור|תעשה|תכין|תתרגם|תרגם|תסכם)( לי| לנו)? .{0,20}(שיר|סיפור|חיבור|עבודה|מאמר|פוסט|תמונה|ציור|לוגו|סרטון|קוד|מכתב|מייל|שיעורי|מצגת|ברכה|טקסט|תרגום)/
 const GAME = /(ה)?משחק|לשחק/
 /** Questions about the club and not about technique: never answered with a riding card. */
-const CLUB = /כמה עולה|מחיר|עלות|חוג|חוגים|סניף|מתי|שעות|איזה יום|טלפון|תשלום|השכר|להשכיר|טיול|מחנה|קורס|מורזין|ביטול|כתובת|איפה אתם|מדריכים/
+const CLUB = /כמה עולה|אימונים|מחיר|עלות|חוג|חוגים|סניף|מתי|שעות|איזה יום|טלפון|תשלום|השכר|להשכיר|טיול|מחנה|קורס|מורזין|ביטול|כתובת|איפה אתם|מדריכים/
 
 const LEARN = /^(תרגיל|תרגילים|טריקים|קפיצות)$|(ללמוד|תלמד|תראה|לראות|אילו|איזה|יש) .{0,12}(תרגיל|תרגילים|טריק|טריקים|קפיצות)/
 /** Someone tells about a rider and asks nothing yet: the practical next step is the list. */
@@ -37,20 +43,20 @@ const RIDER = /(הבן|הבת|הילד|הילדה|הילדים|הבנים|הבנ
 const ASKING = /[?؟]|^(מה|מי|כמה|איך|איפה|מתי|למה|האם|יש|אפשר|איזה|אילו|באיזה|תסביר|ספר)( |$)/
 /** "ומה בביריה?" leans on the question before it. */
 const LEANS = /^(ו|אז |וגם |גם )?(מה|כמה|מתי|איפה)? ?(עם|על|לגבי|בקשר ל)?/
-const TOPIC = /חוג|אימון|מחיר|כמה|עולה|עלות|מתי|שעות|יום|ימים/
+const TOPIC = /חוג|אימו[ןנ]|מחיר|כמה|עולה|עלות|מתי|שעות|יום|ימים/
 const BRANCH = /משגב|גילון|צורית|ביריה|פרוד|אמירים|מטה אשר/
 
 const norm = (s: string) => s.replace(/[\u0591-\u05C7\u200e\u200f]/g, '').trim()
 
 const REGISTER_TEXT = 'בשמחה! לחוג שבועי אני רושם אתכם כאן בצ׳אט, ולפעילות מיוחדת נפתח הטופס שלה. זה מה שפתוח עכשיו:'
-const LOST = `לא בטוח שהבנתי 🙂 ${NEXT_LINE}`
+const LOST = `לא בטוח שהבנתי. ${NEXT_LINE}`
 
 /** Fills a short follow-up with the subject of the question before it. */
 function withContext(q: string, before: string[]): string {
   const last = before[before.length - 1]
   if (!last || q.split(' ').length > 5 || !LEANS.test(q)) return q
   if (BRANCH.test(q) && !/חוג|אימון/.test(q) && TOPIC.test(last)) return `${last.replace(new RegExp(`[בלומ]?(${BRANCH.source})`, 'g'), '')} ${q} חוג`
-  if (!BRANCH.test(q) && TOPIC.test(q) && !/חוג|אימון|טיול|מחנה|קורס/.test(q) && BRANCH.test(last)) return `${q} חוג ${last.match(BRANCH)![0]}`
+  if (!BRANCH.test(q) && TOPIC.test(q) && !/חוג|אימון|טיול|מחנה|קורס/.test(q) && !/מבוגר|נשים|גברים/.test(q) && BRANCH.test(last)) return `${q} חוג ${last.match(BRANCH)![0]}`
   return q
 }
 
@@ -100,6 +106,8 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
     return { by: 'results', results: ids.slice(0, 4), go: 'results', text: '' }
   }
 
+  if (CANCEL.test(q) && !/טיול|דרום|מורזין|קורס/.test(q)) return { by: 'app', text: CANCEL_TEXT }
+  if (MAKE.test(q)) return { by: 'talk', text: 'את זה אני לא עושה. אני כאן כדי לענות על שאלות על טבע בייק ועל רכיבה, ולרשום אתכם לפעילות.' }
   if (REGISTER.test(q)) return { by: 'app', go: 'register', text: REGISTER_TEXT }
 
   const best = findCards(q)[0]
@@ -111,13 +119,13 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
 
   const club = CLUB.test(q)
   const site = club || o.ai ? await readPublicInfo() : ''
-  if (/חוג|סניף|אימון/.test(q) && /כמה|מחיר|עלות|עולה|מתי|יום|ימים|שעה|שעות|איפה|אילו|איזה|יש/.test(q)) {
+  if (/חוג|סניף|אימו[ןנ]/.test(q) && /כמה|מחיר|עלות|עולה|מתי|יום|ימים|שעה|שעות|איפה|אילו|איזה|יש/.test(q)) {
     const lines = classLines(site, q)
     if (lines.length) return { by: 'site', offer: 'register', text: `${lines.length > 1 ? 'אלה החוגים:' : 'החוג:'}\n${lines.join('\n')}\n\nרוצים להירשם?` }
   }
 
   if (o.ai) {
-    if (!o.aiAllowed()) return { by: 'unsure', text: 'שאלתם הרבה בזמן קצר 🙂 חכו כמה דקות, או בחרו תרגיל מהרשימה.' }
+    if (!o.aiAllowed()) return { by: 'unsure', text: 'שאלתם הרבה בזמן קצר! חכו כמה דקות, או בחרו תרגיל מהרשימה.' }
     const cards = club ? [] : findCards(q).slice(0, 2).map((x) => cardText(x.card))
     const info = [...cards, pickInfo(site, q)].filter(Boolean).join('\n\n')
     const a = await askAi(q, info, (o.history ?? []).slice(-6))

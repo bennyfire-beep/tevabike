@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Track, { type Mode } from './Track'
 import Results, { type ResultView } from './Results'
-import { BmxIcon, CupIcon, GameIcon, SignUpIcon } from './icons'
 import { canRecord, hush, record, speak, unlockSpeech, type Recording } from './voice'
 import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
+import { applyHints, changed, promptOf, readHints, readSignUp, tidy, wantsOut, type Hints, type SignUp } from '@/lib/bot/signup'
 import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
 import { payPath } from '@/lib/payment-links'
 import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type StepId } from '@/lib/register-bot'
@@ -24,9 +24,11 @@ type Item = {
   results?: ResultView[]
   show?: 'home' | 'activities' | 'tricks' | 'game' | 'results-link'
   group?: Card['group']
+  /** Show these activities only. */
+  only?: string[]
   link?: { href: string; label: string }
 }
-type Reg = { answers: Answers; order: StepId[]; id: string }
+type Reg = { answers: Answers; order: StepId[]; id: string; hints: Hints }
 type Who = 'adult' | 'kid'
 type InstallEvent = Event & { prompt: () => Promise<void> }
 
@@ -66,6 +68,9 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** The conversation so far, kept only here, so the bot follows what was said. */
   const talkLog = useRef<Turn[]>([{ who: 'bot', text: HELLO }])
   const offer = useRef<BotAnswer['offer']>(undefined)
+  /** Who is being registered, when it was said before the activity was picked. */
+  const pending = useRef<Hints>({})
+  const choosing = useRef(false)
   const install = useRef<InstallEvent | null>(null)
   const voiceNote = useRef(false)
   const end = useRef<HTMLDivElement>(null)
@@ -139,6 +144,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       if (who === 'kid') { add({ from: 'bot', text: KID_REGISTER }); perform('', false); return }
       add({ from: 'bot', text: 'לאן נרשמים? לחוג שבועי אני רושם אתכם כאן. לפעילות מיוחדת נפתח הטופס שלה.' })
       add({ from: 'bot', show: 'activities' })
+      choosing.current = true
     } else if (go === 'tricks') {
       add({ from: 'me', text: 'תרגילים וקפיצות' })
       add({ from: 'bot', text: 'בחרו תרגיל, או פשוט שאלו אותי.', })
@@ -165,11 +171,11 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setBusy(false); perform('', false)
   }
 
-  async function ask(q: string, aloud: boolean) {
+  async function ask(q: string, aloud: boolean, full = q) {
     setBusy(true); setMode('think')
     let a: BotAnswer & { resultsData?: ResultView[] } = { text: 'אין חיבור. בדקו את האינטרנט ונסו שוב.', by: 'unsure' }
     try {
-      const d = await (await post('/api/bot/ask', { question: q, adult: who === 'adult', history: talkLog.current.slice(-6), offer: offer.current })).json()
+      const d = await (await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-6), offer: offer.current })).json()
       if (typeof d.text === 'string') a = d
     } catch { /* the text above */ }
     offer.current = a.offer
@@ -188,7 +194,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       if (a.go === 'register' && who === 'kid') say = KID_REGISTER
       add({ from: 'bot', text: say })
     }
-    if (a.go === 'register' && who !== 'kid') add({ from: 'bot', show: 'activities' })
+    if (a.go === 'register' && who !== 'kid') { add({ from: 'bot', show: 'activities' }); choosing.current = true }
     if (a.go === 'tricks') add({ from: 'bot', show: 'tricks', group: 'basics' })
     talkLog.current.push({ who: 'user', text: q }, { who: 'bot', text: say })
     if (a.go === 'game') add({ from: 'bot', show: 'game' })
@@ -198,12 +204,34 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }
 
   // ── registration for a weekly class ───────────────────────────────────────
-  function startClass() {
-    setReg({ answers: {}, order: [], id: newId() })
+  function startClass(hints: Hints = {}, said = 'חוג שבועי') {
+    const { answers, filled } = applyHints({}, hints)
+    const n = nextStep(answers)
+    if (said) add({ from: 'me', text: said })
+    if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); return }
+    if (n.kind !== 'ask') return
+    setReg({ answers, order: filled, id: newId(), hints })
     setSaveFailed(false)
-    add({ from: 'me', text: 'חוג שבועי' })
-    add({ from: 'bot', text: 'מעולה. כמה שאלות קצרות ואתם רשומים. את מי רושמים?' })
+    add({ from: 'bot', text: promptOf(n.step, answers, hints), link: n.step.link })
     perform('', false)
+  }
+
+  /** Someone asked in words to be registered. Read here on the phone, not sent to the AI. */
+  function signUp(want: SignUp, said: string) {
+    add({ from: 'me', text: said })
+    if (want.kind === 'class') { startClass(want.hints, ''); return }
+    const one = want.kind === 'activity' && want.ids.length === 1 ? activities.find((a) => a.id === want.ids[0]) : undefined
+    const text = one ? `סבבה, ${one.title}, ${one.when}. ההרשמה בטופס שלה, ובסופו התשלום או ההמשך:`
+      : want.kind === 'activity' ? 'יש כמה כאלה. למה התכוונתם?'
+      : want.kind === 'missing' ? 'לא מצאתי פעילות כזאת אצלנו. אלה הפעילויות שפתוחות עכשיו, לאיזו מהן?'
+      : 'בשמחה! לאיזו פעילות נרשמים? לחוג שבועי אני שואל כאן שאלה אחרי שאלה.'
+    add({ from: 'bot', text })
+    add({ from: 'bot', show: 'activities', only: want.kind === 'activity' ? want.ids : undefined })
+    talkLog.current.push({ who: 'user', text: 'רוצה להירשם' }, { who: 'bot', text })
+    offer.current = undefined
+    choosing.current = true
+    pending.current = want.kind === 'open' ? want.hints : {}
+    perform(text, false)
   }
 
   async function save(a: Answers, id: string) {
@@ -225,16 +253,37 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   function answer(raw: string, shown = raw) {
     if (!reg || !step || busy) return
-    const p = parseAnswer(step, raw)
+    const more = step.id === 'notes' ? {} : readHints(raw)
+    // "אני אמא" in the middle of an adult's registration: it is the child who is registered.
+    const swap = more.type === 'kids' && reg.answers.type === 'adults'
+    const hints: Hints = { ...reg.hints, ...more, ...(swap ? { child_age: more.child_age } : {}) }
     add({ from: 'me', text: shown })
     setDraft('')
-    if (!p.ok) { add({ from: 'bot', text: p.error }); return }
-    const a = { ...reg.answers, [step.id]: p.value }
+    const p = parseAnswer(step, tidy(step, raw))
+    const fix = !p.ok && !swap ? changed(reg.answers, more) : null
+    if (!p.ok && !swap && !fix) { add({ from: 'bot', text: p.error }); return }
+    const base: Answers = swap ? {} : fix ? fix.answers : { ...reg.answers, ...(p.ok ? { [step.id]: p.value } : {}) }
+    const { answers: a, filled } = applyHints(base, hints)
     const n = nextStep(a)
     if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); setReg(null); return }
-    setReg({ ...reg, answers: a, order: [...reg.order, step.id] })
-    if (n.kind === 'ask') { add({ from: 'bot', text: n.step.prompt, link: n.step.link }); perform('', false) }
+    setReg({ ...reg, answers: a, hints, order: swap ? filled : fix ? [...reg.order.filter((k) => k in base), ...filled] : [...reg.order, step.id, ...filled] })
+    if (n.kind === 'ask') { add({ from: 'bot', text: (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : '') + promptOf(n.step, a, hints), link: n.step.link }); perform('', false) }
     else void save(a, reg.id)
+  }
+
+  function stop() {
+    setReg(null); setSaveFailed(false)
+    add({ from: 'bot', text: 'עצרנו את ההרשמה. כלום לא נשמר. אני כאן אם תרצו משהו אחר.' })
+  }
+
+  /** Right after "which activity?", "מורזין" alone is an answer. */
+  function wanted(v: string): SignUp | null {
+    const picking = choosing.current
+    choosing.current = false
+    const direct = readSignUp(v, activities)
+    if (direct || !picking || /[?؟]\s*$/.test(v)) return direct
+    const w = readSignUp(`להירשם ל${v.replace(/^ל/, '')}`, activities)
+    return w && (w.kind === 'class' || w.kind === 'activity') ? w : null
   }
 
   function back() {
@@ -242,24 +291,31 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (!reg || !last || busy) return
     const a = { ...reg.answers }
     delete a[last]
-    setReg({ answers: a, order: reg.order.slice(0, -1), id: newId() })
+    // What is taken back is asked, not filled in again.
+    const hints: Hints = { ...reg.hints }
+    if (last in hints) delete hints[last as keyof Hints]
+    setReg({ answers: a, order: reg.order.slice(0, -1), id: newId(), hints })
     setSaveFailed(false)
     const n = nextStep(a)
-    if (n.kind === 'ask') add({ from: 'bot', text: n.step.id === 'type' ? 'את מי רושמים?' : n.step.prompt, link: n.step.link })
+    if (n.kind === 'ask') add({ from: 'bot', text: promptOf(n.step, a, hints), link: n.step.link })
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const v = draft.trim()
     if (!v || busy) return
-    if (reg && step) {
-      const unknown = !step.input && v.length > 12 && !parseAnswer(step, v).ok
-      if (!isQuestion(step, v) && !unknown) { answer(v); return }
+    // Only a question leaves the phone during a registration. An answer, even an unclear one, stays here.
+    if (reg && step && !isQuestion(step, v)) {
+      if (step.id !== 'notes' && wantsOut(v)) { add({ from: 'me', text: v }); setDraft(''); stop(); return }
+      answer(v)
+      return
     }
+    const want = !reg && who === 'adult' ? wanted(v) : null
+    if (want) { setDraft(''); signUp(want, v); return }
     add({ from: 'me', text: v })
     setDraft('')
-    await ask(v, false)
-    if (reg && step) add({ from: 'bot', text: `נחזור להרשמה. ${step.id === 'type' ? 'את מי רושמים?' : step.id === 'confirm' ? 'הפרטים שלמעלה נכונים?' : step.prompt}`, link: step.link })
+    await ask(v, false, reg?.answers.branch && !/חוג/.test(v) ? `${v.replace(/[?؟]\s*$/, '')} חוג ${reg.answers.branch}?` : v)
+    if (reg && step) add({ from: 'bot', text: `נחזור להרשמה. ${step.id === 'confirm' ? 'הפרטים שלמעלה נכונים?' : promptOf(step, reg.answers, reg.hints)}`, link: step.link })
   }
 
   // ── voice ─────────────────────────────────────────────────────────────────
@@ -284,7 +340,11 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     try {
       const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1' }, body: wav })
       const d = await r.json()
-      if (r.ok && d.text) { add({ from: 'me', text: d.text }); await ask(d.text, true); return }
+      if (r.ok && d.text) {
+        const want = wanted(d.text)
+        if (want) { setBusy(false); signUp(want, d.text); return }
+        add({ from: 'me', text: d.text }); await ask(d.text, true); return
+      }
       error = d.error ?? error
     } catch { /* the text above */ }
     setBusy(false); setMode('idle')
@@ -307,7 +367,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           {/* eslint-disable-next-line @next/next/no-img-element -- a small static logo */}
           <img src="/logo.png" alt="טבע בייק" width={118} height={31} />
           <div className="tb-bar-btns">
-            <button type="button" onClick={() => { if (sound) hush(); setSound(!sound) }} aria-pressed={sound} aria-label={sound ? 'השתקת הקול' : 'הפעלת הקול'}>{sound ? '🔊' : '🔇'}</button>
+            <button type="button" onClick={() => { if (sound) hush(); setSound(!sound) }} aria-pressed={sound} aria-label={sound ? 'השתקת הקול' : 'הפעלת הקול'}><Speaker on={sound} /></button>
             <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="תפריט">☰</button>
           </div>
         </div>
@@ -333,7 +393,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
             <button type="button" className="tb-alt" onClick={() => choose('kid')}>ילד/ה או נוער</button>
             <p>אני בוט, לא בן אדם, ואני יכול לטעות. שאלות חופשיות והקלטות של מבוגרים עוברות לשירות בינה מלאכותית כדי לענות. אצלנו הן לא נשמרות.</p>
           </div>
-        ) : who && items.map((m) => <Bubble key={m.id} item={m} activities={activities} kid={who === 'kid'} onGo={open} onClass={startClass} onCard={(c) => { add({ from: 'me', text: c.title }); add({ from: 'bot', card: c.id }); perform(c.short, false) }} />)}
+        ) : who && items.map((m) => <Bubble key={m.id} item={m} activities={activities} kid={who === 'kid'} onGo={(g) => { pending.current = {}; open(g) }} onClass={() => { const h = pending.current; pending.current = {}; startClass(h) }} onCard={(c) => { add({ from: 'me', text: c.title }); add({ from: 'bot', card: c.id }); perform(c.short, false) }} />)}
         {busy && <div className="tb-dots" aria-label="רגע"><i /><i /><i /></div>}
         <div ref={end} />
       </section>
@@ -349,7 +409,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           {reg ? (
             <div className="tb-links">
               {reg.order.length > 0 && <button type="button" disabled={busy} onClick={back}>חזרה שלב</button>}
-              <button type="button" disabled={busy} onClick={() => { setReg(null); setSaveFailed(false); add({ from: 'bot', text: 'עצרנו את ההרשמה. כלום לא נשמר.' }) }}>ביטול ההרשמה</button>
+              <button type="button" disabled={busy} onClick={stop}>ביטול ההרשמה</button>
             </div>
           ) : items.length > 2 && (
             <div className="tb-chips tb-quick">
@@ -379,6 +439,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
 const Svg = ({ d, fill }: { d: string; fill?: boolean }) => <svg viewBox="0 0 24 24" width={25} height={25} aria-hidden="true" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 const Mic = () => <Svg d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11.5a7 7 0 0 0 14 0M12 18.5V22" />
+const Speaker = ({ on }: { on: boolean }) => <Svg d={on ? 'M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11' : 'M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5ZM16 9.5l5 5M21 9.5l-5 5'} />
 const Stop = () => <Svg fill d="M7 7h10v10H7z" />
 const Send = () => <Svg d="M20 12H4m7-7-7 7 7 7" />
 
@@ -388,16 +449,16 @@ function Bubble({ item, activities, kid, onGo, onClass, onCard }: {
   const [group, setGroup] = useState<Card['group']>(item.group ?? 'basics')
   if (item.show === 'home') return (
     <div className="tb-tiles">
-      <button type="button" onClick={() => onGo('register')}><b><SignUpIcon /></b>הרשמה לפעילות</button>
-      <button type="button" onClick={() => onGo('tricks')}><b><BmxIcon /></b>תרגילים וקפיצות</button>
-      <button type="button" onClick={() => onGo('results')}><b><CupIcon /></b>מי מוביל בעולם</button>
-      <button type="button" onClick={() => onGo('game')}><b><GameIcon /></b>המשחק <small>בקרוב</small></button>
+      <button type="button" onClick={() => onGo('register')}>הרשמה לפעילות</button>
+      <button type="button" onClick={() => onGo('tricks')}>תרגילים וקפיצות</button>
+      <button type="button" onClick={() => onGo('results')}>מי מוביל בעולם</button>
+      <button type="button" onClick={() => onGo('game')}>המשחק <small>בקרוב</small></button>
     </div>
   )
   if (item.show === 'activities') return (
     <ul className="tb-acts">
-      <li><div><strong>חוג שבועי</strong><span>ילדים, נוער ומבוגרים. נרשמים כאן בצ׳אט</span></div><button type="button" onClick={onClass}>להרשמה</button></li>
-      {activities.map((a) => (
+      {!item.only && <li><div><strong>חוג שבועי</strong><span>ילדים, נוער ומבוגרים. נרשמים כאן בצ׳אט</span></div><button type="button" onClick={onClass}>להרשמה</button></li>}
+      {activities.filter((a) => !item.only || item.only.includes(a.id)).map((a) => (
         <li key={a.id}><div><strong>{a.title}</strong><span>{a.when}{a.note && ` · ${a.note}`}</span><em>{a.needs}</em></div><a href={a.link} target="_blank" rel="noopener">{a.cta}</a></li>
       ))}
     </ul>
@@ -410,7 +471,7 @@ function Bubble({ item, activities, kid, onGo, onClass, onCard }: {
   )
   if (item.show === 'game') return (
     <div className="tb-game">
-      <strong>המשחק של טבע בייק בבנייה 🎮</strong>
+      <strong>המשחק של טבע בייק בבנייה</strong>
       <p>כאן תראו איך אתם מתקדמים בתרגילים. הוא ייפתח רק אחרי שיהיה אישור הורים מסודר, ובינתיים אנחנו לא אוספים כלום: לא שמות, לא תמונות ולא סרטונים.</p>
       <button type="button" onClick={() => onGo('tricks')}>בינתיים, לתרגילים</button>
     </div>
