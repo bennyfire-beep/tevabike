@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import '../bot.css'
 import SoundTest from './SoundTest'
 
 // Previews only: how does Nimrod's voice sound on a real iPhone while the microphone is open?

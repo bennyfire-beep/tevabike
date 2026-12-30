@@ -815,6 +815,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         {preview && <p className="tb-preview">גרסת ניסיון: הרשמות לא נשמרות</p>}
         {menu && (
           <div className="tb-menu">
+            {preview && <a href="/bot/sound">בדיקת קול</a>}
             {!installed && <button type="button" onClick={addToHome}>שמירה על מסך הבית</button>}
             {who && <button type="button" onClick={() => { setMenu(false); setReg(null); setWho(null) }}>{who === 'kid' ? 'אני ההורה' : 'החלפת משתמש'}</button>}
             <a href="/" target="_blank" rel="noopener">לאתר טבע בייק</a>

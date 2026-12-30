@@ -19,7 +19,7 @@ const INK    = '#1a1230'
 
 export default function ContactWidget() {
   const pathname = usePathname()
-  const isAdmin = (pathname?.startsWith('/admin') || pathname?.startsWith('/interval') || pathname?.startsWith('/pay/') || pathname === '/bot') ?? false
+  const isAdmin = (pathname?.startsWith('/admin') || pathname?.startsWith('/interval') || pathname?.startsWith('/pay/') || pathname === '/bot' || pathname === '/bot/sound') ?? false
 
   const [mounted, setMounted]     = useState(false)
   const [open, setOpen]           = useState(false)
