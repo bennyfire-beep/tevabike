@@ -14,6 +14,9 @@ export function numbers(raw: string): string {
   const out: string[] = []
   // "חמש-עשרה", "חמשעשרה" and the ways speech recognition misspells the "teen".
   const w = raw
+    .replace(/(^|\s)(?:חמשה|המישה|המש|חמיש)(?=\s?[-־–]?\s?(?:עשרה|עשר)(?![א-ת]))/g, '$1חמש')
+    .replace(/(^|\s)ששה(?=\s?[-־–]?\s?(?:עשרה|עשר)(?![א-ת]))/g, '$1שש')
+    .replace(/(^|\s)(?:שנים|שניים)(?=\s?[-־–]?\s?(?:עשרה|עשר)(?![א-ת]))/g, '$1שתים')
     .replace(/([א-ת])[-־–]ו?(?=(?:עשרה|עשר)(?![א-ת]))/g, '$1 ')
     .replace(/(^|\s)(אחת|שתים|שתיים|שנים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה|שמונה|תשע|תשעה)\s?(?:עשרה|אסרה|עסרה|אשרה|אסרא|עשרא|אסרה)(?![א-ת])/g, '$1$2 עשרה')
     .split(/\s+/).filter(Boolean)
@@ -45,6 +48,16 @@ export function numbers(raw: string): string {
   return out.join(' ')
 }
 
+/** "ארבעים שמונה" for forty-eight: in an age the "and" is often lost. */
+const lostAnd = (v: string) => v.replace(/(^|\s)(עשרים|שלושים|ארבעים|חמישים|שישים|שבעים)\s+(?=(?:אחת|אחד|שתיים|שניים|שלוש|ארבע|חמש|שש|שבע|שמונה|תשע)(?![א-ת]|\s+עשר))/g, '$1$2 ו')
+/** "something-teen" whose first word was not caught. Read as ten it would be a wrong age, so it is asked again. */
+const lostTeen = (v: string) => {
+  const m = /([א-ת]+)[\s-]+(?:עשרה|עשר)(?![א-ת])/.exec(numbers(v))
+  return !!m && !/^(בן|בת|גיל|בגיל|כמעט|הוא|היא|אני|עוד|מעט|רק|כבר|אמרתי|זה|אה|אז|לא|כן)$/.test(m[1])
+}
+
+const named = (s: Step) => s.id === 'full_name' || s.id === 'child_name'
+
 /** Only ages: "הבן שלי בן תשע, פעם אחת בשבוע" → "הבן שלי בן 9, פעם אחת בשבוע". */
 const ages = (v: string) => v.replace(/((?:^|[\s,])(?:בן|בת|גיל|בגיל)\s+)([^\s,.]+(?:\s+(?:עשרה|עשר))?)/g, (_, a: string, b: string) => a + numbers(b))
 
@@ -68,7 +81,7 @@ export function said(raw: string, step: Step | null): string {
     const d = numbers(v).replace(/\D/g, '')
     return d || v
   }
-  const t = step.id === 'child_age' ? oneAge(numbers(v)) : ages(v)
+  const t = step.id === 'child_age' ? (lostTeen(v) ? v.replace(/\d+/g, '') : oneAge(numbers(lostAnd(v)))) : named(step) && /(^|\s)בת שבע [א-ת'׳-]{2,}[.!]?$/.test(v) ? v : ages(v)
   if (step.id === 'optin' || step.id === 'confirm') {
     if (/^(לא|ממש לא|עדיף שלא|אין צורך|לא צריך)([ ,.!]|$)/.test(t)) return 'לא'
     if (/^(כן|בטח|ברור|יאללה|סבבה|בסדר|אוקיי|מאשר|מאשרת|מסכים|מסכימה|נכון|מעולה|הכל|הכול)([ ,.!]|$)/.test(t)) return step.id === 'confirm' ? 'yes' : 'כן'

@@ -15,7 +15,8 @@ import { LEVELS, MEMBER_PRICE, RENTAL_PRICE, SUBSCRIPTION_PRICE } from '@/lib/ri
 import { FULL_NAME_ERROR, splitFullName } from '@/lib/full-name'
 import { WHATSAPP_CONSENT_LABEL } from '@/lib/whatsapp-consent'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { detail, tidy, type Hints } from '@/lib/bot/signup'
+import { detail, nameOnly, tidy, type Hints } from '@/lib/bot/signup'
+import { numbers } from '@/lib/bot/spoken'
 import type { Option, Step } from '@/lib/register-bot'
 
 export type Got = Record<string, string>
@@ -36,6 +37,8 @@ export type Field = {
   hint?: 'child_name' | 'child_age'
   /** A list where people may also write something of their own. It is kept as written. */
   free?: boolean
+  /** Other ways people say an option, in order: the first that fits. */
+  hear?: [string, RegExp][]
 }
 export type Prices = Record<string, number>
 export type Form = {
@@ -77,6 +80,10 @@ function letters(a: string, b: string): number {
 }
 /** "מיני גרוויטי", "מני גרבטי": the group that was meant, when one is clearly nearest. */
 export function groupMeant(raw: string): string | null {
+  // "מיני גרביטי, קבוצת משגב": the first part is the group.
+  const part = raw.split(/\s*[,.]\s*/)[0]
+  if (part && part !== raw) { const g = groupMeant(part); if (g) return g }
+  if (/^(ה|ב)?(קבוצת )?(ה)?מתחילים$/.test(raw.trim())) return 'גרביטי מתחילים'
   const bare = (s: string) => s.toLowerCase().replace(/mini/g, 'מיני').replace(/gravity/g, 'גרביטי').replace(/[^א-ת]/g, '').replace(/וו/g, 'ב').replace(/יי/g, 'י')
   const v = bare(raw.replace(/^(הוא |היא |אני |זה )?(ב)?(קבוצת |קבוצה של |קבוצה )?/, ''))
   if (v.length < 4) return null
@@ -130,7 +137,7 @@ export const FORMS: Form[] = [
     path: sleep.PAGE_PATH, api: '/api/sleep-and-ride-2027', slug: sleep.EVENT_SLUG, price: (a) => a.tier,
     fields: [
       { ...rider, ask: 'מי מגיע/ה למחנה? כתבו שם מלא.' }, age,
-      { key: 'tier', kind: 'pick', ask: 'חבר/ת מועדון טבע בייק, או לא?', label: 'תעריף', options: options(sleep.TIERS) },
+      { key: 'tier', kind: 'pick', ask: 'חבר/ת מועדון טבע בייק, או לא?', label: 'תעריף', options: options(sleep.TIERS), hear: [['guest', /(^|\s)(לא|אינו|אינה|אורח|אורחת|אורחים|מבחוץ)(\s|$)/], ['member', /חבר|מועדון|טבע בייק/]] },
       group, { ...parent, when: undefined }, phone, email,
       { key: 'city', kind: 'text', ask: 'באיזה יישוב אתם גרים?', label: 'יישוב' },
       { key: 'emergency', kind: 'name', ask: 'מי איש הקשר הנוסף לחירום? כתבו שם מלא.', label: 'חירום' },
@@ -149,11 +156,11 @@ export const FORMS: Form[] = [
     path: '/darom-2027', api: '/api/darom-2027', slug: darom.EVENT_SLUG, price: (a) => a.room,
     fields: [
       { key: 'rider', kind: 'name', ask: 'מה השם המלא שלך?', label: 'שם' }, phone, email,
-      { key: 'bike', kind: 'pick', ask: 'עם איזה אופניים רוכבים?', label: 'אופניים', options: options(darom.BIKES) },
-      { key: 'transport', kind: 'pick', ask: 'איך מגיעים? ההסעה שלנו יוצאת ממשגב, הלוך וחזור, והמקום בה נשמר רק אחרי התשלום.', label: 'הגעה', options: options(darom.TRANSPORT) },
+      { key: 'bike', kind: 'pick', ask: 'עם איזה אופניים רוכבים?', label: 'אופניים', options: options(darom.BIKES), hear: [['regular', /רגיל|בלי מנוע|לא חשמלי|אקוסטי/], ['electric', /חשמל|אי[ -]?בייק|e-?bike|עם מנוע/i]] },
+      { key: 'transport', kind: 'pick', ask: 'איך מגיעים? ההסעה שלנו יוצאת ממשגב, הלוך וחזור, והמקום בה נשמר רק אחרי התשלום.', label: 'הגעה', options: options(darom.TRANSPORT), hear: [['self', /(לא|בלי) (\S+ )?(ב|ל)?ה?הסעה|לבד|עצמאי|עצמי|(ב|עם )(ה?רכב|ה?אוטו)/], ['van', /הסעה|אתכם|איתכם/]] },
       { key: 'pickup', kind: 'text', ask: 'מאיפה מצטרפים להסעה? ממשגב, או נקודה בכביש 6 או בדרך.', label: 'איסוף', when: (a) => a.transport === 'van' },
-      { key: 'room', kind: 'pick', ask: 'איזה חדר?', label: 'חדר', options: options(darom.ROOMS) },
-      { key: 'double_with', kind: 'pick', ask: 'עם מי בחדר? כל אחד נרשם ומשלם בנפרד.', label: 'שותפים', options: options(darom.DOUBLE_WITH), when: (a) => a.room === 'double' },
+      { key: 'room', kind: 'pick', ask: 'איזה חדר?', label: 'חדר', options: options(darom.ROOMS), hear: [['single', /לבד|יחיד|לעצמי/], ['double', /זוגי|שותפ|עם מישהו|עם עוד/]] },
+      { key: 'double_with', kind: 'pick', ask: 'עם מי בחדר? כל אחד נרשם ומשלם בנפרד.', label: 'שותפים', options: options(darom.DOUBLE_WITH), hear: [['open', /שבצ|תשבצ|לא אכפת|לא משנה|פתוח|אין לי/], ['known', /חבר|אשתי|בעלי|יש לי|בת הזוג|בן הזוג|אח שלי|שותפ|שותף/]], when: (a) => a.room === 'double' },
       { key: 'roommate', kind: 'text', ask: 'מה שם השותף או השותפה לחדר? גם הם צריכים להירשם ולשלם.', label: 'שותף/ה', when: (a) => a.room === 'double' && a.double_with === 'known' },
       { key: 'food', kind: 'many', ask: 'מה העדפות האוכל? סמנו מה שמתאים, ואז "סיימתי".', label: 'אוכל', options: darom.FOOD_OPTIONS.map((x) => ({ value: x, label: x })) },
       allergies,
@@ -172,9 +179,9 @@ export const FORMS: Form[] = [
   {
     path: '/rides/', api: '/api/rides', price: (a) => (a.type === 'member' ? MEMBER_PRICE : SUBSCRIPTION_PRICE),
     fields: [
-      { key: 'type', kind: 'pick', ask: 'איך מצטרפים? מנוי חודשי פתוח לכולם. טיול בודד הוא לרוכבי טבע בייק.', label: 'סוג', options: [{ value: 'subscriber', label: 'מנוי חודשי', hint: `₪${SUBSCRIPTION_PRICE} לחודש` }, { value: 'member', label: 'טיול בודד, רוכבי טבע בייק', hint: `₪${MEMBER_PRICE}` }] },
+      { key: 'type', kind: 'pick', ask: 'איך מצטרפים? מנוי חודשי פתוח לכולם. טיול בודד הוא לרוכבי טבע בייק.', label: 'סוג', options: [{ value: 'subscriber', label: 'מנוי חודשי', hint: `₪${SUBSCRIPTION_PRICE} לחודש` }, { value: 'member', label: 'טיול בודד, רוכבי טבע בייק', hint: `₪${MEMBER_PRICE}` }], hear: [['member', /בודד|חד[ -]?פעמי|פעם אחת|טיול אחד/], ['subscriber', /מנוי|חודשי|קבוע/]] },
       { key: 'rider', kind: 'name', ask: 'מה השם המלא של מי שרוכב/ת?', label: 'שם' }, phone, email,
-      { key: 'level', kind: 'pick', ask: 'מה רמת הרכיבה?', label: 'רמה', options: LEVELS.map((l) => ({ value: l.value, label: l.label })) },
+      { key: 'level', kind: 'pick', ask: 'מה רמת הרכיבה?', label: 'רמה', options: LEVELS.map((l) => ({ value: l.value, label: l.label })), hear: [['beginner', /^\S*( \S+)? ?מתחיל/], ['intermediate', /^\S*( \S+)? ?(בינוני|באמצע|ממוצע)/], ['advanced', /^\S*( \S+)? ?(מתקדמ|מתקדם|מקצוע)/]] },
       { key: 'rental', kind: 'yesno', ask: `צריך אופניים חשמליים בהשכרה? ₪${RENTAL_PRICE} לטיול, בתשלום נפרד.`, label: 'השכרה' },
       { key: 'height', kind: 'text', ask: 'מה הגובה בסנטימטרים? להתאמת מידת האופניים.', label: 'גובה', when: (a) => a.rental === 'yes' },
       { ...medical, key: 'notes', ask: 'יש רגישויות או משהו שחשוב שנדע? אם אין, לחצו "אין".', label: 'הערות' },
@@ -191,8 +198,8 @@ export const FORMS: Form[] = [
     fields: [
       { key: 'rider', kind: 'name', ask: 'מי רוכב/ת? כתבו שם מלא.', label: 'רוכב/ת', hint: 'child_name' }, phone, email,
       { key: 'dates', kind: 'many', ask: 'לאיזה תאריך? סמנו, ואז "סיימתי".', label: 'תאריך', options: shuttles.DATES.map((d) => ({ value: d.value, label: d.label, hint: `₪${shuttles.PRICE}` })) },
-      { key: 'group_type', kind: 'pick', ask: 'איזו קבוצה?', label: 'קבוצה', options: options(shuttles.GROUP_LABEL) },
-      { key: 'area', kind: 'pick', ask: 'מאיזה אזור?', label: 'אזור', options: options(shuttles.AREA_LABEL) },
+      { key: 'group_type', kind: 'pick', ask: 'איזו קבוצה?', label: 'קבוצה', options: options(shuttles.GROUP_LABEL), hear: [['mini', /מיני|mini/i], ['full', /גר[בפוק]+[א-ת]*טי|gravity/i]] },
+      { key: 'area', kind: 'pick', ask: 'מאיזה אזור?', label: 'אזור', options: options(shuttles.AREA_LABEL), hear: [['misgav', /משג[בהו]|מיסגב/], ['mata_asher', /מט[הא]? ?אשר|מתאשר|מתה אשר/], ['biriya', /ביר[יי]+[הא]/]] },
       { key: 'declaration', kind: 'agree', ask: 'אני מאשר/ת לבן/בת שלי להשתתף בימי ההקפצות, מצהיר/ה כי ידוע לי על הסיכונים הכרוכים בפעילות ונושא/ת באחריות המלאה לכך.', options: [{ value: 'yes', label: 'קראתי ואני מאשר/ת' }] },
       { key: 'optin', kind: 'yesno', ask: shuttles.WHATSAPP_UPDATES_LABEL },
     ],
@@ -217,6 +224,19 @@ const amountOf = (f: Form, a: Got, prices: Prices | null): number | null => {
   return typeof p === 'number' ? p : prices?.[p] ?? null
 }
 export { amountOf }
+
+/** Price, date and place of the activity someone is signing up for: known here, so nothing is guessed. */
+export function aboutActivity(f: Form, x: { title: string; when: string; note?: string }, a: Got, prices: Prices | null, raw: string): string | null {
+  if (/ביטול|לבטל|החזר/.test(raw)) return null
+  if (/כמה (זה |ה\S+ )?(עולה|יעלה|עולים|כסף)|מה המחיר|מחיר/.test(raw)) {
+    const one = amountOf(f, a, prices)
+    if (one !== null) return `המחיר ₪${one}.`
+    const each = f.fields.filter((y) => y.key === 'tier' || y.key === 'room').flatMap((y) => priced(f, y, prices) ?? []).filter((o) => o.hint)
+    return each.length ? `המחיר: ${each.map((o) => `${o.label.replace(/\/ה|\/ת/g, '')} ${o.hint}`).join(', ')}.` : null
+  }
+  if (/^(ו|אז )?(מתי|באיזה (יום|תאריך)|איפה|היכן|באיזו שעה|באיזה שעה|מה השעות)/.test(raw)) return `${x.title}: ${[x.when, x.note].filter(Boolean).join('. ')}.`
+  return null
+}
 
 /** The price goes on the button of the choice that sets it. */
 function priced(f: Form, x: Field, prices: Prices | null): Option[] | undefined {
@@ -271,9 +291,19 @@ export function meant(list: Option[], raw: string): string | null {
   return list[n - 1]?.value ?? null
 }
 
+/** "מטר שבעים ושתיים", "1.75", "מאה שבעים ושתיים" in centimetres. */
+function heightOf(v: string): number {
+  const t = numbers(v.replace(/^(אני |הוא |היא )/, '').replace(/מטר\s+ו?(?=\S)/, 'מאה ו').replace(/מאה ו?(?=\d)/, '100 '))
+  const n = (t.match(/\d+/g) ?? []).map(Number)
+  if (/^1[.,]\d{2}(\D|$)/.test(t)) return 100 + n[1]
+  return n.length === 2 && n[0] === 100 && n[1] < 100 ? 100 + n[1] : n.length === 1 ? n[0] : 0
+}
+
 type Read = { ok: true; value: string } | { ok: false; error: string }
 const ok = (value: string): Read => ({ ok: true, value })
 const bad = (error: string): Read => ({ ok: false, error })
+const YES = /^(כן|בטח|ברור|סבבה|מאשר|מאשרת|מאשרים|יאללה|בסדר|אשמח|נשמח|בשמחה|אין בעיה|למה לא|חיובי|אוקיי|אוקי)([ ,.!]|$)/
+const NO = /^(לא|עדיף שלא|ממש לא|אין צורך|אין לי עניין|שלילי|בלי)([ ,.!]|$)/
 const NOTHING = /^(אין|לא|אין לי|אין לו|אין לה|כלום|שום דבר|דלג|דילוג|אף אחת|לא בקבוצה|אין אלרגיות|אין כלום)( תודה)?[.!]?$/
 
 /** Reads one answer of a form. */
@@ -282,8 +312,9 @@ export function readField(x: Field, raw: string): Read {
   if (x.skip !== undefined && (v === '' || NOTHING.test(v) || v === x.skip)) return ok('')
   switch (x.kind) {
     case 'name': {
-      const name = v.replace(/^(היי|שלום)[, ]+/, '').replace(/^(השם של[ויהם]+( הוא| היא)?|קוראים ל[ויהם]+|שמ[ויה]|אני|זה|זאת)\s+/, '').replace(/\s*,?\s*(ו?הוא |ו?היא )?(בן|בת|גיל)\s+\d{1,2}.*$/, '').replace(/[.!,]+$/, '')
-      return !/\d/.test(name) && splitFullName(name) ? ok(name) : bad(/\d/.test(name) ? 'כתבו שם מלא, בלי מספרים.' : FULL_NAME_ERROR.replace('יש למלא', 'צריך').replace(' של מי שמשלם/ת', ''))
+      const name = nameOnly(v)
+      const count = numbers(name.replace(/בת[- ]שבע/, ''))
+      return !/\d/.test(count) && splitFullName(name) ? ok(name) : bad(/\d/.test(count) ? 'כתבו שם מלא, בלי מספרים.' : FULL_NAME_ERROR.replace('יש למלא', 'צריך').replace(' של מי שמשלם/ת', ''))
     }
     case 'age': {
       const n = Number(/^\D*(\d{1,2})\D*$/.exec(v)?.[1] ?? 0)
@@ -291,13 +322,14 @@ export function readField(x: Field, raw: string): Read {
     }
     case 'phone': {
       const d = v.replace(/\D/g, '').replace(/^(00)?972/, '0')
-      return /^0\d{8,9}$/.test(d) ? ok(d) : bad('המספר לא נראה תקין. דוגמה: 052-1234567')
+      return /^(05\d{8}|07\d{8}|0[2-489]\d{7})$/.test(d) ? ok(d) : bad('המספר לא נראה תקין. דוגמה: 052-1234567')
     }
     case 'email':
       return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(v) && v.length <= 120 ? ok(v.toLowerCase()) : bad('כתובת המייל לא תקינה. בדקו ונסו שוב.')
     case 'text': {
-      if (x.key === 'height') { const h = Number(v.replace(/\D/g, '')); return h >= 100 && h <= 220 ? ok(String(h)) : bad('כתבו גובה בסנטימטרים, למשל 172.') }
+      if (x.key === 'height') { const h = heightOf(v); return h >= 100 && h <= 220 ? ok(String(h)) : bad('כתבו גובה בסנטימטרים, למשל 172.') }
       const t = x.key === 'city' ? tidy({ id: 'city', prompt: '' }, v) : x.key === 'pickup' ? v.replace(/^ממשגב[.!]?$/, 'משגב') : v.replace(/^(בקבוצת|בקבוצה של)\s+/, '').replace(/[.!,]+$/, '')
+      if (x.key === 'group' && /(^|\s)(לא|אין|אף|בלי|עוד לא|עדיין לא)(\s+\S+){0,2}\s*(ב?קבוצה|רוכבת?|רשו?מ?ה?ים?|אצלכם|שייכת?)/.test(t)) return ok('')
       if (x.key === 'group') { const g = groupMeant(t); if (g) return ok(g) }
       return t.length >= 2 ? ok(t.slice(0, 80)) : bad('לא הבנתי. כתבו שוב.')
     }
@@ -313,14 +345,16 @@ export function readField(x: Field, raw: string): Read {
       return chosen.length ? ok([...new Set(chosen)].join('|')) : bad('סמנו מהרשימה, ואז לחצו "סיימתי".')
     }
     case 'yesno':
-      return v === 'yes' || /^(כן|בטח|ברור|סבבה|מאשר|מאשרת|יאללה|בסדר|אשמח)([ ,.!]|$)/.test(v) ? ok('yes') : v === 'no' || /^(לא|עדיף שלא)([ ,.!]|$)/.test(v) ? ok('no') : bad('כן או לא?')
+      return v === 'yes' || YES.test(v) ? ok('yes') : v === 'no' || NO.test(v) ? ok('no') : bad('כן או לא?')
     case 'pick': case 'agree': case 'confirm': {
-      if (x.key === 'photo' && /^(לא)([ ,.!]|$)/.test(v)) return ok('no')
-      if (x.key === 'photo' && /^(כן|בטח|ברור|מאשר|מאשרת|מאשרים|סבבה)([ ,.!]|$)/.test(v)) return ok('yes')
+      if (x.key === 'photo' && (NO.test(v) || /^(בלי|אסור)(\s|$)/.test(v))) return ok('no')
+      if (x.key === 'photo' && (YES.test(v) || /^(אפשר|מותר)( לצלם| לפרסם)?[.!]?$/.test(v))) return ok('yes')
       if (x.key === 'tier' && /^(כן|לא)([ ,.!]|$)/.test(v)) return ok(/^כן/.test(v) ? 'member' : 'guest')
       if (x.kind === 'confirm' && /^(yes|כן|נכון|מאשר|מאשרת|הכל נכון|הכול נכון|מעולה|סבבה|יאללה)([ ,.!]|$)/.test(v)) return ok('yes')
       const m = x.kind === 'pick' ? meant(x.options ?? [], v) : x.options?.find((o) => o.value === v || flat(o.label) === flat(v))?.value ?? null
       if (m === 'unfit') return bad('מי שאינו כשיר לטיול לא יכול להירשם. לשאלות: טל ברקן, 050-5358071')
+      const heard = m === null && x.kind === 'pick' ? x.hear?.filter(([, r]) => r.test(v)).map(([o]) => o) ?? [] : []
+      if (heard.length && (heard.length === 1 || !/^(level|area)$/.test(x.key))) return ok(heard[0])
       return m !== null ? ok(m) : bad(x.kind === 'pick' ? 'איזו מהאפשרויות?' : 'כדי להמשיך צריך לקרוא וללחוץ על הכפתור.')
     }
   }
@@ -348,6 +382,25 @@ export function fixField(f: Form, a: Got, raw: string): Got | null {
   return null
 }
 
+/** Kinds where a clear answer is an answer even when it starts like a question: "אפשר לצלם". */
+export const plainly = (x: Field, raw: string) => !/[?؟]\s*$/.test(raw) && (x.kind === 'pick' || x.kind === 'yesno') && /^אפשר( לצלם| לפרסם)[.!]?$/.test(raw.trim()) && readField(x, raw).ok
+
+/** "לא, 16" right after "רשמתי: גיל 15": the last answer said again. null when the words are about something else. */
+export function saidAgain(f: Form, a: Got, last: string | undefined, raw: string): Got | null {
+  const x = f.fields.find((y) => y.key === last)
+  // The age said once more, with no "no": the same one changes nothing, another one replaces it.
+  const age = x?.kind === 'age' ? /^(?:אמרתי )?(?:הוא |היא )?(?:בן |בת |גיל )?(\d{1,2})[.!]?$/.exec(numbers(raw).trim())?.[1] : undefined
+  const rest = age ?? /^(?:לא נכון|לא|טעות|בעצם|סליחה)[,. ]+(?:אמרתי |זה |הוא |היא )?(.+)$/.exec(raw.trim())?.[1]
+  if (!x || !rest || a[x.key] === undefined || !['age', 'name', 'text'].includes(x.kind)) return null
+  if (x.kind === 'text' && (x.key !== 'group' || !groupMeant(rest))) return null
+  if (x.kind === 'name' && /^(צריך|רוצה|יודע|הבנתי|נכון|תודה|אין|יש|עכשיו|בקבוצ|חייב)/.test(rest)) return null
+  const r = readField(x, x.kind === 'age' ? numbers(rest) : rest)
+  if (!r.ok || !r.value || (r.value === a[x.key] && !age)) return null
+  const out = { ...a, [x.key]: r.value }
+  for (const y of f.fields) if (y.when && !y.when(out)) delete out[y.key]
+  return out
+}
+
 /** What was already said fills its questions. */
 export function startForm(f: Form, h: Hints): { answers: Got; filled: string[] } {
   const answers: Got = {}
@@ -366,6 +419,7 @@ export function aloudForm(s: FormStep, text: string): string {
     case 'confirm': return 'עברו רגע על הפרטים שכתבתי. הכול נכון? אפשר להגיד כן, או לומר מה לתקן.'
     case 'agree': return s.field.key === 'reminder' ? 'את התזכורת והפרטים שולחים בוואטסאפ. אם זה בסדר, לחצו על הכפתור.' : 'את זה צריך לקרוא. קראו רגע, ולחצו על הכפתור אם אתם מאשרים.'
     case 'health': return `${text.split(' אם אין')[0]} את זה כותבים, כדי שיישאר פרטי. אם אין, לחצו אין.`
+    case 'name': return text.replace(/\/ה|\/ת/g, '').replace(/כתבו שם מלא/g, 'תגידו שם מלא')
     case 'text': return s.field.key === 'group' ? `${text} מיני גרביטי, גרביטי, או אחרת?` : text.replace(/\/ת/g, '')
     case 'many': return `${text.split('?')[0]}? סמנו על המסך, ואז סיימתי.`
     case 'email': return 'מה כתובת המייל? אותה הכי בטוח להקליד.'
@@ -373,6 +427,6 @@ export function aloudForm(s: FormStep, text: string): string {
       const o = (s.options ?? []).map((x) => x.label.replace(/\/ה/g, '').replace(/\/ת/g, ''))
       return s.field.key === 'photo' ? text : `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?`
     }
-    default: return text.replace(/\/ת/g, '')
+    default: return text.replace(/\/ת/g, '').replace(/כתבו שם מלא/g, 'תגידו שם מלא')
   }
 }

@@ -48,7 +48,11 @@ const ALSO: [RegExp, string][] = [
   [/open.?session|אופן.?סשן/i, 'open session אופן סשן אופן-סשן המבורגר המבורגרים בורגר שישי פתיחת שנה'],
   [/דרום/, 'דרום רמון מצפה ערבה'],
   [/מורזין|morzine/i, 'מורזין morzine צרפת אלפים'],
-  [/sleep|סליפ/i, 'sleep ride סליפ לינה'],
+  [/sleep|סליפ/i, 'sleep ride סליפ סליפן סליפנד סליפינג לינה לישון'],
+  [/vip/i, 'vip מבוגרים פרימיום'],
+  [/נוער/, 'ילדים נערים'],
+  [/מדריכ/, 'מדריך הדרכה'],
+  [/הקפצ/, 'הקפצות הקפצה שאטל שאטלים'],
 ]
 const words = (s: string) => clean(s).toLowerCase().replace(/["'׳״`]/g, '').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1)
 const forms = (w: string) => (w.length > 3 && /^[ולבהמש]/.test(w) ? [w, w.slice(1), ...(w.length > 4 && /^[ולבהמש]{2}/.test(w) ? [w.slice(2)] : [])] : [w])
@@ -76,7 +80,7 @@ export type SignUp =
 
 /** What someone who asks to register means. null when they did not ask to register. */
 export function readSignUp(raw: string, activities: Pick<Activity, 'id' | 'title'>[]): SignUp | null {
-  const q = clean(raw)
+  const q = clean(raw).replace(/ו?וי[\s.-]*(?:איי|אי|אייי)[\s.-]*פי+(?![א-ת])/g, 'vip').replace(/v\.?i\.?p\.?/gi, 'vip')
   if (CANCEL.test(q) || !WANTS.test(q) || /^(איך|כמה|מתי|האם|למה|מה|עד מתי)\b/.test(q) || /^(איך|כמה|מתי|האם|למה|עד מתי) /.test(q)) return null
   const hints = readHints(q)
   if (CLASS.test(q)) return { kind: 'class', hints }
@@ -103,14 +107,38 @@ export function readSignUp(raw: string, activities: Pick<Activity, 'id' | 'title
   return { kind: 'open', hints }
 }
 
+/** Only the name, out of the way people say it: "אה, השם שלו זה נועם לוי", "שם פרטי נועם, שם משפחה לוי". */
+export function nameOnly(raw: string): string {
+  let v = raw.replace(/[.!]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()
+  const parts = /^(?:ה?שם )?(?:ה?פרטי|פרטי)(?: הוא| זה)?[ ,:]+(.+?)[ ,]+(?:ו?ב?ה?שם )?ה?משפחה(?: הוא| זה)?[ ,:]+(.+)$/.exec(v)
+  if (parts) v = `${parts[1]} ${parts[2]}`
+  v = v.replace(/^([א-ת'׳-]+)[ ,]+(?:ו?ה?שם )?(?:ה?משפחה)(?: הוא| זה)?[ ,:]+(?=[א-ת])/, '$1 ')
+  for (let before = ''; before !== v;) {
+    before = v
+    v = v
+      .replace(/^(היי|הי|שלום|אה+|אממ*|אמ+|אוקיי|אוקי|טוב|אז|כן|בסדר|סבבה|יופי)[, ]+(?=\S+ \S)/, '')
+      .replace(/^(תרשום|תרשמי|תכתוב|תכתבי|רשום|לרשום)( את| לך)? (?=\S+ \S)/, '')
+      .replace(/^ה?שם( המלא)?( של (הילד|הילדה|הבן|הבת|ההורה)( שלי)?| שלי| שלו| שלה| שלך)?( הוא| היא| זה)?[ ,:]+(?=\S+ \S)/, '')
+      .replace(/^(השם של[והי]|קוראים ל[ויהם]+|שמ[ויה]|זה בשביל|בשביל|זה עבור|עבור|אני|זה|זאת|הוא|היא)( הוא| היא| זה)?[ ,]+(?=\S+ \S)/, '')
+      .replace(/^(את )?(הבן|הבת|הילד|הילדה)( שלי| שלנו)[ ,]+(?=\S+ \S)/, '')
+  }
+  v = v.replace(/^((סבא|סבתא|אמא|אבא)( שלו| שלה| שלי| שלנו)?|(דודה?|אחות|אח|השכנה?|חברה?) (שלו|שלה|שלי|שלנו)|אחיו|אחותו)[ ,]+(?=\S+ \S)/, '')
+  v = v.replace(/\s*,?\s*(ו?הוא |ו?היא )?(בן|בת|גיל)\s+\d{1,2}.*$/, '').replace(/,?\s+(תודה( רבה)?|בבקשה)$/, '').replace(/[.!,]+$/, '')
+  const half = v.split(/\s*,\s*/)
+  if (half.length === 2 && half[0] === half[1]) v = half[0]
+  const w = v.split(' ')
+  if (w.length === 4 && w[0] === w[2] && w[1] === w[3]) v = `${w[0]} ${w[1]}`
+  return v.replace(/,\s*/g, ' ').trim()
+}
+
 /** Takes the words around an answer off: "השם שלי דנה לוי" → "דנה לוי", "במשגב" → "משגב". */
 export function tidy(step: Step, raw: string): string {
   const v = clean(raw)
   switch (step.id) {
     case 'full_name':
-      return v.replace(/^(היי|שלום)[, ]+/, '').replace(/^(השם שלי( הוא)?|קוראים לי|שמי|אני)\s+/, '').replace(/[.!,]+$/, '')
+      return nameOnly(v)
     case 'child_name':
-      return v.replace(/^(השם של[והי]( הוא| היא)?|קוראים ל[והי]|שמ[והי])\s+/, '').replace(/\s*,?\s*(ו?הוא |ו?היא )?(בן|בת|גיל)\s+\d{1,2}.*$/, '').replace(/[.!,]+$/, '')
+      return nameOnly(v)
     case 'city':
       return v.replace(/^(אנחנו |אני )?(גרים|גר|גרה)\s+/, '').replace(/^(אנחנו |אני )/, '').replace(/[.!,]+$/, '').replace(/^ב(?=(משגב|כרמיאל|צפת|עכו|נהריה|חיפה|יעד|יובלים|שכניה|מנוף|כפר|קיבוץ|מושב|ראש|מעלות)( |$))/, '')
     case 'phone': case 'email': case 'notes':

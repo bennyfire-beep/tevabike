@@ -6,9 +6,9 @@ import { canRecord, closeMic, hush, micIsOpen, micOpens, record, restMic, speak,
 import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
-import { aloudForm, amountOf, fixField, formFor, formStep, readField, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
+import { aboutActivity, aloudForm, amountOf, fixField, formFor, formStep, plainly, readField, saidAgain, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
 import { applyHints, changed, promptOf, readHints, readSignUp, tidy, wantsOut, type Hints, type SignUp } from '@/lib/bot/signup'
-import { aloud, canSay, nobodySpoke, said, sameWords } from '@/lib/bot/spoken'
+import { aloud, canSay, nobodySpoke, numbers, said, sameWords } from '@/lib/bot/spoken'
 import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
 import { payPath } from '@/lib/payment-links'
 import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type Step, type StepId } from '@/lib/register-bot'
@@ -118,6 +118,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const spokenAnswer = useRef(false)
   /** A name was just taken from speech: it is read back, and can be corrected. */
   const [named, setNamed] = useState(false)
+  /** What was heard last was just read back, so "לא, ..." is about it. */
+  const echoed = useRef(false)
   /** Someone spoke in this visit, so the end is said aloud too. */
   const spoke = useRef(false)
   const toldVoice = useRef(false)
@@ -408,13 +410,16 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const { reg, step } = current()
     if (!reg || !step) return
     if (reg.form && 'field' in step) { answerForm(reg, reg.form, step, raw, shown); return }
-    const more = step.id === 'notes' ? {} : readHints(raw)
+    // "לא, 12" right after "רשמתי: גיל 11".
+    const otherAge = echoed.current && reg.answers.child_age ? /^(?:(?:לא נכון|לא|טעות|בעצם|סליחה)[,. ]+(?:אמרתי |הוא |היא )?(?:בן |בת |גיל )?|(?:אמרתי |הוא |היא )?(?:בן |בת |גיל )|(?=\d\d))(\d{1,2})[.!]?$/.exec(numbers(raw))?.[1] : undefined
+    if (otherAge && otherAge === reg.answers.child_age) { add({ from: 'me', text: shown }); setDraft(''); put(step, `כן, גיל ${otherAge}. ${promptOf(step, reg.answers, reg.hints)}`); return }
+    const more = step.id === 'notes' ? {} : otherAge ? { child_age: otherAge } : readHints(raw)
     // "אני אמא" in the middle of an adult's registration: it is the child who is registered.
     const swap = more.type === 'kids' && reg.answers.type === 'adults'
     const hints: Hints = { ...reg.hints, ...more, ...(swap ? { child_age: more.child_age } : {}) }
     add({ from: 'me', text: shown })
     setDraft('')
-    const p = parseAnswer(step, tidy(step, raw))
+    const p = otherAge ? { ok: false as const, error: '' } : parseAnswer(step, tidy(step, raw))
     const fix = !p.ok && !swap ? changed(reg.answers, more, step.id === 'confirm' ? raw : renamed(raw, reg.order[reg.order.length - 1] === 'full_name')) : null
     if (p.ok && step.id === 'confirm' && unfixed.current) { again(promptOf(step, reg.answers, hints)); return }
     if (!p.ok && !swap && !fix) {
@@ -433,7 +438,9 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setReg({ ...reg, answers: a, hints, order: swap ? filled : fix ? [...reg.order.filter((k) => k in base), ...filled] : [...reg.order, step.id, ...filled] })
     const name = spokenAnswer.current && p.ok && (step.id === 'child_name' || step.id === 'full_name') ? p.value : ''
     setNamed(!!name)
-    if (n.kind === 'ask') put(n.step, (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : name ? `רשמתי: ${name}. ` : '') + promptOf(n.step, a, hints))
+    const age = spokenAnswer.current && p.ok && step.id === 'child_age' ? p.value : ''
+    echoed.current = !!age
+    if (n.kind === 'ask') put(n.step, (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : name ? `רשמתי: ${name}. ` : age ? `רשמתי: גיל ${age}. ` : '') + promptOf(n.step, a, hints))
     else void save(a, reg.id)
   }
 
@@ -453,8 +460,9 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   function answerForm(reg: Reg, x: NonNullable<Reg['form']>, st: FormStep, raw: string, shown: string) {
     add({ from: 'me', text: shown })
     setDraft('')
-    const r = readField(st.field, raw)
-    const fixed = r.ok ? null : fixField(x.f, x.got, renamed(raw, x.order[x.order.length - 1] === 'parent') || raw)
+    const redone = echoed.current ? saidAgain(x.f, x.got, x.order[x.order.length - 1], raw) : null
+    const r = redone ? { ok: false as const, error: '' } : readField(st.field, raw)
+    const fixed = redone ?? (r.ok ? null : fixField(x.f, x.got, renamed(raw, x.order[x.order.length - 1] === 'parent') || raw))
     if (r.ok && st.field.kind === 'confirm' && unfixed.current) { again(st.prompt); return }
     if (!r.ok && !fixed) {
       misses.current++; setStuck(true)
@@ -471,9 +479,10 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const after = stepOf(next)
     const name = spokenAnswer.current && r.ok && st.field.kind === 'name' ? r.value : ''
     setNamed(!!name)
-    const heardAs = name || (spokenAnswer.current && r.ok && r.value && st.field.key === 'group' ? r.value : '')
+    const heardAs = name || (spokenAnswer.current && r.ok && r.value ? (st.field.key === 'group' ? r.value : st.field.kind === 'age' ? `גיל ${r.value}` : '') : '')
+    echoed.current = !!heardAs || (!!fixed && echoed.current)
     const changes = fixed ? Object.keys(fixed).filter((k) => fixed[k] !== x.got[k]).map((k) => fixed[k]) : []
-    if (after) put(after, (fixed ? (named && changes.length === 1 ? `תיקנתי: ${changes[0]}. ` : 'תיקנתי. ') : heardAs ? `רשמתי: ${heardAs}. ` : '') + after.prompt)
+    if (after) put(after, (fixed ? ((named || redone) && changes.length === 1 ? `תיקנתי: ${redone && changes[0] === got.age ? 'גיל ' : ''}${changes[0]}. ` : redone && !changes.length ? `כן, גיל ${got.age}. ` : 'תיקנתי. ') : heardAs ? `רשמתי: ${heardAs}. ` : '') + after.prompt)
     else void saveForm(form)
   }
 
@@ -525,7 +534,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   async function take(v: string, shown = v) {
     const { reg, step } = current()
     // Only a question leaves the phone during a registration. An answer, even an unclear one, stays here.
-    if (reg && step && !isQuestion(step, v)) {
+    if (reg && step && (!isQuestion(step, v) || ('field' in step && plainly(step.field, v)))) {
       if (step.id !== 'notes' && wantsOut(v)) { add({ from: 'me', text: shown }); setDraft(''); stop(); return }
       answer(v, shown)
       return
@@ -534,6 +543,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const want = !reg && who === 'adult' ? wanted(v) : null
     if (want) { signUp(want, shown); return }
     add({ from: 'me', text: shown })
+    const known = reg?.form ? aboutActivity(reg.form.f, reg.form.activity, reg.form.got, reg.form.prices, v) : null
+    if (known && step) { put(step, `${known}\nנחזור להרשמה. ${step.prompt}`); return }
     await ask(v, byVoice.current, reg?.answers.branch && !/חוג/.test(v) ? `${v.replace(/[?؟]\s*$/, '')} חוג ${reg.answers.branch}?` : v)
     if (reg && step) put(step, `נחזור להרשמה. ${step.id === 'confirm' ? 'הפרטים שלמעלה נכונים?' : reg.form ? step.prompt : promptOf(step, reg.answers, reg.hints)}`)
   }
