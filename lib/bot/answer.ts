@@ -3,13 +3,13 @@
 // AI, with public text alone, and an answer whose numbers are not in that text
 // is thrown away.
 import { askAi, type Turn } from '@/lib/bot/ai'
+import { CANCEL, cancelAnswer } from '@/lib/bot/cancel-terms'
 import { UNSURE, blockedAnswer, grounded } from '@/lib/bot/guard'
 import { classLines, pickInfo, quoteLines, readPublicInfo } from '@/lib/bot/public-info'
 import { SOURCES } from '@/lib/bot/results'
 import { NEXT_LINE, aboutBot, greetingFor, isNo, isYes, readSmallTalk, smallTalk, type Offer } from '@/lib/bot/smalltalk'
 import { cardText, findCards } from '@/lib/bot/tricks'
 import { isPrivateTopic } from '@/lib/not-public'
-import { HELP_CONTACT } from '@/lib/register-bot'
 
 export type BotAnswer = {
   text: string
@@ -28,9 +28,6 @@ const RESULTS = /(מי|מה).{0,14}(ראשון|ראשונה|שני|שנייה|ש
 const NO_SOURCE = /סלופסטייל|slopestyle|פריסטייל|freestyle|דרט|דירט|dirt|פאמפ|פמפ|קראנקוורקס|crankworx|רמפייג|rampage|כביש|טור דה|tour de/i
 const ISRAEL = /ישראל|בארץ|איגוד|ליגה|ליגת|לאומי/
 const REGISTER = /(רוצה|רוצים|אפשר|איך|איפה|בוא|תרשום|תרשמו|לרשום|נרשמים|להירשם|הירשם|הרשמה|להצטרף|תצרף).{0,20}(להירשם|לרשום|הרשמה|נרשמים|להצטרף|אותי|אותנו|את הבן|את הבת|לחוג|לטיול|למחנה|לפעילות)|^(הרשמה|להירשם|לרשום)|תרשום אותי|מה פתוח|אילו פעילויות|איזה פעילויות|מחפש(ת|ים|ות)? .{0,12}(חוג|פעילות|אימון|מחנה|טיול)/
-/** Cancelling and refunds are the staff's to settle. The bot promises nothing. */
-const CANCEL = /לבטל|ביטול|מבטלים|מבטל|בטלו|תבטל|תחזירו|החזר|להחזיר לי|זיכוי|להפסיק את החוג|לפרוש מהחוג/
-const CANCEL_TEXT = `ביטול, שינוי או החזר מסדרים ישירות מול הצוות, לא איתי: ${HELP_CONTACT}. התנאים כתובים בתקנון באתר.`
 /** The bot answers and registers. It does not write or draw for people. */
 const MAKE = /(תכתוב|תכתבי|כתוב|תחבר|תצייר|ציירי?|תייצר|תיצור|תעשה|תכין|תתרגם|תרגם|תסכם)( לי| לנו)? .{0,20}(שיר|סיפור|חיבור|עבודה|מאמר|פוסט|תמונה|ציור|לוגו|סרטון|קוד|מכתב|מייל|שיעורי|מצגת|ברכה|טקסט|תרגום)/
 const GAME = /(ה)?משחק|לשחק/
@@ -87,12 +84,18 @@ export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer
 }
 
 function offered(offer: Offer): BotAnswer {
+  if (offer === 'cancel') return { by: 'site', offer, text: 'מה תרצו לבטל: חוג, טיול או פעילות אחרת?' }
   if (offer === 'register') return { by: 'app', go: 'register', text: REGISTER_TEXT }
   if (offer === 'tricks') return { by: 'app', go: 'tricks', text: 'יאללה, בחרו תרגיל:' }
   return { by: 'results', results: SOURCES.slice(0, 4).map((s) => s.id), go: 'results', text: '' }
 }
 
 async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
+  if (CANCEL.test(asked) || o.offer === 'cancel') {
+    const c = cancelAnswer(asked)
+    // A second message that is about something else ends the subject.
+    if (!c.ask || CANCEL.test(asked)) return { by: 'site', text: c.text, ...(c.ask ? { offer: 'cancel' as const } : {}) }
+  }
   const mine = (o.history ?? []).filter((t) => t.who === 'user').map((t) => t.text)
   const q = withContext(asked, mine)
   if (RESULTS.test(q)) {
@@ -106,7 +109,6 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
     return { by: 'results', results: ids.slice(0, 4), go: 'results', text: '' }
   }
 
-  if (CANCEL.test(q) && !/טיול|דרום|מורזין|קורס/.test(q)) return { by: 'app', text: CANCEL_TEXT }
   if (MAKE.test(q)) return { by: 'talk', text: 'את זה אני לא עושה. אני כאן כדי לענות על שאלות על טבע בייק ועל רכיבה, ולרשום אתכם לפעילות.' }
   if (REGISTER.test(q)) return { by: 'app', go: 'register', text: REGISTER_TEXT }
 

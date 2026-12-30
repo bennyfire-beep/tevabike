@@ -3,7 +3,7 @@
 // never says "I don't know" to a hello. Every answer leads on to something the
 // bot can really do.
 
-export type Offer = 'register' | 'tricks' | 'results'
+export type Offer = 'register' | 'tricks' | 'results' | 'cancel'
 export type SmallTalk = {
   /** Said when the message was only small talk. */
   text: string

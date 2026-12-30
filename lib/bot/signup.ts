@@ -4,6 +4,7 @@
 // anywhere until the person confirms the registration. Nothing is guessed: what
 // is unclear is asked, and an activity that does not exist is never offered.
 import type { Activity } from '@/lib/bot/activities'
+import { CANCEL } from '@/lib/bot/cancel-terms'
 import { nextStep, parseAnswer, type Answers, type Step, type StepId } from '@/lib/register-bot'
 
 /** What was understood before it was asked. */
@@ -63,7 +64,7 @@ export type SignUp =
 /** What someone who asks to register means. null when they did not ask to register. */
 export function readSignUp(raw: string, activities: Pick<Activity, 'id' | 'title'>[]): SignUp | null {
   const q = clean(raw)
-  if (!WANTS.test(q) || /^(איך|כמה|מתי|האם|למה|מה|עד מתי)\b/.test(q) || /^(איך|כמה|מתי|האם|למה|עד מתי) /.test(q)) return null
+  if (CANCEL.test(q) || !WANTS.test(q) || /^(איך|כמה|מתי|האם|למה|מה|עד מתי)\b/.test(q) || /^(איך|כמה|מתי|האם|למה|עד מתי) /.test(q)) return null
   const hints = readHints(q)
   if (CLASS.test(q)) return { kind: 'class', hints }
   const said = words(q).filter((w) => !FILLER.has(w) && !forms(w).some((f) => FILLER.has(f)))

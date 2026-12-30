@@ -19,7 +19,7 @@ const tooManyAi = throttle(8, 10 * 60_000)
 /** The free quota is 100 a day for this model; the rest stays for a retry. */
 const dayIsFull = throttle(90, 24 * 60 * 60_000)
 
-const OFFERS = ['register', 'tricks', 'results'] as const
+const OFFERS = ['register', 'tricks', 'results', 'cancel'] as const
 
 /** The last lines of this conversation, as the visitor's own phone keeps them. Nothing is kept here. */
 function readHistory(raw: unknown): Turn[] {

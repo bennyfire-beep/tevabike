@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/check-bot-isolation.mjs",
+    "prebuild": "node scripts/check-bot-isolation.mjs && node scripts/check-cancel-terms.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
