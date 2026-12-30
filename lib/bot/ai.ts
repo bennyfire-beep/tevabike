@@ -90,7 +90,7 @@ export async function transcribe(wav: ArrayBuffer, hint = 'talk'): Promise<{ ok:
   if (!key) return process.env.VERCEL_ENV === 'preview' ? throughLive(wav, hint) : { ok: false, reason: 'off' }
   const form = new FormData()
   form.append('file', new Blob([wav], { type: 'audio/wav' }), 'q.wav')
-  form.append('model', 'whisper-large-v3' /* fewer mistakes than the turbo one, and the same free limits */)
+  form.append('model', 'whisper-large-v3' /* fewer mistakes than the turbo one */)
   form.append('language', 'he')
   form.append('temperature', '0')
   form.append('prompt', HINTS[hint] ?? TALK)
