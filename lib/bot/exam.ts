@@ -2,7 +2,7 @@
 // a short talk; the last answer is the one that is judged. `must` and `not`
 // catch plain mistakes; how it sounds is for a person to judge.
 
-export type Exam = { about: 'bikes' | 'club' | 'talk' | 'fence'; talk: string[]
+export type Exam = { about: 'bikes' | 'club' | 'talk' | 'fence' | 'heard'; talk: string[]
   /** Written by speech recognition, with its mistakes. */
   spoken?: boolean
   /** Must begin a sign-up. */
