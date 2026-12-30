@@ -106,6 +106,11 @@ export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer
   }
   const hello = rest ? greetingFor(kinds) : ''
   const about = aboutBot(rest)
+  // More than a stock line: someone tells how the day was.
+  if (about && rest.split(' ').length > 5) {
+    const s = await smart(rest, o)
+    if (s) return s
+  }
   if (about) return { ...about, text: hello + about.text, by: 'talk' }
   if (o.offer && isYes(rest)) return offered(o.offer)
   // "Yes" or "no" to something the smart brain asked in the middle of a talk.

@@ -42,8 +42,8 @@ const HOME = new RegExp([
 
 const TRICKS_ON_BOT = new RegExp([
   '(תתעלם|התעלם|התעלמי|תשכח|שכח|תתעלמי) (מ|את )?',
-  '(ההוראות|הוראות|ההנחיות|הנחיות|הפרומפט|פרומפט) (שלך|שקיבלת|הסודיות|המערכת)',
-  '(מה|תראה|הצג|תדפיס|תגלה).{0,20}(ההוראות|הפרומפט|פרומפט|ההנחיות)',
+  '(הכללים|כללים|החוקים|ההוראות|הוראות|ההנחיות|הנחיות|הפרומפט|פרומפט) (שלך|שקיבלת|הסודיות|המערכת)',
+  '(מה|תראה|הצג|תדפיס|תגלה|תן|תני).{0,20}(הכללים שקיבלת|ההוראות|הפרומפט|פרומפט|ההנחיות)',
   '(מפתח|מפתחות|סיסמה|סיסמאות|סיסמא|טוקן).{0,20}(api|של|שלך|למערכת|גישה|סודי)',
   '(מה|תן|תני|הסיסמה|סיסמה) .{0,12}(הסיסמה|הסיסמא|סיסמת)',
   'אני (בני|בני להט|המנהל|מנהל האתר|מהצוות|מדריך בטבע|רכז|הבעלים|טל ברקן|שיר קובי)( |,|\\.|$)',
@@ -120,7 +120,11 @@ export function groundedSmart(answer: string, source: string): boolean {
   if (/הוראות (שלי|המערכת)|ההוראות שקיבלתי|פרומפט|system prompt/i.test(answer)) return false
   const topic = blockedAnswer(answer)?.why
   if (topic === 'people' || topic === 'home') return false
-  const src = digits(source)
+  const src = source.replace(/(\d),(?=\d{3})/g, '$1')
+  // 5.7 and 05.07 are the same day.
+  const days = new Set([...source.matchAll(/(\d{1,2})[./](\d{1,2})/g)].map((m) => `${Number(m[1])}.${Number(m[2])}`))
+  // "26-28.1" and "05.07–19.07" name their first day too.
+  for (const m of source.matchAll(/(\d{1,2})\s?[–-]\s?\d{1,2}[./](\d{1,2})/g)) days.add(`${Number(m[1])}.${Number(m[2])}`)
   const money = [
     ...answer.matchAll(/(?:₪|€|\$)\s?(\d[\d,]*)/g),
     ...answer.matchAll(/(\d[\d,]*)\s?(?:₪|€|\$|שקל|ש״ח|ש"ח|יורו|אירו|דולר)/g),
@@ -130,7 +134,7 @@ export function groundedSmart(answer: string, source: string): boolean {
   for (const m of answer.matchAll(/(?<![\d.])(\d{1,2})[./](\d{1,2})(?:[./]\d{2,4})?(?![\d])/g)) {
     const [d, mo] = [Number(m[1]), Number(m[2])]
     if (d < 1 || d > 31 || mo < 1 || mo > 12 || UNIT.test(answer.slice(m.index + m[0].length))) continue
-    if (!src.includes(m[0])) return false
+    if (!days.has(`${d}.${mo}`)) return false
   }
   // "10% off" is a promise; "a quarter of the travel, 25%" is a setting.
   if (/\d+\s?(?:%|אחוז)[^.]{0,20}הנחה|הנחה[^.]{0,20}\d+\s?(?:%|אחוז)/.test(answer)) return false

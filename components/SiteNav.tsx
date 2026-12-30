@@ -46,6 +46,7 @@ export default function SiteNav() {
               </svg>
               פעילויות
             </a>
+            <a href="/bot" className="nav-activities">שאלו את הבוט</a>
             <a href="/#classes" className="nav-link">חוגים</a>
             <a href="/schools" className="nav-link">בתי ספר</a>
             <a href="/terms" className="nav-link">תקנון</a>
