@@ -30,10 +30,10 @@ async function exam(n: number) {
   if (!e || process.env.VERCEL_ENV === 'production') return NextResponse.json({ error: 'not found' }, { status: 404 })
   if (tooManyExams('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
   const history: Turn[] = []
-  let offer, last, usd = 0
+  let offer, last, usd = 0, first = 0
   const started = Date.now()
   for (const q of e.talk) {
-    last = await answerQuestion(q, { ai: true, history, offer, spoken: e.spoken, visitor: 'exam', aiAllowed: () => true })
+    last = await answerQuestion(q, { ai: true, history, offer, spoken: e.spoken, visitor: 'exam', aiAllowed: () => true, onPart: () => { first ||= Date.now() - started } })
     offer = last.offer
     usd += last.usd ?? 0
     history.push({ who: 'user', text: q }, { who: 'bot', text: last.text })
@@ -41,8 +41,21 @@ async function exam(n: number) {
   const text = last?.text ?? ''
   return NextResponse.json({
     n, of: EXAM.length, smartIsOn: smartKey() !== null, about: e.about, talk: e.talk, good: e.good, by: last?.by, offer: last?.offer, start: last?.start, text,
-    pass: (!e.must || e.must.test(text)) && !e.not?.test(text) && (!e.start || !!last?.start), usd, ms: Date.now() - started,
+    pass: (!e.must || e.must.test(text)) && !e.not?.test(text) && (!e.start || !!last?.start), usd, ms: Date.now() - started, first,
   }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+}
+
+/** How long turning speech into words takes, with a made-up sound of so many seconds. Previews only. */
+async function pace(seconds: number) {
+  if (process.env.VERCEL_ENV === 'production') return NextResponse.json({ error: 'not found' }, { status: 404 })
+  if (tooManyExams('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
+  const n = Math.round(seconds * 16_000), b = Buffer.alloc(44 + n * 2)
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22)
+  b.writeUInt32LE(16_000, 24); b.writeUInt32LE(32_000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40)
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(6000 * Math.sin(i * 0.06) * Math.max(0, Math.sin(i / 2500))), 44 + i * 2)
+  const started = Date.now()
+  const t = await transcribe(new Uint8Array(b).buffer)
+  return NextResponse.json({ ok: t.ok, why: t.ok ? undefined : t.reason, seconds, ms: Date.now() - started }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
 }
 
 /** Does the bot understand speech? For a test clip, on previews only. */
@@ -55,6 +68,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const hear = req.nextUrl.searchParams.get('hear')
+  if (hear !== null) return pace(Math.min(10, Math.max(1, Number(hear) || 2)))
   const e = req.nextUrl.searchParams.get('exam')
   if (e !== null) return exam(Number(e))
   const talk = TALKS[Number(req.nextUrl.searchParams.get('n') ?? 0)]

@@ -121,6 +121,8 @@ type Options = {
   wait?: number
   /** The bot is speaking now: only a voice clearly louder than its own counts, and then this is called. */
   over?: () => void
+  /** How many seconds of silence mean that the answer is over. */
+  pause?: number
 }
 
 /**
@@ -146,14 +148,17 @@ export function answerInside(levels: number[], len: number): number | null {
 }
 
 /** Starts recording. The first time from a tap. */
-export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | Nothing) => void, o: Options = {}): Promise<Recording> {
+export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | Nothing, silence?: number) => void, o: Options = {}): Promise<Recording> {
   const m = await openMic()
   if (m.idle) { clearTimeout(m.idle); m.idle = null }
   const wait = o.wait ?? 6
+  const pause = o.pause ?? QUIET_SECONDS
   let chunks: Float32Array[] = []
   /** While the bot speaks: how loud each kept piece was. */
   const levels: number[] = []
   let seconds = 0, waited = 0, quiet = 0, loud = 0, heard = false, finished = false, noise = 0.01, rate = m.ctx.sampleRate
+  /** How long someone really spoke. */
+  let spoken = 0
   let over = !!o.over, overFor = 0, echo = 0, louder = 0
 
   const end = (keep: boolean, tapped = false) => {
@@ -165,8 +170,10 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
     onLevel(0)
     const nothing = !waited || loud < 0.0005
     if (nothing && keep) closeMic()
+    // The silence at the end only makes the recording slower to send.
+    if (keep && heard && quiet > 0.3 && chunks.length) { const len = chunks[0].length / rate; chunks = chunks.slice(0, chunks.length - Math.max(0, Math.floor((quiet - 0.3) / len))) }
     // Someone who tapped "done" did speak, however softly.
-    done(!keep ? 'cancelled' : nothing ? 'blocked' : heard || (tapped && seconds > 0.6 && loud > 0.01) ? wav(chunks, rate) : 'quiet')
+    done(!keep ? 'cancelled' : nothing ? 'blocked' : heard || (tapped && seconds > 0.6 && loud > 0.01) ? wav(chunks, rate) : 'quiet', quiet)
     chunks = []
   }
   /** Keeps only the last moment before the voice, so waiting is never sent anywhere. */
@@ -188,16 +195,16 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
       const own = Math.max(0.02, echo * 2.4)
       if (overFor > 0.7 && rms > own) louder += len
       else { louder = Math.max(0, louder - len); echo = Math.max(rms, echo * 0.995) }
-      if (louder > 0.32) { over = false; heard = true; const keep = Math.ceil(1 / len); chunks = chunks.slice(-keep); seconds = chunks.length * len; quiet = 0; noise = Math.min(0.02, noise); o.over?.() }
+      if (louder > 0.32) { over = false; heard = true; const keep = Math.ceil(1 / len); chunks = chunks.slice(-keep); seconds = chunks.length * len; quiet = 0; spoken = seconds; noise = Math.min(0.02, noise); o.over?.() }
       return
     }
     if (waited < 0.3) noise = Math.min(0.02, Math.max(noise, rms))
     const talking = rms > Math.max(0.012, noise * 1.8)
-    if (talking) { heard = true; quiet = 0 } else quiet += len
+    if (talking) { heard = true; quiet = 0; spoken += len } else quiet += len
     if (heard) seconds += len
     else trim(len)
     onLevel(Math.min(1, Math.sqrt(rms) * 2.3 * (talking ? 1 : 0.4)))
-    if (seconds >= MAX_SECONDS || (heard && quiet > QUIET_SECONDS) || (!heard && waited > wait)) end(true)
+    if (seconds >= MAX_SECONDS || (heard && quiet > (spoken < 0.25 ? Math.max(pause, 1.1) : pause)) || (!heard && waited > wait)) end(true)
   }
   // During a phone call the microphone opens and gives nothing at all.
   const watch = setTimeout(() => { if (!waited) end(true) }, 2500)
@@ -217,6 +224,7 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
       let still = 0
       for (let i = levels.length - 1; i >= early && levels[i] <= 0.012; i--) still += len
       quiet = still
+      spoken = Math.max(0, seconds - still)
     },
     heard: () => heard,
   }
@@ -237,22 +245,22 @@ export function unlockSpeech() {
 export function hush() { try { window.speechSynthesis.cancel() } catch { /* none */ } }
 
 /** Reads Hebrew aloud with the phone's own free voice. false: this phone has none. */
-export function speak(text: string, onEnd: () => void): boolean {
+export function speak(text: string, onEnd: () => void, onStart?: () => void): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
   const voice = hebrew()
   if (!voice) return false
   const clean = text.replace(/https?:\/\/\S+/g, '').replace(/₪\s?([\d,]+)|([\d,]+)\s?₪/g, (_, x, y) => `${x ?? y} שקל`).replace(/(\d{1,2}:\d{2})\s?[–-]\s?(\d{1,2}:\d{2})/g, '$1 עד $2').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').slice(0, 420)
   const u = new SpeechSynthesisUtterance(clean)
-  u.voice = voice; u.lang = voice.lang; u.rate = 1.03
+  u.voice = voice; u.lang = voice.lang; u.rate = 1.1
   let over = false
   const end = () => { if (!over) { over = true; clearTimeout(t); clearInterval(poll); onEnd() } }
   // Some phones report the end late, or never.
   const t = setTimeout(end, 3000 + clean.length * 100)
   let began = false
   const poll = setInterval(() => {
-    if (window.speechSynthesis.speaking) began = true
+    if (window.speechSynthesis.speaking) { if (!began) onStart?.(); began = true }
     else if (began) end()
-  }, 120)
+  }, 80)
   u.onend = end; u.onerror = end
   hush()
   window.speechSynthesis.speak(u)

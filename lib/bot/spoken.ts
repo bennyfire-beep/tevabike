@@ -65,6 +65,14 @@ const ages = (v: string) => v.replace(/((?:^|[\s,])(?:בן|בת|גיל|בגיל)
 const BY_HAND: StepId[] = ['notes', 'email', 'terms']
 export const canSay = (step: Step | null) => !step || !BY_HAND.includes(step.id)
 
+/** How long a silence means "I finished". Short answers are answered fast; between the parts of a phone number people pause. */
+export function pauseAfter(step: Step | null): number {
+  if (!step) return 0.9
+  if (step.id === 'phone') return 1.3
+  if (step.id === 'full_name' || step.id === 'child_name') return 1
+  return step.id === 'city' ? 0.85 : 0.7
+}
+
 /** What speech recognition tends to write when nobody spoke. */
 const NOBODY = /^(תודה( רבה)?( על הצפייה| לכם| שצפיתם)?|כתוביות.*|תורגם.*|.*(הירשמו לערוץ|קהילת אופנסאבטייטלס).*|you|thank you|bye|[^\p{L}\p{N}]*)[.!\s]*$/iu
 /** Said nothing that answers this question. "תודה" is fine in a chat, not as a name. */

@@ -77,9 +77,11 @@ function talk(history: Turn[]): Anthropic.MessageParam[] {
 /** Text that ran out of room ends at its last full sentence. */
 const whole = (s: string) => (/[.!?…:]$/.test(s) ? s : s.slice(0, Math.max(...['.', '!', '?'].map((c) => s.lastIndexOf(c))) + 1))
 
+const tidyText = (s: string) => s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/ +([.,!?\n]|$)/g, '$1').replace(/\*+/g, '').replace(/^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim()
+
 export type SmartAnswer = Exclude<AiAnswer, { ok: true }> | { ok: true; text: string; offer?: Offer; start?: string; usd: number }
 
-export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean }): Promise<SmartAnswer> {
+export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean; onText?: (soFar: string) => void }): Promise<SmartAnswer> {
   const key = smartKey()
   if (!key || !o.site) return { ok: false, reason: 'off' }
   const today = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'full' }).format(new Date())
@@ -97,7 +99,7 @@ export async function askSmart(question: string, o: { site: string; cards: strin
     return { ok: false, reason: room.why === 'meter' ? 'off' : 'busy' }
   }
   try {
-    const res = await new Anthropic({ apiKey: key, maxRetries: 0, timeout: 22_000 }).messages.create({
+    const stream = new Anthropic({ apiKey: key, maxRetries: 0, timeout: 22_000 }).messages.stream({
       model: MODEL,
       max_tokens: MAX_OUTPUT,
       output_config: { effort: 'low' },
@@ -107,6 +109,8 @@ export async function askSmart(question: string, o: { site: string; cards: strin
       ],
       messages,
     })
+    if (o.onText) stream.on('text', (_, soFar) => o.onText?.(tidyText(soFar.split('[[')[0])))
+    const res = await stream.finalMessage()
     const usd = costOf(res.usage)
     await settle(key, room.id, usd)
     if (res.stop_reason === 'refusal') return { ok: false, reason: 'unknown' }
@@ -114,7 +118,7 @@ export async function askSmart(question: string, o: { site: string; cards: strin
     const tag = [...said.matchAll(TAG)][0]
     const start = tag?.[1] === 'register' && o.activities.some((x) => x.id === tag[2]) ? tag[2] : undefined
     const offer = start ? undefined : (tag?.[1] as Offer | undefined)
-    const clean = said.replace(TAG, '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/ +([.,!?\n]|$)/g, '$1').replace(/\*+/g, '').replace(/^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim()
+    const clean = tidyText(said.replace(TAG, ''))
     const text = res.stop_reason === 'max_tokens' ? whole(clean) : clean
     return text ? { ok: true, text, usd, ...(offer ? { offer } : {}), ...(start ? { start } : {}) } : { ok: false, reason: 'unknown' }
   } catch (e) {

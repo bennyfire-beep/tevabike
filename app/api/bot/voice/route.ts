@@ -26,8 +26,16 @@ export async function POST(req: NextRequest) {
   if (wav.byteLength < 8_000 || wav.byteLength > MAX_BYTES || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return fail('לא שמעתי. נסו שוב.', 400)
   // Only numbers, only on a preview: how often the phone opened the microphone and how long the answer was.
   const sound = req.headers.get('x-bot-sound') ?? ''
-  if (process.env.VERCEL_ENV === 'preview' && /^opens=\d{1,3},ms=\d{1,6}$/.test(sound)) console.log('[bot/voice]', sound)
+  if (process.env.VERCEL_ENV === 'preview' && /^[a-z]{1,6}=\d{1,6}(,[a-z]{1,6}=\d{1,6}){0,7}$/.test(sound)) console.log('[bot/voice]', sound)
+  const began = Date.now()
   const t = await transcribe(wav, req.headers.get('x-bot-hint') ?? undefined)
+  if (process.env.VERCEL_ENV === 'preview') console.log('[bot/voice] words took', Date.now() - began)
   if (!t.ok) return fail(t.reason === 'busy' ? 'יש עומס על הדיבור. אפשר להמשיך בהקלדה.' : 'הדיבור לא זמין כרגע. אפשר להמשיך בהקלדה.', 503)
   return t.text ? NextResponse.json({ text: t.text }) : fail('לא שמעתי. נסו שוב.', 422)
+}
+
+/** Called when someone opens the microphone, so the server is awake when the first words arrive. */
+export async function GET() {
+  if (process.env.VERCEL_ENV === 'preview' && !process.env.GROQ_API_KEY) await fetch('https://www.tevabike.com/api/bot/voice', { signal: AbortSignal.timeout(4000) }).catch(() => null)
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
 }

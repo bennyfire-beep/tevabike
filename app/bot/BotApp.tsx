@@ -8,7 +8,7 @@ import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
 import { aboutActivity, aloudForm, amountOf, fixField, formFor, formStep, plainly, readField, saidAgain, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
 import { applyHints, changed, promptOf, readHints, readSignUp, tidy, wantsOut, type Hints, type SignUp } from '@/lib/bot/signup'
-import { aloud, canSay, nobodySpoke, numbers, said, sameWords } from '@/lib/bot/spoken'
+import { aloud, canSay, nobodySpoke, numbers, pauseAfter, said, sameWords } from '@/lib/bot/spoken'
 import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
 import { payPath } from '@/lib/payment-links'
 import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type Step, type StepId } from '@/lib/register-bot'
@@ -56,6 +56,28 @@ const newId = () => {
 }
 const post = (url: string, body: unknown) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+/** Milliseconds, for measuring how long things take. */
+const clock = () => Math.round(performance.now())
+
+/** Reads an answer that comes a line at a time: sentences first, and the whole answer last. */
+async function readParts(r: Response, part: (t: string) => void) {
+  const reader = r.body!.getReader(), text = new TextDecoder()
+  let rest = '', done: (BotAnswer & { resultsData?: ResultView[] }) | null = null
+  for (;;) {
+    const x = await reader.read()
+    rest += x.value ? text.decode(x.value, { stream: true }) : ''
+    const lines = rest.split('\n')
+    rest = lines.pop() ?? ''
+    for (const l of lines) {
+      if (!l) continue
+      const d = JSON.parse(l)
+      if (typeof d.part === 'string') part(d.part)
+      else if (d.done) done = d.done
+    }
+    if (x.done) return done
+  }
+}
 
 /** The question that a registration is at. null: all is answered. */
 function stepOf(r: Reg | null): Step | FormStep | null {
@@ -109,6 +131,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** What is being said now. A newer one makes the older one's ending count for nothing. */
   const turn = useRef(0)
   const opening = useRef(false)
+  const awake = useRef(0)
   /** Spoken answers in a row that were not understood. */
   const misses = useRef(0)
   const unfixed = useRef(false)
@@ -120,6 +143,10 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const [named, setNamed] = useState(false)
   /** What was heard last was just read back, so "לא, ..." is about it. */
   const echoed = useRef(false)
+  /** How long each part of the last spoken turn took, in milliseconds. Only a preview sends it, as numbers. */
+  const pace = useRef({ wait: 0, words: 0, reply: 0, voice: 0 })
+  /** Prices that were read ahead, so a sign-up begins at once. */
+  const priceList = useRef(new Map<string, Promise<Prices | null>>())
   /** Someone spoke in this visit, so the end is said aloud too. */
   const spoke = useRef(false)
   const toldVoice = useRef(false)
@@ -182,7 +209,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     }
     if (loud && sound && text) {
       lastSaid.current = text
-      if (speak(text, rest)) {
+      const asked = clock()
+      if (speak(text, rest, () => { pace.current.voice = clock() - asked })) {
         // The microphone hears people over the bot's own voice, so it can be interrupted.
         if (listens() && micIsOpen()) void listen(mine, true)
         return
@@ -193,6 +221,53 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       }
     }
     setTimeout(rest, listens() ? 400 : Math.min(6000, 1500 + text.length * 25))
+  }
+
+  /**
+   * An answer that is still being written: each full sentence is said as soon as
+   * it is here. The microphone hears people over all of it, as in `perform`.
+   */
+  function sayAsItComes() {
+    const mine = ++turn.current
+    rec.current?.cancel(); rec.current = null
+    const queue: string[] = []
+    let saying = false, all = false, silent = false
+    let over: () => void = () => {}
+    const finished = new Promise<void>((r) => { over = r })
+    const listens = () => byVoice.current && canSay(current().step)
+    const next = () => {
+      if (turn.current !== mine) { over(); return }
+      if (saying) return
+      if (queue.length && !silent) {
+        const text = queue.splice(0).join(' '), asked = clock()
+        saying = true
+        setMode('speak')
+        lastSaid.current = `${lastSaid.current} ${text}`.trim()
+        if (speak(text, () => { saying = false; next() }, () => { pace.current.voice ||= clock() - asked })) {
+          if (listens() && micIsOpen() && !rec.current && !opening.current) void listen(mine, true)
+          return
+        }
+        saying = false; silent = true
+      }
+      if (!all) return
+      over()
+    }
+    lastSaid.current = ''; pace.current.voice = 0
+    return {
+      say(text: string) { if (text) queue.push(text); next() },
+      /** Everything was handed over. Resolves when it was said, or cut short. */
+      end() { all = true; next(); return finished },
+      /** Nobody spoke over it and nothing else began. */
+      still: () => turn.current === mine,
+      /** After the last word: the turn is the person's. */
+      rest() {
+        if (turn.current !== mine) return
+        if (silent) { perform(lastSaid.current, true); return }
+        if (rec.current) { rec.current.ready?.(); setMode('listen'); return }
+        setMode('idle')
+        if (listens()) now.current.talk(true)
+      },
+    }
   }
 
   /** Ends the spoken conversation and lets go of the microphone. With a text it is only a pause: going on asks for no new permission. */
@@ -248,11 +323,46 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   async function ask(q: string, aloud: boolean, full = q) {
     setBusy(true); setMode('think')
     let a: BotAnswer & { resultsData?: ResultView[] } = { text: 'אין חיבור. בדקו את האינטרנט ונסו שוב.', by: 'unsure' }
+    const asked = clock()
+    /** The answer as it is written, when it is said aloud. */
+    let voice: ReturnType<typeof sayAsItComes> | null = null
+    let given = '', bubble = -1
+    const part = (t: string) => {
+      if (!voice) { voice = sayAsItComes(); pace.current.reply = clock() - asked; bubble = nextItem.current; setBusy(false) }
+      given = `${given} ${t}`.trim()
+      const id = bubble, text = given
+      if (nextItem.current === id) add({ from: 'bot', text }); else setItems((l) => l.map((x) => (x.id === id ? { ...x, text } : x)))
+      voice.say(t)
+    }
     try {
-      const d = await (await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-12), offer: offer.current, spoken: aloud })).json()
-      if (typeof d.text === 'string') a = d
-    } catch { /* the text above */ }
+      const stream = aloud && who === 'adult' && sound
+      const r = await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-12), offer: offer.current, spoken: aloud, ...(stream ? { parts: true } : {}) })
+      const d = r.headers.get('content-type')?.includes('ndjson') ? await readParts(r, part) : await r.json()
+      if (typeof d?.text === 'string') a = d
+      else if (given) a = { text: given, by: 'smart' }
+    } catch { if (given) a = { text: given, by: 'smart' } }
+    if (!given) pace.current.reply = clock() - asked
     offer.current = a.offer
+    if (voice) {
+      const v: ReturnType<typeof sayAsItComes> = voice
+      const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
+      const id = bubble, tail = flat(a.text).startsWith(flat(given)) ? flat(a.text).slice(flat(given).length).trim() : ''
+      const text = tail ? a.text : given
+      setItems((l) => l.map((x) => (x.id === id ? { ...x, text } : x)))
+      talkLog.current.push({ who: 'user', text: q }, { who: 'bot', text })
+      v.say(tail)
+      const said = v.end()
+      const act = activities.find((x) => x.id === a.start)
+      if (act) void pricesOf(act)
+      await said
+      if (!v.still()) return
+      if (a.start && who === 'adult' && !regNow.current) {
+        if (a.start === 'class') { startClass(readHints(q), ''); return }
+        if (act) { await startActivity(act, readHints(q)); return }
+      }
+      v.rest()
+      return
+    }
     // The smart brain understood which activity was meant.
     const begin = a.start && who === 'adult' && !regNow.current ? a.start : null
     if (begin) {
@@ -301,6 +411,19 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     add({ from: 'bot', text: 'נעבור סעיף סעיף. מה שתגידו בקול עובר תמלול ולא נשמר אצלנו. מייל ופרטים רפואיים כותבים, לא אומרים.' })
   }
 
+  /** The public prices of an activity. Without them the price is shown on the payment page. */
+  function pricesOf(activity: Activity): Promise<Prices | null> {
+    const slug = formFor(activity.link)?.slug
+    if (!slug) return Promise.resolve(null)
+    const had = priceList.current.get(slug)
+    if (had) return had
+    const got = fetch(`/api/bot/prices?slug=${slug}`, { signal: AbortSignal.timeout(6000) }).then((r) => r.json())
+      .then((d) => (d?.prices && Object.keys(d.prices).length ? (d.prices as Prices) : null)).catch(() => null)
+    priceList.current.set(slug, got)
+    void got.then((p) => { if (!p) priceList.current.delete(slug) })
+    return got
+  }
+
   /** An activity with a form of its own: asked here when the bot knows the form, otherwise its page opens. */
   async function startActivity(activity: Activity, hints: Hints = {}, shown = '') {
     if (shown) add({ from: 'me', text: shown })
@@ -313,13 +436,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       return
     }
     setBusy(true); setMode('think')
-    let prices: Prices | null = null
-    if (f.slug) {
-      try {
-        const d = await (await fetch(`/api/bot/prices?slug=${f.slug}`, { signal: AbortSignal.timeout(6000) })).json()
-        if (d?.prices && Object.keys(d.prices).length) prices = d.prices
-      } catch { /* the price is shown on the payment page */ }
-    }
+    const prices = await pricesOf(activity)
     setBusy(false)
     const { answers: got, filled } = startForm(f, hints)
     const next: Reg = { answers: {}, order: [], id: newId(), hints, form: { f, activity, got, order: filled, prices } }
@@ -574,21 +691,30 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (rec.current || busy || opening.current) return
     const mine = ++turn.current
     hush(); setMenu(false)
-    if (!auto) { unlockSpeech(); misses.current = 0; spoke.current = true; setLive(true) }
+    if (!auto) { unlockSpeech(); misses.current = 0; spoke.current = true; setLive(true); wake() }
     setMode('listen')
     await listen(mine, false, auto)
+  }
+
+  /** When a talk begins: the server wakes and the prices are read while the person is still speaking. */
+  function wake() {
+    if (awake.current && clock() - awake.current < 4 * 60_000) return
+    awake.current = clock()
+    for (const u of ['/api/bot/voice', '/api/bot/ask']) void fetch(u).catch(() => null)
+    for (const x of activities) void pricesOf(x)
   }
 
   /** One turn of listening. `over`: the bot is still speaking, and a voice louder than its own cuts it short. */
   async function listen(mine: number, over: boolean, auto = true) {
     opening.current = true
     try {
-      const r = await record((l) => { level.current = l }, (sound) => {
+      const r = await record((l) => { level.current = l }, (sound, silence = 0) => {
         if (sound === 'cancelled') return
         rec.current = null
+        pace.current.wait = Math.round(silence * 1000)
         if (sound instanceof ArrayBuffer) { void heard(sound); return }
         hangUp(sound === 'blocked' ? 'המיקרופון פתוח אבל לא מגיע ממנו קול. אם אתם בשיחת טלפון, סיימו אותה ולחצו שוב.' : 'אני כאן. לחצו על המיקרופון כשתרצו להמשיך.')
-      }, { wait: 30, over: over ? () => { turn.current++; hush(); setMode('listen') } : undefined })
+      }, { wait: 30, pause: pauseAfter(current().step), over: over ? () => { turn.current++; hush(); setMode('listen') } : undefined })
       // Something else happened while the phone was asking for permission.
       if (turn.current !== mine) r.cancel()
       else rec.current = r
@@ -616,9 +742,11 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   async function heard(wav: ArrayBuffer) {
     setBusy(true); setMode('think')
     let error = 'אין חיבור. בדקו את האינטרנט ונסו שוב.'
+    const sent = clock()
     try {
-      const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1', 'x-bot-hint': current().step?.id ?? 'talk', ...(preview ? { 'x-bot-sound': `opens=${micOpens()},ms=${Math.round((wav.byteLength - 44) / 32)}` } : {}) }, body: wav })
+      const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1', 'x-bot-hint': current().step?.id ?? 'talk', ...(preview ? { 'x-bot-sound': `opens=${micOpens()},ms=${Math.round((wav.byteLength - 44) / 32)},wait=${pace.current.wait},words=${pace.current.words},reply=${pace.current.reply},voice=${pace.current.voice}` } : {}) }, body: wav })
       const d = await r.json()
+      pace.current = { ...pace.current, words: clock() - sent, reply: 0, voice: 0 }
       if (r.ok && d.text) { setBusy(false); setMode('idle'); now.current.heardText(d.text); return }
       error = r.status === 422 || r.status === 400 ? SILENT : d.error ?? error
       if (r.status === 429) error = 'דיברנו הרבה, והשמיעה שלי צריכה לנוח כמה דקות. אפשר להמשיך בכתב, אני זוכר הכול.'

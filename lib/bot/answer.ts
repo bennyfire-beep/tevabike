@@ -71,6 +71,8 @@ type Options = {
   visitor?: string
   /** The message came through speech recognition and may hold misheard words. */
   spoken?: boolean
+  /** Called with each full sentence of a smart answer as soon as it is written and checked, so it can be read aloud at once. */
+  onPart?: (text: string) => void
 }
 
 /** Something isn't working or needs a "why": the card alone won't do. */
@@ -91,9 +93,25 @@ async function smart(q: string, o: Options): Promise<BotAnswer | null> {
   const [site, open] = await Promise.all([readPublicInfo(), readActivities().catch(() => [])])
   const list = [{ id: 'class', line: 'class: חוג שבועי, נרשמים כאן בשיחה' }, ...open.map((a) => ({ id: a.id, line: `${a.id}: ${a.title}, ${a.when}, ${formFor(a.link) ? 'נרשמים כאן בשיחה' : 'נרשמים בעמוד הפעילות'}` }))]
   const cards = findCards(q).slice(0, 2).map((x) => cardText(x.card))
-  const a = await askSmart(q, { site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken })
-  if (!a.ok) return null
-  if (isPrivateTopic(a.text) || !groundedSmart(a.text, `${site}\n${list.map((x) => x.line).join('\n')}\n${cards.join('\n')}\n${HELP_CONTACT}`)) {
+  const source = `${site}\n${list.map((x) => x.line).join('\n')}\n${cards.join('\n')}\n${HELP_CONTACT}`
+  const fine = (t: string) => !isPrivateTopic(t) && groundedSmart(t, source)
+  /** What was already handed over, and whether a sentence failed the check: nothing is handed over after it. */
+  let given = '', stopped = false
+  const hand = (soFar: string) => {
+    if (!o.onPart || stopped || !soFar.startsWith(given)) return
+    // Up to the last sentence that surely ended: another one has begun after it.
+    const at = [...soFar.matchAll(/[.!?…]\s+(?=\S)/g)].pop()
+    const upTo = at ? soFar.slice(0, at.index + 1) : ''
+    if (upTo.length <= given.length + 8) return
+    if (!fine(upTo)) { stopped = true; return }
+    o.onPart(upTo.slice(given.length).trim())
+    given = upTo
+  }
+  const a = await askSmart(q, { onText: o.onPart ? hand : undefined, site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken })
+  if (!a.ok) return given ? { by: 'smart', text: given } : null
+  if (!fine(a.text)) {
+    // Sentences that were checked and already said stay; the rest is dropped.
+    if (given) return { by: 'smart', text: given, usd: a.usd }
     console.warn('[bot/answer] smart answer dropped: not grounded')
     return null
   }
@@ -129,6 +147,7 @@ export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer
   if (isNo(rest)) return { by: 'talk', text: 'אין בעיה. אני כאן אם תרצו משהו אחר.' }
 
   // The greeting is off; the marks of a question stay.
+  if (hello && o.onPart) { const say = o.onPart; let begun = false; o = { ...o, onPart: (t) => { say(begun ? t : hello + t); begun = true } } }
   const q = kinds.size ? `${rest}${/[?؟]\s*$/.test(whole) ? '?' : ''}` : whole
   const a = await answerSubject(q, o)
   return hello && a.text ? { ...a, text: hello + a.text } : a
