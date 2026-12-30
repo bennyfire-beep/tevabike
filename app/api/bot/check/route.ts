@@ -55,6 +55,12 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  if (process.env.VERCEL_ENV !== 'production' && req.nextUrl.searchParams.get('hear')) {
+    const { CLIP } = await import('@/lib/bot/clip')
+    const b = Buffer.from(CLIP, 'base64'), t0 = Date.now()
+    const t = await transcribe(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer)
+    return NextResponse.json({ ...t, ms: Date.now() - t0 })
+  }
   const e = req.nextUrl.searchParams.get('exam')
   if (e !== null) return exam(Number(e))
   const talk = TALKS[Number(req.nextUrl.searchParams.get('n') ?? 0)]
