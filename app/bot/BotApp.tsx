@@ -1,15 +1,16 @@
 'use client'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Track, { type Mode } from './Track'
 import Results, { type ResultView } from './Results'
-import { canRecord, hush, record, speak, unlockSpeech, type Recording } from './voice'
+import { canRecord, hasNative, hush, listenNative, record, speak, unlockSpeech, type Recording } from './voice'
 import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
 import { applyHints, changed, promptOf, readHints, readSignUp, tidy, wantsOut, type Hints, type SignUp } from '@/lib/bot/signup'
+import { aloud, canSay, nobodySpoke, said } from '@/lib/bot/spoken'
 import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
 import { payPath } from '@/lib/payment-links'
-import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type StepId } from '@/lib/register-bot'
+import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type Step, type StepId } from '@/lib/register-bot'
 import './bot.css'
 
 // The customers' app. It knows only what it is handed here and by /api/bot/*:
@@ -54,7 +55,15 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const [mode, setMode] = useState<Mode>('idle')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState('')
-  const [reg, setReg] = useState<Reg | null>(null)
+  const [reg, drawReg] = useState<Reg | null>(null)
+  /** The registration as it is this moment: a spoken answer can arrive before the screen was redrawn. */
+  const regNow = useRef<Reg | null>(null)
+  const setReg = (x: Reg | null) => { regNow.current = x; drawReg(x) }
+  const current = () => {
+    const at = regNow.current
+    const n = at ? nextStep(at.answers) : null
+    return { reg: at, step: n?.kind === 'ask' ? n.step : null }
+  }
   const [saveFailed, setSaveFailed] = useState(false)
   const [sound, setSound] = useState(true)
   const [menu, setMenu] = useState(false)
@@ -73,6 +82,17 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const choosing = useRef(false)
   const install = useRef<InstallEvent | null>(null)
   const voiceNote = useRef(false)
+  /** This conversation is spoken: questions are read aloud and the microphone opens after them. */
+  const byVoice = useRef(false)
+  /** What is being said now. A newer one makes the older one's ending count for nothing. */
+  const turn = useRef(0)
+  const opening = useRef(false)
+  /** Spoken answers in a row that were not understood. */
+  const misses = useRef(0)
+  const native = useRef(false)
+  const toldVoice = useRef(false)
+  /** The newest version of what a sound that ends later has to call. */
+  const now = useRef<{ talk: (auto?: boolean) => void; heardText: (t: string) => void }>({ talk: () => {}, heardText: () => {} })
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
@@ -98,7 +118,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (preview && pass && /^[A-Za-z0-9]{10,64}$/.test(pass)) history.replaceState(null, '', `/bot?_vercel_share=${pass}&app=${pass}`)
     const onInstall = (e: Event) => { e.preventDefault(); install.current = e as InstallEvent }
     window.addEventListener('beforeinstallprompt', onInstall)
-    const onHide = () => { if (document.hidden) { rec.current?.cancel(); hush() } }
+    const onHide = () => { if (document.hidden) { turn.current++; rec.current?.cancel(); rec.current = null; hush() } }
     document.addEventListener('visibilitychange', onHide)
     return () => {
       window.removeEventListener('beforeinstallprompt', onInstall)
@@ -117,10 +137,15 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }, [items, busy, step?.id])
 
   /** Says it on the track: aloud when there is a voice, otherwise the rider jumps for about as long. */
-  function perform(text: string, aloud: boolean) {
+  function perform(text: string, loud: boolean, listen = false) {
+    const mine = ++turn.current
     setMode('speak')
-    const rest = () => setMode((m) => (m === 'speak' ? 'idle' : m))
-    if (aloud && sound && text) {
+    const rest = () => {
+      if (turn.current !== mine) return
+      setMode('idle')
+      if (listen && loud && sound && misses.current < 2) now.current.talk(true)
+    }
+    if (loud && sound && text) {
       if (speak(text, rest)) return
       if (!voiceNote.current) {
         voiceNote.current = true
@@ -204,22 +229,31 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }
 
   // ── registration for a weekly class ───────────────────────────────────────
-  function startClass(hints: Hints = {}, said = 'חוג שבועי') {
+  /** Asks the next question, aloud too when the conversation is spoken. */
+  function put(st: Step, text: string) {
+    add({ from: 'bot', text, link: st.link })
+    perform(aloud(text, st), byVoice.current, canSay(st))
+  }
+
+  function startClass(hints: Hints = {}, shown = 'חוג שבועי') {
     const { answers, filled } = applyHints({}, hints)
     const n = nextStep(answers)
-    if (said) add({ from: 'me', text: said })
+    if (shown) add({ from: 'me', text: shown })
     if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); return }
     if (n.kind !== 'ask') return
     setReg({ answers, order: filled, id: newId(), hints })
     setSaveFailed(false)
-    add({ from: 'bot', text: promptOf(n.step, answers, hints), link: n.step.link })
-    perform('', false)
+    if (byVoice.current && !toldVoice.current) {
+      toldVoice.current = true
+      add({ from: 'bot', text: 'נעבור סעיף סעיף. מה שתגידו בקול עובר תמלול ולא נשמר אצלנו. מייל ופרטים רפואיים כותבים, לא אומרים.' })
+    }
+    put(n.step, promptOf(n.step, answers, hints))
   }
 
   /** Someone asked in words to be registered. Read here on the phone, not sent to the AI. */
-  function signUp(want: SignUp, said: string) {
-    add({ from: 'me', text: said })
-    if (want.kind === 'class') { startClass(want.hints, ''); return }
+  function signUp(want: SignUp, words: string) {
+    add({ from: 'me', text: words })
+    if (want.kind === 'class') { const h = { ...pending.current, ...want.hints }; pending.current = {}; startClass(h, ''); return }
     const one = want.kind === 'activity' && want.ids.length === 1 ? activities.find((a) => a.id === want.ids[0]) : undefined
     const text = one ? `סבבה, ${one.title}, ${one.when}. ההרשמה בטופס שלה, ובסופו התשלום או ההמשך:`
       : want.kind === 'activity' ? 'יש כמה כאלה. למה התכוונתם?'
@@ -231,7 +265,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     offer.current = undefined
     choosing.current = true
     pending.current = want.kind === 'open' ? want.hints : {}
-    perform(text, false)
+    perform(text, byVoice.current, !one)
   }
 
   async function save(a: Answers, id: string) {
@@ -244,7 +278,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       if (d.test) add({ from: 'bot', text: `זו גרסת ניסיון, אז כלום לא נשמר ולא נשלח. באתר החי ההרשמה הייתה נקלטת: ${d.label}${d.amount ? `, ₪${d.amount} לחודש, ואז תשלום באשראי` : ''}.` })
       else if (d.payCode) add({ from: 'bot', text: `נרשמתם! נשאר לשלם ₪${d.amount} עבור החודש הראשון, בעמוד מאובטח.`, link: { href: payPath(d.payCode), label: `לתשלום ₪${d.amount} באשראי` } })
       else add({ from: 'bot', text: 'נרשמתם! לא חויבתם עכשיו. ניצור איתכם קשר להמשך.' })
-      setBusy(false); perform('', false)
+      setBusy(false); perform(d.test ? 'סיימנו. זו גרסת ניסיון, אז כלום לא נשמר.' : d.payCode ? 'נרשמתם! נשאר לשלם, לחצו על הכפתור.' : 'נרשמתם! ניצור איתכם קשר.', byVoice.current)
     } catch (e) {
       setSaveFailed(true); setBusy(false); setMode('idle')
       add({ from: 'bot', text: e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError) ? e.message : 'אין חיבור. בדקו את האינטרנט ונסו שוב.' })
@@ -252,7 +286,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }
 
   function answer(raw: string, shown = raw) {
-    if (!reg || !step || busy) return
+    const { reg, step } = current()
+    if (!reg || !step) return
     const more = step.id === 'notes' ? {} : readHints(raw)
     // "אני אמא" in the middle of an adult's registration: it is the child who is registered.
     const swap = more.type === 'kids' && reg.answers.type === 'adults'
@@ -261,17 +296,25 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setDraft('')
     const p = parseAnswer(step, tidy(step, raw))
     const fix = !p.ok && !swap ? changed(reg.answers, more) : null
-    if (!p.ok && !swap && !fix) { add({ from: 'bot', text: p.error }); return }
+    if (!p.ok && !swap && !fix) {
+      misses.current++
+      const text = step.id === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10" או "בעצם ביריה", או ללחוץ "חזרה שלב".' : byVoice.current ? p.error.replace(/^כתבו/, 'אמרו או כתבו') : p.error
+      add({ from: 'bot', text })
+      perform(text, byVoice.current, canSay(step))
+      return
+    }
+    misses.current = 0
     const base: Answers = swap ? {} : fix ? fix.answers : { ...reg.answers, ...(p.ok ? { [step.id]: p.value } : {}) }
     const { answers: a, filled } = applyHints(base, hints)
     const n = nextStep(a)
     if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); setReg(null); return }
     setReg({ ...reg, answers: a, hints, order: swap ? filled : fix ? [...reg.order.filter((k) => k in base), ...filled] : [...reg.order, step.id, ...filled] })
-    if (n.kind === 'ask') { add({ from: 'bot', text: (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : '') + promptOf(n.step, a, hints), link: n.step.link }); perform('', false) }
+    if (n.kind === 'ask') put(n.step, (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : '') + promptOf(n.step, a, hints))
     else void save(a, reg.id)
   }
 
   function stop() {
+    turn.current++; rec.current?.cancel(); rec.current = null; hush(); byVoice.current = false; setMode('idle')
     setReg(null); setSaveFailed(false)
     add({ from: 'bot', text: 'עצרנו את ההרשמה. כלום לא נשמר. אני כאן אם תרצו משהו אחר.' })
   }
@@ -297,59 +340,96 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setReg({ answers: a, order: reg.order.slice(0, -1), id: newId(), hints })
     setSaveFailed(false)
     const n = nextStep(a)
-    if (n.kind === 'ask') add({ from: 'bot', text: promptOf(n.step, a, hints), link: n.step.link })
+    misses.current = 0
+    if (n.kind === 'ask') put(n.step, promptOf(n.step, a, hints))
+  }
+
+  /** One thing the visitor said, typed or spoken. */
+  async function take(v: string, shown = v) {
+    const { reg, step } = current()
+    // Only a question leaves the phone during a registration. An answer, even an unclear one, stays here.
+    if (reg && step && !isQuestion(step, v)) {
+      if (step.id !== 'notes' && wantsOut(v)) { add({ from: 'me', text: shown }); setDraft(''); stop(); return }
+      answer(v, shown)
+      return
+    }
+    setDraft('')
+    const want = !reg && who === 'adult' ? wanted(v) : null
+    if (want) { signUp(want, shown); return }
+    add({ from: 'me', text: shown })
+    await ask(v, byVoice.current && !reg, reg?.answers.branch && !/חוג/.test(v) ? `${v.replace(/[?؟]\s*$/, '')} חוג ${reg.answers.branch}?` : v)
+    if (reg && step) put(step, `נחזור להרשמה. ${step.id === 'confirm' ? 'הפרטים שלמעלה נכונים?' : promptOf(step, reg.answers, reg.hints)}`)
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const v = draft.trim()
     if (!v || busy) return
-    // Only a question leaves the phone during a registration. An answer, even an unclear one, stays here.
-    if (reg && step && !isQuestion(step, v)) {
-      if (step.id !== 'notes' && wantsOut(v)) { add({ from: 'me', text: v }); setDraft(''); stop(); return }
-      answer(v)
-      return
-    }
-    const want = !reg && who === 'adult' ? wanted(v) : null
-    if (want) { setDraft(''); signUp(want, v); return }
-    add({ from: 'me', text: v })
-    setDraft('')
-    await ask(v, false, reg?.answers.branch && !/חוג/.test(v) ? `${v.replace(/[?؟]\s*$/, '')} חוג ${reg.answers.branch}?` : v)
-    if (reg && step) add({ from: 'bot', text: `נחזור להרשמה. ${step.id === 'confirm' ? 'הפרטים שלמעלה נכונים?' : promptOf(step, reg.answers, reg.hints)}`, link: step.link })
+    // Whoever types an answer that could have been said wants to go on typing.
+    if (canSay(step)) byVoice.current = false
+    turn.current++; rec.current?.cancel(); rec.current = null; hush()
+    await take(v)
   }
 
   // ── voice ─────────────────────────────────────────────────────────────────
-  async function talk() {
-    if (rec.current) { rec.current.stop(); return }
-    if (busy) return
-    hush(); unlockSpeech(); setMenu(false)
-    try {
-      setMode('listen')
-      rec.current = await record((l) => { level.current = l }, (sound) => { rec.current = null; void heard(sound) })
-    } catch (e) {
-      rec.current = null
-      setMode('idle')
-      add({ from: 'bot', text: (e as Error).name === 'NotAllowedError' ? 'אין לי הרשאה למיקרופון. אפשר לאשר אותה בהגדרות הטלפון, או פשוט להקליד.' : 'לא הצלחתי לפתוח את המיקרופון. אפשר להקליד.' })
+  /** Opens the microphone: from a tap, or by itself after a spoken question. */
+  async function talk(auto = false) {
+    if (rec.current) { if (!auto) rec.current.stop(); return }
+    if (busy || opening.current) return
+    const mine = ++turn.current
+    hush(); setMenu(false)
+    if (!auto) { unlockSpeech(); misses.current = 0 }
+    if (native.current) {
+      try { rec.current = listenNative((t) => { rec.current = null; setMode('idle'); now.current.heardText(t) }); setMode('listen'); return }
+      catch { native.current = false }
     }
+    opening.current = true
+    setMode('listen')
+    try {
+      const r = await record((l) => { level.current = l }, (sound) => {
+        rec.current = null
+        if (sound instanceof ArrayBuffer) { void heard(sound); return }
+        setMode('idle')
+        if (sound === 'blocked') add({ from: 'bot', text: 'המיקרופון פתוח אבל לא מגיע ממנו קול. אם אתם בשיחת טלפון, סיימו אותה ולחצו שוב.' })
+        else if (sound === 'quiet' && !auto) add({ from: 'bot', text: 'לא שמעתי. לחצו על המיקרופון ודברו קרוב לטלפון.' })
+      })
+      // Something else happened while the phone was asking for permission.
+      if (turn.current !== mine) r.cancel()
+      else rec.current = r
+    } catch (e) {
+      setMode('idle')
+      if (!auto) add({ from: 'bot', text: (e as Error).name === 'NotAllowedError' ? 'אין לי הרשאה למיקרופון. אשרו אותה כשהטלפון שואל, או בהגדרות הדפדפן, ולחצו שוב.' : 'לא הצלחתי לפתוח את המיקרופון. אם אתם בשיחת טלפון, סיימו אותה ונסו שוב.' })
+    } finally { opening.current = false }
   }
 
-  async function heard(wav: ArrayBuffer | null) {
-    if (!wav) { setMode('idle'); return }
+  function heardText(raw: string) {
+    const { step } = current()
+    const text = said(raw, step)
+    if (!text || nobodySpoke(raw, step)) {
+      misses.current++
+      add({ from: 'bot', text: 'לא שמעתי טוב. לחצו על המיקרופון ונסו שוב.' })
+      return
+    }
+    byVoice.current = true
+    void take(text, step?.id === 'phone' || step?.id === 'child_age' ? text : raw)
+  }
+
+  async function heard(wav: ArrayBuffer) {
     setBusy(true); setMode('think')
     let error = 'אין חיבור. בדקו את האינטרנט ונסו שוב.'
     try {
       const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1' }, body: wav })
       const d = await r.json()
-      if (r.ok && d.text) {
-        const want = wanted(d.text)
-        if (want) { setBusy(false); signUp(want, d.text); return }
-        add({ from: 'me', text: d.text }); await ask(d.text, true); return
-      }
+      if (r.ok && d.text) { setBusy(false); setMode('idle'); now.current.heardText(d.text); return }
       error = d.error ?? error
+      // Our speech service is full: from here the phone's own one listens.
+      if ((r.status === 429 || r.status === 503) && hasNative()) { native.current = true; error = 'לא קלטתי. לחצו שוב על המיקרופון ואמרו עוד פעם.' }
     } catch { /* the text above */ }
     setBusy(false); setMode('idle')
     add({ from: 'bot', text: error })
   }
+
+  useLayoutEffect(() => { now.current = { talk: (auto) => void talk(auto), heardText } })
 
   async function addToHome() {
     setMenu(false)
@@ -359,7 +439,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       : 'באנדרואיד, בדפדפן כרום:\n1. לוחצים על שלוש הנקודות למעלה.\n2. בוחרים "הוספה למסך הבית" או "התקנת האפליקציה".\n3. מאשרים.' })
   }
 
-  const talkable = who === 'adult' && micOk && !reg
+  const talkable = who === 'adult' && micOk && canSay(step)
   return (
     <main className="tb-bot">
       <section className="tb-top">
@@ -391,7 +471,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
             <h1>מי איתי?</h1>
             <button type="button" className="tb-main" onClick={() => choose('adult')}>הורה או רוכב מעל 18</button>
             <button type="button" className="tb-alt" onClick={() => choose('kid')}>ילד/ה או נוער</button>
-            <p>אני בוט, לא בן אדם, ואני יכול לטעות. שאלות חופשיות והקלטות של מבוגרים עוברות לשירות בינה מלאכותית כדי לענות. אצלנו הן לא נשמרות.</p>
+            <p>אני בוט, לא בן אדם, ואני יכול לטעות. שאלות חופשיות והקלטות של מבוגרים, גם בהרשמה בקול, עוברות לשירות בינה מלאכותית או לזיהוי הדיבור של הטלפון. אצלנו הן לא נשמרות.</p>
           </div>
         ) : who && items.map((m) => <Bubble key={m.id} item={m} activities={activities} kid={who === 'kid'} onGo={(g) => { pending.current = {}; open(g) }} onClass={() => { const h = pending.current; pending.current = {}; startClass(h) }} onCard={(c) => { add({ from: 'me', text: c.title }); add({ from: 'bot', card: c.id }); perform(c.short, false) }} />)}
         {busy && <div className="tb-dots" aria-label="רגע"><i /><i /><i /></div>}
@@ -403,7 +483,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           {saveFailed && reg && <button type="button" className="tb-main" disabled={busy} onClick={() => save(reg.answers, reg.id)}>לנסות שוב</button>}
           {step?.options && (
             <div className="tb-chips tb-options">
-              {step.options.map((o) => <button key={o.value} type="button" disabled={busy} onClick={() => answer(o.value, o.label)}>{o.label}{o.hint && <small>{o.hint}</small>}</button>)}
+              {step.options.map((o) => <button key={o.value} type="button" disabled={busy} onClick={() => answer(o.value, step.id === 'notes' ? 'אין' : o.label)}>{step.id === 'notes' ? 'אין' : o.label}{o.hint && <small>{o.hint}</small>}</button>)}
             </div>
           )}
           {reg ? (
@@ -423,13 +503,13 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           <form onSubmit={submit} noValidate>
             <input
               ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={step?.id === 'notes' ? 1000 : 300}
-              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : talkable ? 'כתבו או דברו איתי…' : 'כתבו לי…'}
+              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step && talkable ? 'דברו או כתבו' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : talkable ? 'כתבו או דברו איתי…' : 'כתבו לי…'}
               inputMode={step?.input === 'number' ? 'numeric' : step?.input === 'tel' ? 'tel' : step?.input === 'email' ? 'email' : 'text'}
               autoComplete={step?.id === 'full_name' ? 'name' : step?.id === 'phone' ? 'tel' : step?.id === 'email' ? 'email' : 'off'}
             />
             {draft.trim() || !talkable
               ? <button type="submit" className="tb-send" disabled={busy || !draft.trim()} aria-label="שליחה"><Send /></button>
-              : <button type="button" className={`tb-send tb-mic${mode === 'listen' ? ' on' : ''}`} disabled={busy} onClick={talk} aria-label={mode === 'listen' ? 'סיימתי לדבר' : 'לדבר עם הבוט'}>{mode === 'listen' ? <Stop /> : <Mic />}</button>}
+              : <button type="button" className={`tb-send tb-mic${mode === 'listen' ? ' on' : ''}`} disabled={busy} onClick={() => talk()} aria-label={mode === 'listen' ? 'סיימתי לדבר' : 'לדבר עם הבוט'}>{mode === 'listen' ? <Stop /> : <Mic />}</button>}
           </form>
         </section>
       )}

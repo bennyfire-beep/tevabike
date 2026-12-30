@@ -56,16 +56,34 @@ export async function askAi(question: string, info: string, history: Turn[] = []
   }
 }
 
+/**
+ * A preview has no speech key, so it asks the live site's own voice endpoint.
+ * Same bot, same provider, same limits. The live site never gets here.
+ */
+async function throughLive(wav: ArrayBuffer): Promise<{ ok: true; text: string } | { ok: false; reason: 'off' | 'busy' }> {
+  try {
+    const res = await fetch('https://www.tevabike.com/api/bot/voice', {
+      method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1' }, body: wav, signal: AbortSignal.timeout(25_000),
+    })
+    if (res.status === 422) return { ok: true, text: '' }
+    if (!res.ok) { console.error('[bot/ai] the live voice endpoint answered', res.status); return { ok: false, reason: res.status === 429 ? 'busy' : 'off' } }
+    return { ok: true, text: String((await res.json())?.text ?? '').trim().slice(0, 300) }
+  } catch (e) {
+    console.error('[bot/ai] the live voice endpoint failed:', (e as Error).name)
+    return { ok: false, reason: 'off' }
+  }
+}
+
 /** Speech to text. The recording lives in memory for this one call and is never stored or logged. */
 export async function transcribe(wav: ArrayBuffer): Promise<{ ok: true; text: string } | { ok: false; reason: 'off' | 'busy' }> {
   const key = process.env.GROQ_API_KEY
-  if (!key) return { ok: false, reason: 'off' }
+  if (!key) return process.env.VERCEL_ENV === 'preview' ? throughLive(wav) : { ok: false, reason: 'off' }
   const form = new FormData()
   form.append('file', new Blob([wav], { type: 'audio/wav' }), 'q.wav')
   form.append('model', 'whisper-large-v3-turbo')
   form.append('language', 'he')
   form.append('temperature', '0')
-  form.append('prompt', 'שאלה על רכיבת אופניים: טבע בייק, דאונהיל, אנדורו, דרט, BMX, באני הופ, מנואל, ווילי, וויפ, טייבל, דרופ, פאמפטרק, מורזין, חוג, הרשמה.')
+  form.append('prompt', 'שאלה על רכיבת אופניים: טבע בייק, דאונהיל, אנדורו, דרט, BMX, באני הופ, מנואל, ווילי, וויפ, טייבל, דרופ, פאמפטרק, מורזין, חוג, הרשמה, ילדים, מבוגרים, משגב, ביריה, פרוד, אמירים, גילון, פעם בשבוע, פעמיים בשבוע.')
   form.append('response_format', 'json')
   try {
     const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {

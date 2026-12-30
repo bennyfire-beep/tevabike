@@ -1,0 +1,81 @@
+// Answers that were said aloud. Speech comes back as words ("בן תשע", "אפס
+// חמישים ושתיים"), with full stops, and sometimes as text that nobody said.
+// Pure code, runs on the visitor's phone.
+import type { Step, StepId } from '@/lib/register-bot'
+
+const UNITS: Record<string, number> = {
+  אפס: 0, אחת: 1, אחד: 1, שתיים: 2, שניים: 2, שתים: 2, שלוש: 3, שלושה: 3, ארבע: 4, ארבעה: 4, חמש: 5, חמישה: 5,
+  שש: 6, שישה: 6, שבע: 7, שבעה: 7, שמונה: 8, תשע: 9, תשעה: 9, עשר: 10, עשרה: 10,
+}
+const TENS: Record<string, number> = { עשרים: 20, שלושים: 30, ארבעים: 40, חמישים: 50, שישים: 60, שבעים: 70, שמונים: 80, תשעים: 90 }
+
+/** Number words to digits: "בן שתים עשרה" → "בן 12", "אפס חמישים ושתיים" → "0 52". Other words stay. */
+export function numbers(raw: string): string {
+  const out: string[] = []
+  const w = raw.split(/\s+/).filter(Boolean)
+  const bare = (x = '') => x.replace(/[.,!?;:־-]+$/, '')
+  const unit = (x?: string) => { const k = bare(x); return k in UNITS ? UNITS[k] : null }
+  for (let i = 0; i < w.length; i++) {
+    const k = bare(w[i])
+    let n: number | null = null
+    let hundreds = 0
+    let j = i
+    if (k === 'מאה') { hundreds = 100; j = i + 1 }
+    else if (k === 'מאתיים') { hundreds = 200; j = i + 1 }
+    else if (unit(k) !== null && bare(w[i + 1]) === 'מאות') { hundreds = unit(k)! * 100; j = i + 2 }
+    if (hundreds && /[,.;:]$/.test(w[j - 1])) { out.push(String(hundreds)); i = j - 1; continue }
+    const at = (x?: string) => (hundreds && x ? bare(x).replace(/^ו(?=.{2})/, '') : bare(x))
+    const first = at(w[j])
+    if (first in TENS) {
+      n = TENS[first]; j++
+      const u = /^ו/.test(w[j] ?? '') ? unit((w[j] ?? '').slice(1)) : null
+      if (u !== null && u > 0 && u < 10) { n += u; j++ }
+    } else if (first in UNITS) {
+      n = UNITS[first]; j++
+      if (n > 0 && n < 10 && /^(עשרה|עשר)$/.test(bare(w[j]))) { n += 10; j++ }
+    }
+    if (n === null && !hundreds) { out.push(w[i]); continue }
+    out.push(String(hundreds + (n ?? 0)))
+    i = j - 1
+  }
+  return out.join(' ')
+}
+
+/** Only ages: "הבן שלי בן תשע, פעם אחת בשבוע" → "הבן שלי בן 9, פעם אחת בשבוע". */
+const ages = (v: string) => v.replace(/((?:^|[\s,])(?:בן|בת|גיל|בגיל)\s+)([^\s,.]+(?:\s+(?:עשרה|עשר))?)/g, (_, a: string, b: string) => a + numbers(b))
+
+/** Steps that are typed or tapped: health never goes through speech recognition, a mail is misheard, and terms are agreed to by hand. */
+const BY_HAND: StepId[] = ['notes', 'email', 'terms']
+export const canSay = (step: Step | null) => !step || !BY_HAND.includes(step.id)
+
+/** What speech recognition tends to write when nobody spoke. */
+const NOBODY = /^(תודה( רבה)?( על הצפייה| לכם| שצפיתם)?|כתוביות.*|תורגם.*|.*(הירשמו לערוץ|קהילת אופנסאבטייטלס).*|you|thank you|bye|[^\p{L}\p{N}]*)[.!\s]*$/iu
+/** Said nothing that answers this question. "תודה" is fine in a chat, not as a name. */
+export const nobodySpoke = (text: string, step: Step | null) => (step ? NOBODY.test(text.trim()) : !/[\p{L}\p{N}]/u.test(text) || /^(כתוביות|תורגם)|על הצפייה/.test(text.trim()))
+
+/** A spoken answer, as it would have been typed. */
+export function said(raw: string, step: Step | null): string {
+  const v = raw.replace(/\s+/g, ' ').trim()
+  if (!step) return ages(v)
+  if (step.id === 'phone') {
+    const d = numbers(v).replace(/\D/g, '')
+    return d || v
+  }
+  const t = step.id === 'child_age' ? numbers(v) : ages(v)
+  if (step.id === 'optin' || step.id === 'confirm') {
+    if (/^(לא|ממש לא|עדיף שלא|אין צורך|לא צריך)([ ,.!]|$)/.test(t)) return 'לא'
+    if (/^(כן|בטח|ברור|יאללה|סבבה|בסדר|אוקיי|מאשר|מאשרת|מסכים|מסכימה|נכון|מעולה|הכל|הכול)([ ,.!]|$)/.test(t)) return step.id === 'confirm' ? 'yes' : 'כן'
+  }
+  return t.replace(/[.!,]+$/, '')
+}
+
+/** The bot's question as it is read aloud: short, with the choices in words. */
+export function aloud(text: string, step: Step | null): string {
+  if (!step) return text
+  if (step.id === 'confirm') return 'עברו רגע על הפרטים שכתבתי. הכול נכון? אפשר להגיד כן, או לומר מה לתקן.'
+  if (step.id === 'terms') return 'כדי להירשם צריך לאשר את התקנון. קראו ולחצו על הכפתור.'
+  if (step.id === 'notes') return 'יש רגישויות או משהו בריאותי שחשוב שנדע? את זה כותבים בכתב, כדי שיישאר פרטי. אם אין, לחצו אין.'
+  if (step.id === 'email') return 'מה כתובת המייל? אותה הכי בטוח להקליד.'
+  const o = step.options?.map((x) => x.label.replace(/ · /g, ', ').replace(/\//g, ' או ')) ?? []
+  return o.length > 1 && step.id !== 'type' && step.id !== 'optin' ? `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?` : text
+}

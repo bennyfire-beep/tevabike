@@ -8,6 +8,8 @@ const MAX_SECONDS = 15
 const QUIET_SECONDS = 1.5
 
 export type Recording = { stop: () => void; cancel: () => void }
+/** Why there is no recording: nobody spoke, or the phone gave no sound (a phone call holds the microphone). */
+export type Nothing = 'quiet' | 'blocked' | 'cancelled'
 
 export const canRecord = () =>
   typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia &&
@@ -36,8 +38,8 @@ function wav(chunks: Float32Array[], rate: number): ArrayBuffer {
   return buf
 }
 
-/** Starts recording. Call from a tap. `done` gets null when nothing was heard or it was cancelled. */
-export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | null) => void): Promise<Recording> {
+/** Starts recording. The first time from a tap. */
+export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | Nothing) => void): Promise<Recording> {
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
   const ctx = new Ctx()
   void ctx.resume()
@@ -48,23 +50,29 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
     void ctx.close()
     throw e
   }
+  // An iPhone lets sound run without a new tap once the microphone is open.
+  void ctx.resume()
   const src = ctx.createMediaStreamSource(stream)
   const node = ctx.createScriptProcessor(2048, 1, 1)
   const chunks: Float32Array[] = []
-  let seconds = 0, quiet = 0, heard = false, over = false, noise = 0.01
+  let seconds = 0, quiet = 0, loud = 0, heard = false, over = false, noise = 0.01
 
-  const end = (keep: boolean) => {
+  const end = (keep: boolean, tapped = false) => {
     if (over) return
     over = true
+    clearTimeout(watch)
     node.onaudioprocess = null
     src.disconnect(); node.disconnect()
     stream.getTracks().forEach((t) => t.stop())
     const rate = ctx.sampleRate
     void ctx.close()
     onLevel(0)
-    done(keep && heard ? wav(chunks, rate) : null)
+    // Someone who tapped "done" did speak, however softly.
+    done(!keep ? 'cancelled' : !seconds || loud < 0.0005 ? 'blocked' : heard || (tapped && seconds > 0.6) ? wav(chunks, rate) : 'quiet')
     chunks.length = 0
   }
+  // During a phone call the microphone opens and gives nothing at all.
+  const watch = setTimeout(() => { if (!seconds) end(true) }, 2500)
   node.onaudioprocess = (e) => {
     const x = e.inputBuffer.getChannelData(0)
     let s = 0
@@ -73,6 +81,7 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
     const len = x.length / ctx.sampleRate
     chunks.push(new Float32Array(x))
     seconds += len
+    loud = Math.max(loud, rms)
     if (seconds < 0.3) noise = Math.min(0.02, Math.max(noise, rms))
     const talking = rms > Math.max(0.012, noise * 1.8)
     if (talking) { heard = true; quiet = 0 } else quiet += len
@@ -81,7 +90,7 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
   }
   src.connect(node)
   node.connect(ctx.destination) // iPhone runs the node only when it is connected
-  return { stop: () => end(true), cancel: () => end(false) }
+  return { stop: () => end(true, true), cancel: () => end(false) }
 }
 
 // ── reading aloud ───────────────────────────────────────────────────────────
@@ -114,4 +123,22 @@ export function speak(text: string, onEnd: () => void): boolean {
   hush()
   window.speechSynthesis.speak(u)
   return true
+}
+
+// ── the phone's own speech recognition, only when our service is full ───────
+type Native = { lang: string; maxAlternatives: number; start: () => void; stop: () => void; abort: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null }
+const nativeKind = () => (typeof window === 'undefined' ? undefined : (window as unknown as { webkitSpeechRecognition?: new () => Native }).webkitSpeechRecognition)
+export const hasNative = () => !!nativeKind()
+
+/** `done` gets '' when nothing was understood. */
+export function listenNative(done: (text: string) => void): Recording {
+  const r = new (nativeKind()!)()
+  let text = '', over = false
+  const end = () => { if (!over) { over = true; clearTimeout(t); done(text.trim()) } }
+  const t = setTimeout(() => { r.abort(); end() }, 17_000)
+  r.lang = 'he-IL'; r.maxAlternatives = 1
+  r.onresult = (e) => { text = Array.from(e.results, (x) => x[0].transcript).join(' ') }
+  r.onend = end; r.onerror = end
+  r.start()
+  return { stop: () => r.stop(), cancel: () => { over = true; clearTimeout(t); r.abort() } }
 }

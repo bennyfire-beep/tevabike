@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type { Turn } from '@/lib/bot/ai'
+import { transcribe, type Turn } from '@/lib/bot/ai'
 import { answerQuestion } from '@/lib/bot/answer'
 import { EXAM } from '@/lib/bot/exam'
 import { smartKey } from '@/lib/bot/smart'
@@ -43,6 +43,15 @@ async function exam(n: number) {
     n, of: EXAM.length, smartIsOn: smartKey() !== null, about: e.about, talk: e.talk, good: e.good, by: last?.by, offer: last?.offer, text,
     pass: (!e.must || e.must.test(text)) && !e.not?.test(text), usd, ms: Date.now() - started,
   }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+}
+
+/** Does the bot understand speech? For a test clip, on previews only. */
+export async function POST(req: NextRequest) {
+  if (process.env.VERCEL_ENV === 'production') return NextResponse.json({ error: 'not found' }, { status: 404 })
+  if (Number(req.headers.get('content-length') ?? 0) > 520_000 || tooManyExams('all')) return NextResponse.json({ error: 'too much' }, { status: 429 })
+  const started = Date.now()
+  const t = await transcribe(await req.arrayBuffer())
+  return NextResponse.json({ ...t, ms: Date.now() - started }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function GET(req: NextRequest) {

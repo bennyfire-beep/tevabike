@@ -154,6 +154,8 @@ export function promptOf(step: Step, a: Answers, h: Hints): string {
     case 'full_name': return a.type === 'kids' ? 'ומה השם המלא שלך, כהורה?' : step.prompt
     case 'notes': return 'יש רגישויות, אלרגיות או משהו בריאותי שחשוב שנדע? אם אין, כתבו "אין".'
     case 'phone': return a.full_name ? `נעים מאוד, ${first(a.full_name)}. מה מספר הנייד?` : step.prompt
+    case 'branch': return h.branch && !step.options?.some((o) => o.value === h.branch)
+      ? `ב${h.branch} אין לנו חוג ${a.type === 'kids' ? 'ילדים שנרשמים אליו כאן' : 'מבוגרים'}. ${step.prompt}` : step.prompt
     default: return step.prompt
   }
 }
