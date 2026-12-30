@@ -13,13 +13,13 @@ import { SITE_URL } from '@/lib/site-public-url'
 /** Paid answers one visitor can get in a day. */
 export const VISITOR_A_DAY = 15
 /** The part of the loaded money that one day can use, so a bad day never empties it. */
-export const DAY_SHARE = 0.1
-const PREVIEW_USD = 1
+export const DAY_SHARE = 0.05
+const PREVIEW_USD = 2
 
-/** Dollars loaded so far, all loads together. Set by hand next to the key. */
+/** Dollars loaded so far, all loads together: 19.97 on 30.12.2026. BOT_AI_BUDGET_USD replaces it after another load. */
 export function budgetUsd(): number {
   const n = Number(process.env.BOT_AI_BUDGET_USD)
-  return Number.isFinite(n) && n > 0 && n <= 500 ? n : 5
+  return Number.isFinite(n) && n > 0 && n <= 500 ? n : 19.97
 }
 
 export type Room = { ok: true; id: string } | { ok: false; why: 'budget' | 'day' | 'visitor' | 'meter' }
