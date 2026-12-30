@@ -12,7 +12,11 @@ const TENS: Record<string, number> = { עשרים: 20, שלושים: 30, ארב�
 /** Number words to digits: "בן שתים עשרה" → "בן 12", "אפס חמישים ושתיים" → "0 52". Other words stay. */
 export function numbers(raw: string): string {
   const out: string[] = []
-  const w = raw.split(/\s+/).filter(Boolean)
+  // "חמש-עשרה", "חמשעשרה" and the ways speech recognition misspells the "teen".
+  const w = raw
+    .replace(/([א-ת])[-־–]ו?(?=(?:עשרה|עשר)(?![א-ת]))/g, '$1 ')
+    .replace(/(^|\s)(אחת|שתים|שתיים|שנים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה|שמונה|תשע|תשעה)\s?(?:עשרה|אסרה|עסרה|אשרה|אסרא|עשרא|אסרה)(?![א-ת])/g, '$1$2 עשרה')
+    .split(/\s+/).filter(Boolean)
   const bare = (x = '') => x.replace(/[.,!?;:־-]+$/, '')
   const unit = (x?: string) => { const k = bare(x); return k in UNITS ? UNITS[k] : null }
   for (let i = 0; i < w.length; i++) {
@@ -53,6 +57,9 @@ const NOBODY = /^(תודה( רבה)?( על הצפייה| לכם| שצפיתם)?|
 /** Said nothing that answers this question. "תודה" is fine in a chat, not as a name. */
 export const nobodySpoke = (text: string, step: Step | null) => (step ? NOBODY.test(text.trim()) : !/[\p{L}\p{N}]/u.test(text) || /^(כתוביות|תורגם)|על הצפייה/.test(text.trim()))
 
+/** "15, 15", "אמרתי 15!": an age said twice is one age. Two different ones stay as they are and are asked again. */
+const oneAge = (v: string) => { const all = [...new Set(v.match(/\d+/g) ?? [])]; return all.length === 1 && /\d\D+\d/.test(v) ? all[0] : v }
+
 /** A spoken answer, as it would have been typed. */
 export function said(raw: string, step: Step | null): string {
   const v = raw.replace(/\s+/g, ' ').trim()
@@ -61,7 +68,7 @@ export function said(raw: string, step: Step | null): string {
     const d = numbers(v).replace(/\D/g, '')
     return d || v
   }
-  const t = step.id === 'child_age' ? numbers(v) : ages(v)
+  const t = step.id === 'child_age' ? oneAge(numbers(v)) : ages(v)
   if (step.id === 'optin' || step.id === 'confirm') {
     if (/^(לא|ממש לא|עדיף שלא|אין צורך|לא צריך)([ ,.!]|$)/.test(t)) return 'לא'
     if (/^(כן|בטח|ברור|יאללה|סבבה|בסדר|אוקיי|מאשר|מאשרת|מסכים|מסכימה|נכון|מעולה|הכל|הכול)([ ,.!]|$)/.test(t)) return step.id === 'confirm' ? 'yes' : 'כן'

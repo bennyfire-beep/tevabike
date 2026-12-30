@@ -24,7 +24,10 @@ export async function POST(req: NextRequest) {
   const wav = await req.arrayBuffer()
   const tag = (at: number) => String.fromCharCode(...new Uint8Array(wav.slice(at, at + 4)))
   if (wav.byteLength < 8_000 || wav.byteLength > MAX_BYTES || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return fail('לא שמעתי. נסו שוב.', 400)
-  const t = await transcribe(wav)
+  // Only numbers, only on a preview: how often the phone opened the microphone and how long the answer was.
+  const sound = req.headers.get('x-bot-sound') ?? ''
+  if (process.env.VERCEL_ENV === 'preview' && /^opens=\d{1,3},ms=\d{1,6}$/.test(sound)) console.log('[bot/voice]', sound)
+  const t = await transcribe(wav, req.headers.get('x-bot-hint') ?? undefined)
   if (!t.ok) return fail(t.reason === 'busy' ? 'יש עומס על הדיבור. אפשר להמשיך בהקלדה.' : 'הדיבור לא זמין כרגע. אפשר להמשיך בהקלדה.', 503)
   return t.text ? NextResponse.json({ text: t.text }) : fail('לא שמעתי. נסו שוב.', 422)
 }

@@ -22,10 +22,15 @@ export const canRecord = () =>
   !!(window.AudioContext ?? (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext)
 
 function wav(chunks: Float32Array[], rate: number): ArrayBuffer {
-  const total = chunks.reduce((n, x) => n + x.length, 0)
+  // A short answer ("חמש עשרה") is understood better with a little silence around it.
+  const pad = Math.round(rate * 0.4)
+  const total = chunks.reduce((n, x) => n + x.length, 0) + pad * 2
   const all = new Float32Array(total)
-  let o = 0
+  let o = pad, peak = 0
   for (const x of chunks) { all.set(x, o); o += x.length }
+  // An iPhone that also plays sound records quietly: brought up to a normal level.
+  for (let i = 0; i < total; i++) peak = Math.max(peak, Math.abs(all[i]))
+  const gain = peak > 0.004 ? Math.min(12, 0.85 / peak) : 1
   const k = rate / RATE
   const n = Math.floor(total / k)
   const buf = new ArrayBuffer(44 + n * 2)
@@ -39,7 +44,7 @@ function wav(chunks: Float32Array[], rate: number): ArrayBuffer {
     const a = Math.floor(i * k), b = Math.max(a + 1, Math.floor((i + 1) * k))
     let s = 0
     for (let j = a; j < b; j++) s += all[j] ?? 0
-    d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s / (b - a))) * 32767, true)
+    d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, (s / (b - a)) * gain)) * 32767, true)
   }
   return buf
 }
@@ -53,9 +58,15 @@ type Sink = (x: Float32Array, seconds: number, rate: number) => void
 type Mic = { stream: MediaStream; ctx: AudioContext; node: ScriptProcessorNode; src: MediaStreamAudioSourceNode; sink: Sink | null; idle: ReturnType<typeof setTimeout> | null }
 const IDLE_MS = 3 * 60_000
 let mic: Mic | null = null
+let opens = 0
+/** How many times the microphone was opened in this visit: each one may make the phone ask. */
+export const micOpens = () => opens
 let opening: Promise<Mic> | null = null
 
 export const micIsOpen = () => !!mic && mic.stream.getAudioTracks().some((t) => t.readyState === 'live')
+
+/** The talk paused by itself: nothing is heard, but going on needs no new permission. It closes after a few idle minutes. */
+export function restMic() { mic?.stream.getAudioTracks().forEach((t) => { t.enabled = false }) }
 
 export function closeMic() {
   const m = mic
@@ -70,7 +81,7 @@ export function closeMic() {
 }
 
 async function openMic(): Promise<Mic> {
-  if (mic && micIsOpen()) { void mic.ctx.resume(); return mic }
+  if (mic && micIsOpen()) { mic.stream.getAudioTracks().forEach((t) => { t.enabled = true }); void mic.ctx.resume(); return mic }
   if (opening) return opening
   closeMic()
   opening = (async () => {
@@ -88,6 +99,7 @@ async function openMic(): Promise<Mic> {
     }
     // An iPhone lets sound run without a new tap once the microphone is open.
     void ctx.resume()
+    opens++
     const src = ctx.createMediaStreamSource(stream)
     const node = ctx.createScriptProcessor(2048, 1, 1)
     const m: Mic = { stream, ctx, node, src, sink: null, idle: null }
@@ -111,12 +123,36 @@ type Options = {
   over?: () => void
 }
 
+/**
+ * The bot has just finished its sentence. Where in the last seconds did a
+ * person begin to answer? null: nobody did. An answer comes after a silence and
+ * is louder than the bot's own echo, or comes after a silence longer than any
+ * inside the bot's sentence.
+ */
+export function answerInside(levels: number[], len: number): number | null {
+  const VOICE = 0.012
+  let from = -1, gap = 0, best: { at: number; gap: number } | null = null
+  for (let i = 0; i < levels.length; i++) {
+    if (levels[i] <= VOICE) { gap += len; from = -1; continue }
+    if (from < 0) { from = i; if (gap >= 0.2) best = { at: i, gap } }
+    gap = 0
+  }
+  if (!best) return null
+  const mean = (x: number[]) => { const v = x.filter((y) => y > VOICE); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }
+  const own = mean(levels.slice(0, best.at)), said = levels.slice(best.at)
+  if (said.filter((y) => y > VOICE).length * len < 0.12) return null
+  if (best.gap < 0.6 && own > 0 && mean(said) < own * 1.5) return null
+  return Math.max(0, best.at - Math.ceil(0.2 / len))
+}
+
 /** Starts recording. The first time from a tap. */
 export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | Nothing) => void, o: Options = {}): Promise<Recording> {
   const m = await openMic()
   if (m.idle) { clearTimeout(m.idle); m.idle = null }
   const wait = o.wait ?? 6
   let chunks: Float32Array[] = []
+  /** While the bot speaks: how loud each kept piece was. */
+  const levels: number[] = []
   let seconds = 0, waited = 0, quiet = 0, loud = 0, heard = false, finished = false, noise = 0.01, rate = m.ctx.sampleRate
   let over = !!o.over, overFor = 0, echo = 0, louder = 0
 
@@ -146,12 +182,13 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
     chunks.push(new Float32Array(x))
     if (over) {
       overFor += len
-      trim(len)
+      levels.push(rms)
+      while (chunks.length * len > 3) { chunks.shift(); levels.shift() }
       // What the microphone hears of the bot itself, learned from the start of its sentence and followed slowly.
       const own = Math.max(0.02, echo * 2.4)
       if (overFor > 0.7 && rms > own) louder += len
       else { louder = Math.max(0, louder - len); echo = Math.max(rms, echo * 0.995) }
-      if (louder > 0.32) { over = false; heard = true; seconds = 0.45; quiet = 0; noise = Math.min(0.02, noise); o.over?.() }
+      if (louder > 0.32) { over = false; heard = true; const keep = Math.ceil(1 / len); chunks = chunks.slice(-keep); seconds = chunks.length * len; quiet = 0; noise = Math.min(0.02, noise); o.over?.() }
       return
     }
     if (waited < 0.3) noise = Math.min(0.02, Math.max(noise, rms))
@@ -167,7 +204,20 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
   m.sink = sink
   return {
     stop: () => end(true, true), cancel: () => end(false),
-    ready: () => { if (over) { over = false; waited = 0; loud = Math.max(loud, 0.001); chunks = [] } },
+    ready: () => {
+      if (!over) return
+      over = false; waited = 0; loud = Math.max(loud, 0.001)
+      // People answer before the phone reports that the bot has finished, so a
+      // short answer may already be here: look for it after the last silence.
+      const len = chunks.length ? chunks[0].length / rate : 0.05
+      const early = answerInside(levels, len)
+      if (early === null) { chunks = []; return }
+      chunks = chunks.slice(early)
+      heard = true; seconds = chunks.length * len
+      let still = 0
+      for (let i = levels.length - 1; i >= early && levels[i] <= 0.012; i--) still += len
+      quiet = still
+    },
     heard: () => heard,
   }
 }
@@ -195,29 +245,16 @@ export function speak(text: string, onEnd: () => void): boolean {
   const u = new SpeechSynthesisUtterance(clean)
   u.voice = voice; u.lang = voice.lang; u.rate = 1.03
   let over = false
-  const end = () => { if (!over) { over = true; clearTimeout(t); onEnd() } }
-  // Some phones never report the end.
-  const t = setTimeout(end, 4000 + clean.length * 110)
+  const end = () => { if (!over) { over = true; clearTimeout(t); clearInterval(poll); onEnd() } }
+  // Some phones report the end late, or never.
+  const t = setTimeout(end, 3000 + clean.length * 100)
+  let began = false
+  const poll = setInterval(() => {
+    if (window.speechSynthesis.speaking) began = true
+    else if (began) end()
+  }, 120)
   u.onend = end; u.onerror = end
   hush()
   window.speechSynthesis.speak(u)
   return true
-}
-
-// ── the phone's own speech recognition, only when our service is full ───────
-type Native = { lang: string; maxAlternatives: number; start: () => void; stop: () => void; abort: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null }
-const nativeKind = () => (typeof window === 'undefined' ? undefined : (window as unknown as { webkitSpeechRecognition?: new () => Native }).webkitSpeechRecognition)
-export const hasNative = () => !!nativeKind()
-
-/** `done` gets '' when nothing was understood. */
-export function listenNative(done: (text: string) => void): Recording {
-  const r = new (nativeKind()!)()
-  let text = '', over = false
-  const end = () => { if (!over) { over = true; clearTimeout(t); done(text.trim()) } }
-  const t = setTimeout(() => { r.abort(); end() }, 17_000)
-  r.lang = 'he-IL'; r.maxAlternatives = 1
-  r.onresult = (e) => { text = Array.from(e.results, (x) => x[0].transcript).join(' ') }
-  r.onend = end; r.onerror = end
-  r.start()
-  return { stop: () => r.stop(), cancel: () => { over = true; clearTimeout(t); r.abort() } }
 }

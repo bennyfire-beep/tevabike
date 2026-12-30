@@ -61,7 +61,28 @@ const options = (o: Record<string, { label: string } | string>): Option[] => Obj
 
 const rider: Field = { key: 'rider', kind: 'name', ask: 'מי רוכב/ת? כתבו שם מלא.', label: 'רוכב/ת', hint: 'child_name' }
 const age: Field = { key: 'age', kind: 'age', ask: (a) => `בן או בת כמה ${first(a.rider)}?`, label: 'גיל', hint: 'child_age' }
-const group: Field = { key: 'group', kind: 'text', ask: 'באיזו קבוצה בטבע בייק?', label: 'קבוצה', skip: 'לא בקבוצה' }
+/** The names the groups go by on the site. Another name is kept as it was written. */
+const GROUPS = ['מיני גרביטי', 'גרביטי', 'גרביטי מתחילים', 'ביריה', 'מטה אשר']
+const group: Field = { key: 'group', kind: 'text', ask: 'באיזו קבוצה בטבע בייק?', label: 'קבוצה', skip: 'לא בקבוצה', options: [...GROUPS.map((x) => ({ value: x, label: x })), { value: '', label: 'לא בקבוצה' }] }
+
+/** How many letters to change to get from one word to the other. */
+function letters(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+/** "מיני גרוויטי", "מני גרבטי": the group that was meant, when one is clearly nearest. */
+export function groupMeant(raw: string): string | null {
+  const bare = (s: string) => s.toLowerCase().replace(/mini/g, 'מיני').replace(/gravity/g, 'גרביטי').replace(/[^א-ת]/g, '').replace(/וו/g, 'ב').replace(/יי/g, 'י')
+  const v = bare(raw.replace(/^(הוא |היא |אני |זה )?(ב)?(קבוצת |קבוצה של |קבוצה )?/, ''))
+  if (v.length < 4) return null
+  const near = GROUPS.map((g) => { const b = bare(g); return { g, d: Math.min(letters(v, b), v.startsWith('ב') ? letters(v.slice(1), b) : 99) / Math.max(v.length, b.length) } }).sort((x, y) => x.d - y.d)
+  return near[0].d <= 0.34 && near[1].d - near[0].d > 0.08 ? near[0].g : null
+}
 /** A rider over 18 is their own contact, so nobody is asked for a parent. */
 const parent: Field = { key: 'parent', kind: 'name', ask: 'ומה השם המלא שלך, כהורה?', label: 'הורה', when: (a) => !adult(a) }
 const phone: Field = { key: 'phone', kind: 'phone', ask: 'מה מספר הנייד?', label: 'נייד' }
@@ -277,6 +298,7 @@ export function readField(x: Field, raw: string): Read {
     case 'text': {
       if (x.key === 'height') { const h = Number(v.replace(/\D/g, '')); return h >= 100 && h <= 220 ? ok(String(h)) : bad('כתבו גובה בסנטימטרים, למשל 172.') }
       const t = x.key === 'city' ? tidy({ id: 'city', prompt: '' }, v) : x.key === 'pickup' ? v.replace(/^ממשגב[.!]?$/, 'משגב') : v.replace(/^(בקבוצת|בקבוצה של)\s+/, '').replace(/[.!,]+$/, '')
+      if (x.key === 'group') { const g = groupMeant(t); if (g) return ok(g) }
       return t.length >= 2 ? ok(t.slice(0, 80)) : bad('לא הבנתי. כתבו שוב.')
     }
     case 'health':
@@ -344,6 +366,7 @@ export function aloudForm(s: FormStep, text: string): string {
     case 'confirm': return 'עברו רגע על הפרטים שכתבתי. הכול נכון? אפשר להגיד כן, או לומר מה לתקן.'
     case 'agree': return s.field.key === 'reminder' ? 'את התזכורת והפרטים שולחים בוואטסאפ. אם זה בסדר, לחצו על הכפתור.' : 'את זה צריך לקרוא. קראו רגע, ולחצו על הכפתור אם אתם מאשרים.'
     case 'health': return `${text.split(' אם אין')[0]} את זה כותבים, כדי שיישאר פרטי. אם אין, לחצו אין.`
+    case 'text': return s.field.key === 'group' ? `${text} מיני גרביטי, גרביטי, או אחרת?` : text.replace(/\/ת/g, '')
     case 'many': return `${text.split('?')[0]}? סמנו על המסך, ואז סיימתי.`
     case 'email': return 'מה כתובת המייל? אותה הכי בטוח להקליד.'
     case 'pick': {

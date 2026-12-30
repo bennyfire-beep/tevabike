@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Track, { type Mode } from './Track'
 import Results, { type ResultView } from './Results'
-import { canRecord, closeMic, hasNative, hush, listenNative, micIsOpen, record, speak, unlockSpeech, type Recording } from './voice'
+import { canRecord, closeMic, hush, micIsOpen, micOpens, record, restMic, speak, unlockSpeech, type Recording } from './voice'
 import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
@@ -40,6 +40,9 @@ type InstallEvent = Event & { prompt: () => Promise<void> }
 const WHO_KEY = 'tb_bot_who'
 const FEDERATION = 'https://israelcycling.org.il'
 const SILENT = 'silent'
+/** Shown when an age was not understood. Someone older says or types it. */
+const NO_AGE = 'לא קלטתי את הגיל. לחצו עליו כאן למטה, או כתבו אותו.'
+const AGES = Array.from({ length: 14 }, (_, i) => String(i + 5))
 const HELLO = 'היי, מה נשמע? אני הבוט של טבע בייק. דברו איתי חופשי, או בחרו:'
 const KID_REGISTER = 'איזה כיף שבא לכם להצטרף! להרשמה צריך הורה. תביאו אותו, הוא ילחץ למטה על "אני ההורה" ונמשיך יחד.'
 
@@ -109,7 +112,12 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** Spoken answers in a row that were not understood. */
   const misses = useRef(0)
   const unfixed = useRef(false)
-  const native = useRef(false)
+  /** The question now open was not understood once: what can be tapped is shown. */
+  const [stuck, setStuck] = useState(false)
+  /** The answer being taken was spoken. */
+  const spokenAnswer = useRef(false)
+  /** A name was just taken from speech: it is read back, and can be corrected. */
+  const [named, setNamed] = useState(false)
   /** Someone spoke in this visit, so the end is said aloud too. */
   const spoke = useRef(false)
   const toldVoice = useRef(false)
@@ -174,7 +182,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       lastSaid.current = text
       if (speak(text, rest)) {
         // The microphone hears people over the bot's own voice, so it can be interrupted.
-        if (listens() && micIsOpen() && !native.current) void listen(mine, true)
+        if (listens() && micIsOpen()) void listen(mine, true)
         return
       }
       if (!voiceNote.current) {
@@ -185,11 +193,12 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setTimeout(rest, listens() ? 400 : Math.min(6000, 1500 + text.length * 25))
   }
 
-  /** Ends the spoken conversation and lets go of the microphone. */
+  /** Ends the spoken conversation and lets go of the microphone. With a text it is only a pause: going on asks for no new permission. */
   function hangUp(text?: string) {
     turn.current++
     rec.current?.cancel(); rec.current = null
-    hush(); closeMic(); setLive(false); setMode('idle')
+    hush(); setLive(false); setMode('idle')
+    if (text) restMic(); else closeMic()
     if (text) add({ from: 'bot', text })
   }
 
@@ -279,7 +288,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   // ── registration for a weekly class ───────────────────────────────────────
   /** Asks the next question, aloud too when the conversation is spoken. */
   function put(st: Step | FormStep, text: string) {
-    setPicked([])
+    setPicked([]); setStuck(false)
     add({ from: 'bot', text, link: st.link })
     perform(sayStep(st, text), byVoice.current)
   }
@@ -406,12 +415,12 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     add({ from: 'me', text: shown })
     setDraft('')
     const p = parseAnswer(step, tidy(step, raw))
-    const fix = !p.ok && !swap ? changed(reg.answers, more, step.id === 'confirm' ? raw : '') : null
+    const fix = !p.ok && !swap ? changed(reg.answers, more, step.id === 'confirm' ? raw : renamed(raw, reg.order[reg.order.length - 1] === 'full_name')) : null
     if (p.ok && step.id === 'confirm' && unfixed.current) { again(promptOf(step, reg.answers, hints)); return }
     if (!p.ok && !swap && !fix) {
-      misses.current++
+      misses.current++; setStuck(true)
       if (step.id === 'confirm') unfixed.current = true
-      const text = step.id === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10" או "בעצם ביריה", או ללחוץ "חזרה שלב".' : byVoice.current ? p.error.replace(/^כתבו/, 'אמרו או כתבו') : p.error
+      const text = step.id === 'child_age' && !/\d/.test(raw) ? NO_AGE : step.id === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10" או "בעצם ביריה", או ללחוץ "חזרה שלב".' : byVoice.current ? p.error.replace(/^כתבו/, 'אמרו או כתבו') : p.error
       add({ from: 'bot', text })
       perform(text, byVoice.current)
       return
@@ -422,8 +431,16 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const n = nextStep(a)
     if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); setReg(null); return }
     setReg({ ...reg, answers: a, hints, order: swap ? filled : fix ? [...reg.order.filter((k) => k in base), ...filled] : [...reg.order, step.id, ...filled] })
-    if (n.kind === 'ask') put(n.step, (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : '') + promptOf(n.step, a, hints))
+    const name = spokenAnswer.current && p.ok && (step.id === 'child_name' || step.id === 'full_name') ? p.value : ''
+    setNamed(!!name)
+    if (n.kind === 'ask') put(n.step, (swap ? 'הבנתי, רושמים ילד/ה. ' : fix ? `${fix.what} ` : name ? `רשמתי: ${name}. ` : '') + promptOf(n.step, a, hints))
     else void save(a, reg.id)
+  }
+
+  /** Right after a name was read back, "לא, בני להט" is the name said again. */
+  function renamed(raw: string, own: boolean) {
+    const m = named ? /^(?:לא נכון|לא|טעות|בעצם)[,. ]+(?:אמרתי |זה |קוראים לי |קוראים לו |קוראים לה )?(.+)$/.exec(raw.trim()) : null
+    return m ? `השם${own ? ' שלי' : ''} ${m[1].replace(/^ה?שם( שלי| שלו| שלה)?( הוא)? /, '')}` : ''
   }
 
   /** Something was wrong and could not be corrected: a "yes" right after it is not yet a yes to the details. */
@@ -437,12 +454,12 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     add({ from: 'me', text: shown })
     setDraft('')
     const r = readField(st.field, raw)
-    const fixed = r.ok ? null : fixField(x.f, x.got, raw)
+    const fixed = r.ok ? null : fixField(x.f, x.got, renamed(raw, x.order[x.order.length - 1] === 'parent') || raw)
     if (r.ok && st.field.kind === 'confirm' && unfixed.current) { again(st.prompt); return }
     if (!r.ok && !fixed) {
-      misses.current++
+      misses.current++; setStuck(true)
       if (st.field.kind === 'confirm') unfixed.current = true
-      const text = st.field.kind === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10", או ללחוץ "חזרה שלב".' : byVoice.current ? r.error.replace(/^כתבו/, 'אמרו או כתבו') : r.error
+      const text = st.field.kind === 'age' ? NO_AGE : st.field.kind === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10", או ללחוץ "חזרה שלב".' : byVoice.current ? r.error.replace(/^כתבו/, 'אמרו או כתבו') : r.error
       add({ from: 'bot', text }); perform(text, byVoice.current)
       return
     }
@@ -452,7 +469,11 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const next: Reg = { ...reg, form }
     setReg(next)
     const after = stepOf(next)
-    if (after) put(after, (fixed ? 'תיקנתי. ' : '') + after.prompt)
+    const name = spokenAnswer.current && r.ok && st.field.kind === 'name' ? r.value : ''
+    setNamed(!!name)
+    const heardAs = name || (spokenAnswer.current && r.ok && r.value && st.field.key === 'group' ? r.value : '')
+    const changes = fixed ? Object.keys(fixed).filter((k) => fixed[k] !== x.got[k]).map((k) => fixed[k]) : []
+    if (after) put(after, (fixed ? (named && changes.length === 1 ? `תיקנתי: ${changes[0]}. ` : 'תיקנתי. ') : heardAs ? `רשמתי: ${heardAs}. ` : '') + after.prompt)
     else void saveForm(form)
   }
 
@@ -543,10 +564,6 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const mine = ++turn.current
     hush(); setMenu(false)
     if (!auto) { unlockSpeech(); misses.current = 0; spoke.current = true; setLive(true) }
-    if (native.current) {
-      try { rec.current = listenNative((t) => { rec.current = null; setMode('idle'); if (t) now.current.heardText(t); else hangUp('אני כאן. לחצו על המיקרופון כשתרצו להמשיך.') }); setMode('listen'); return }
-      catch { native.current = false; hangUp(); return }
-    }
     setMode('listen')
     await listen(mine, false, auto)
   }
@@ -580,21 +597,23 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       else now.current.talk(true)
       return
     }
+    spokenAnswer.current = true
     void take(text, step?.id === 'phone' || step?.id === 'child_age' ? text : raw)
+    spokenAnswer.current = false
   }
 
   async function heard(wav: ArrayBuffer) {
     setBusy(true); setMode('think')
     let error = 'אין חיבור. בדקו את האינטרנט ונסו שוב.'
     try {
-      const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1' }, body: wav })
+      const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1', 'x-bot-hint': current().step?.id ?? 'talk', ...(preview ? { 'x-bot-sound': `opens=${micOpens()},ms=${Math.round((wav.byteLength - 44) / 32)}` } : {}) }, body: wav })
       const d = await r.json()
       if (r.ok && d.text) { setBusy(false); setMode('idle'); now.current.heardText(d.text); return }
       error = r.status === 422 || r.status === 400 ? SILENT : d.error ?? error
-      // Our speech service is full: from here the phone's own one listens.
-      if ((r.status === 429 || r.status === 503) && hasNative()) { native.current = true; error = 'לא קלטתי. לחצו שוב על המיקרופון ואמרו עוד פעם.' }
+      if (r.status === 429) error = 'דיברנו הרבה, והשמיעה שלי צריכה לנוח כמה דקות. אפשר להמשיך בכתב, אני זוכר הכול.'
     } catch { /* the text above */ }
     setBusy(false)
+    if (error === SILENT) setStuck(true)
     if (error === SILENT && ++misses.current < 3) { setMode('idle'); now.current.talk(true); return }
     hangUp(error === SILENT ? 'לא שמעתי טוב. אפשר לכתוב, או ללחוץ שוב על המיקרופון.' : error)
   }
@@ -651,6 +670,11 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       {who && (
         <section className="tb-foot" onClickCapture={() => setMenu(false)}>
           {saveFailed && reg && <button type="button" className="tb-main" disabled={busy} onClick={() => (reg.form ? saveForm(reg.form) : save(reg.answers, reg.id))}>לנסות שוב</button>}
+          {step?.id === 'child_age' && stuck && (
+            <div className="tb-chips tb-options" role="group" aria-label="גיל">
+              {AGES.map((n) => <button key={n} type="button" disabled={busy} onClick={() => answer(n, n)}>{n}</button>)}
+            </div>
+          )}
           {step?.options && (
             <div className="tb-chips tb-options">
               {field?.kind === 'many' ? <>
@@ -663,7 +687,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           {live && <div className="tb-live"><span>השיחה פתוחה. דברו חופשי, אני מקשיב אחרי כל תשובה.</span><button type="button" onClick={() => hangUp()}>סיום השיחה</button></div>}
           {reg ? (
             <div className="tb-links">
-              {(reg.form?.order ?? reg.order).length > 0 && <button type="button" disabled={busy} onClick={back}>חזרה שלב</button>}
+              {named && <button type="button" disabled={busy} onClick={() => { setNamed(false); back() }}>השם לא נכון</button>}
+              {!named && (reg.form?.order ?? reg.order).length > 0 && <button type="button" disabled={busy} onClick={back}>חזרה שלב</button>}
               <button type="button" disabled={busy} onClick={stop}>ביטול ההרשמה</button>
             </div>
           ) : items.length > 2 && (
