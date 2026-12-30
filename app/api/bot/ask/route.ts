@@ -12,7 +12,7 @@ import { clientIp, throttle } from '@/lib/throttle'
 // ============================================================
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 45
 
 const tooMany = throttle(30, 10 * 60_000)
 const tooManyAi = throttle(8, 10 * 60_000)
@@ -24,8 +24,8 @@ const OFFERS = ['register', 'tricks', 'results', 'cancel'] as const
 /** The last lines of this conversation, as the visitor's own phone keeps them. Nothing is kept here. */
 function readHistory(raw: unknown): Turn[] {
   if (!Array.isArray(raw)) return []
-  return raw.slice(-6).flatMap((t): Turn[] =>
-    (t?.who === 'user' || t?.who === 'bot') && typeof t.text === 'string' ? [{ who: t.who, text: t.text.slice(0, 300) }] : [])
+  return raw.slice(-12).flatMap((t): Turn[] =>
+    (t?.who === 'user' || t?.who === 'bot') && typeof t.text === 'string' ? [{ who: t.who, text: t.text.slice(0, 700) }] : [])
 }
 
 export async function POST(req: NextRequest) {
@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
   const offer = OFFERS.find((x) => x === body?.offer)
 
   // Free AI answers are for adults and parents only (the provider's terms).
-  const a = await answerQuestion(question, { ai: body?.adult === true, history, offer, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') })
+  const a = await answerQuestion(question, { ai: body?.adult === true, history, offer, visitor: ip, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') })
+  delete a.usd
   return NextResponse.json(a.results ? { ...a, resultsData: await readResults(a.results) } : a)
 }

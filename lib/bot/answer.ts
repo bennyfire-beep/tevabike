@@ -3,13 +3,15 @@
 // AI, with public text alone, and an answer whose numbers are not in that text
 // is thrown away.
 import { askAi, type Turn } from '@/lib/bot/ai'
+import { askSmart, smartKey } from '@/lib/bot/smart'
 import { CANCEL, cancelAnswer } from '@/lib/bot/cancel-terms'
-import { UNSURE, blockedAnswer, grounded } from '@/lib/bot/guard'
+import { UNSURE, blockedAnswer, grounded, groundedSmart } from '@/lib/bot/guard'
 import { classLines, pickInfo, quoteLines, readPublicInfo } from '@/lib/bot/public-info'
 import { SOURCES } from '@/lib/bot/results'
 import { NEXT_LINE, aboutBot, greetingFor, isNo, isYes, readSmallTalk, smallTalk, type Offer } from '@/lib/bot/smalltalk'
 import { cardText, findCards } from '@/lib/bot/tricks'
 import { isPrivateTopic } from '@/lib/not-public'
+import { HELP_CONTACT } from '@/lib/register-bot'
 
 export type BotAnswer = {
   text: string
@@ -21,7 +23,9 @@ export type BotAnswer = {
   go?: 'register' | 'results' | 'game' | 'tricks'
   /** What a plain "yes" to this answer means. The app sends it back with the next message. */
   offer?: Offer
-  by: 'fence' | 'talk' | 'results' | 'app' | 'card' | 'site' | 'ai' | 'unsure'
+  by: 'fence' | 'talk' | 'results' | 'app' | 'card' | 'site' | 'ai' | 'smart' | 'unsure'
+  /** What a smart answer cost, for the tests only; the route takes it off. */
+  usd?: number
 }
 
 const RESULTS = /(מי|מה).{0,14}(ראשון|ראשונה|שני|שנייה|שלישי|שלישית|מוביל|מובילה|זכה|זכתה|ניצח|ניצחה|אלוף|אלופת|אלופה|במקום)|דירוג|דירוגים|תוצאות|(מי|מיהו|מיהי).{0,10}הכי (טוב|טובה|מהיר|מהירה|חזק|חזקה)|גביע העולם|אליפות|אלוף העולם|אלופת העולם|world cup|ranking|standings|champion/i
@@ -57,7 +61,37 @@ function withContext(q: string, before: string[]): string {
   return q
 }
 
-type Options = { ai: boolean; history?: Turn[]; offer?: Offer; aiAllowed: () => boolean }
+type Options = {
+  ai: boolean; history?: Turn[]; offer?: Offer; aiAllowed: () => boolean
+  /** Who asks, for the smart brain's daily limit. Without it the smart brain stays off. */
+  visitor?: string
+}
+
+/** Something isn't working or needs a "why": the card alone won't do. */
+const DEEPER = /לא (מצליח|מצליחה|מצליחים|עולה|יוצא|עובד|הולך|מתרומם)|למה|מפחד|פחד|עדיף|כדאי|ההבדל|או ש|מה עם|מתאים|אבל|אצלי|הבן|הבת|הילד/
+
+/** Short questions that a card or the site's own lines answer in full stay free and exact. */
+function smartFits(q: string): boolean {
+  const n = q.split(' ').length
+  if (GAME.test(q)) return false
+  if (DEEPER.test(q)) return true
+  if (n <= 7 && /חוג|סניף|אימו[ןנ]/.test(q) && /כמה|מחיר|עלות|עולה|מתי|יום|ימים|שעה|שעות|איפה/.test(q)) return false
+  if (n <= 6 && !CLUB.test(q) && (findCards(q)[0]?.score ?? 0) >= 2) return false
+  return !LEARN.test(q) || n > 5
+}
+
+async function smart(q: string, o: Options): Promise<BotAnswer | null> {
+  if (!o.ai || !o.visitor || !smartKey() || !o.aiAllowed()) return null
+  const site = await readPublicInfo()
+  const cards = findCards(q).slice(0, 2).map((x) => cardText(x.card))
+  const a = await askSmart(q, { site, cards, history: o.history ?? [], visitor: o.visitor })
+  if (!a.ok) return null
+  if (isPrivateTopic(a.text) || !groundedSmart(a.text, `${site}\n${cards.join('\n')}\n${HELP_CONTACT}`)) {
+    console.warn('[bot/answer] smart answer dropped: not grounded')
+    return null
+  }
+  return { by: 'smart', text: a.text, usd: a.usd, ...(a.offer ? { offer: a.offer } : {}) }
+}
 
 export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer> {
   const whole = norm(raw)
@@ -74,6 +108,11 @@ export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer
   const about = aboutBot(rest)
   if (about) return { ...about, text: hello + about.text, by: 'talk' }
   if (o.offer && isYes(rest)) return offered(o.offer)
+  // "Yes" or "no" to something the smart brain asked in the middle of a talk.
+  if ((isYes(rest) || isNo(rest)) && o.history?.length) {
+    const s = await smart(rest, o)
+    if (s) return s
+  }
   if (isYes(rest)) return { by: 'talk', text: `יאללה! ${NEXT_LINE}` }
   if (isNo(rest)) return { by: 'talk', text: 'אין בעיה. אני כאן אם תרצו משהו אחר.' }
 
@@ -110,6 +149,12 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
   }
 
   if (MAKE.test(q)) return { by: 'talk', text: 'את זה אני לא עושה. אני כאן כדי לענות על שאלות על טבע בייק ועל רכיבה, ולרשום אתכם לפעילות.' }
+  const long = q.split(' ').length > 9 && ASKING.test(q)
+  if (REGISTER.test(q) && !(long && o.visitor && smartKey())) return { by: 'app', go: 'register', text: REGISTER_TEXT }
+  if (smartFits(q)) {
+    const s = await smart(q, o)
+    if (s) return s
+  }
   if (REGISTER.test(q)) return { by: 'app', go: 'register', text: REGISTER_TEXT }
 
   const best = findCards(q)[0]
@@ -130,7 +175,7 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
     if (!o.aiAllowed()) return { by: 'unsure', text: 'שאלתם הרבה בזמן קצר! חכו כמה דקות, או בחרו תרגיל מהרשימה.' }
     const cards = club ? [] : findCards(q).slice(0, 2).map((x) => cardText(x.card))
     const info = [...cards, pickInfo(site, q)].filter(Boolean).join('\n\n')
-    const a = await askAi(q, info, (o.history ?? []).slice(-6))
+    const a = await askAi(q, info, (o.history ?? []).slice(-6).map((t) => ({ ...t, text: t.text.slice(0, 300) })))
     if (a.ok && grounded(a.text, info) && !isPrivateTopic(a.text)) return { by: 'ai', text: a.text }
     // Why there was no answer, never the question itself.
     console.warn('[bot/answer] no AI answer:', a.ok ? 'not grounded' : a.reason)

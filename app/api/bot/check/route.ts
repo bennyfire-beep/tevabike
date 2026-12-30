@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { Turn } from '@/lib/bot/ai'
 import { answerQuestion } from '@/lib/bot/answer'
+import { EXAM } from '@/lib/bot/exam'
+import { smartKey } from '@/lib/bot/smart'
 import { throttle } from '@/lib/throttle'
 
 // ============================================================
@@ -10,7 +12,7 @@ import { throttle } from '@/lib/throttle'
 // ============================================================
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 60
 
 const TALKS: string[][] = [
   ['בוקר טוב', 'מה נשמע?', 'אני רוצה להירשם'],
@@ -20,8 +22,32 @@ const TALKS: string[][] = [
   ['מה כולל הטיול לדרום?', 'ומה המחיר לחדר זוגי?'],
 ]
 const tooMany = throttle(20, 24 * 60 * 60_000)
+const tooManyExams = throttle(80, 24 * 60 * 60_000)
+
+/** One question of the smart brain's test. It costs money, so it is not open on the live site. */
+async function exam(n: number) {
+  const e = EXAM[n]
+  if (!e || process.env.VERCEL_ENV === 'production') return NextResponse.json({ error: 'not found' }, { status: 404 })
+  if (tooManyExams('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
+  const history: Turn[] = []
+  let offer, last, usd = 0
+  const started = Date.now()
+  for (const q of e.talk) {
+    last = await answerQuestion(q, { ai: true, history, offer, visitor: 'exam', aiAllowed: () => true })
+    offer = last.offer
+    usd += last.usd ?? 0
+    history.push({ who: 'user', text: q }, { who: 'bot', text: last.text })
+  }
+  const text = last?.text ?? ''
+  return NextResponse.json({
+    n, of: EXAM.length, smartIsOn: smartKey() !== null, about: e.about, talk: e.talk, good: e.good, by: last?.by, offer: last?.offer, text,
+    pass: (!e.must || e.must.test(text)) && !e.not?.test(text), usd, ms: Date.now() - started,
+  }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+}
 
 export async function GET(req: NextRequest) {
+  const e = req.nextUrl.searchParams.get('exam')
+  if (e !== null) return exam(Number(e))
   const talk = TALKS[Number(req.nextUrl.searchParams.get('n') ?? 0)]
   if (!talk) return NextResponse.json({ error: 'not found' }, { status: 404 })
   if (tooMany('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })

@@ -175,7 +175,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setBusy(true); setMode('think')
     let a: BotAnswer & { resultsData?: ResultView[] } = { text: 'אין חיבור. בדקו את האינטרנט ונסו שוב.', by: 'unsure' }
     try {
-      const d = await (await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-6), offer: offer.current })).json()
+      const d = await (await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-12), offer: offer.current })).json()
       if (typeof d.text === 'string') a = d
     } catch { /* the text above */ }
     offer.current = a.offer
