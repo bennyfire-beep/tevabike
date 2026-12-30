@@ -120,7 +120,7 @@ function FormSelect({ label, value, onChange, options }: {
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
-export default function HomeClient({ activities }: { activities: ReactNode }) {
+export default function HomeClient({ activities, shirts }: { activities: ReactNode; shirts: ReactNode }) {
   const [tab, setTab]           = useState<'kids' | 'adults'>('kids')
 
   return (
@@ -196,6 +196,9 @@ export default function HomeClient({ activities }: { activities: ReactNode }) {
       <section style={{ background: DARK, padding: '48px 20px 0' }}>
         <OpenSessionCard />
       </section>
+
+      {/* ════════════════════════════ SHIRTS IN THE SHOP (app/page.tsx) ════════════════════════════ */}
+      {shirts}
 
       {/* ════════════════════════════ SLEEP & RIDE CAMP 21–22.1.2027 ════════════════════════════ */}
       <section style={{ background: DARK, padding: '48px 20px 0' }}>
