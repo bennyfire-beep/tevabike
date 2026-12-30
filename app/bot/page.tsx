@@ -17,7 +17,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     alternates: { canonical: '/bot' },
     manifest: `/bot/app.webmanifest${pass}`,
     appleWebApp: { capable: true, title: 'טבע בייק', statusBarStyle: 'black-translucent' },
-    icons: { apple: '/icon-bot-180.png', icon: '/icon-bot-192.png' },
+    icons: { apple: '/icon-bot-180-v2.png', icon: '/icon-bot-192-v2.png' },
   }
 }
 

@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Track, { type Mode } from './Track'
 import Results, { type ResultView } from './Results'
+import { BmxIcon, CupIcon, GameIcon, SignUpIcon } from './icons'
 import { canRecord, hush, record, speak, unlockSpeech, type Recording } from './voice'
 import type { Activity } from '@/lib/bot/activities'
+import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
 import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
 import { payPath } from '@/lib/payment-links'
@@ -30,7 +32,8 @@ type InstallEvent = Event & { prompt: () => Promise<void> }
 
 const WHO_KEY = 'tb_bot_who'
 const FEDERATION = 'https://israelcycling.org.il'
-const HELLO = 'היי! אני הבוט של טבע בייק. אפשר להירשם לפעילות, ללמוד תרגיל, או לשאול מי מוביל בעולם. במה מתחילים?'
+const HELLO = 'היי, מה נשמע? אני הבוט של טבע בייק. דברו איתי חופשי, או בחרו:'
+const KID_REGISTER = 'איזה כיף שבא לכם להצטרף! להרשמה צריך הורה. תביאו אותו, הוא ילחץ למטה על "אני ההורה" ונמשיך יחד.'
 
 const newId = () => {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -60,7 +63,9 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const level = useRef(0)
   const nextItem = useRef(2)
   const rec = useRef<Recording | null>(null)
-  const asked = useRef<string[]>([])
+  /** The conversation so far, kept only here, so the bot follows what was said. */
+  const talkLog = useRef<Turn[]>([{ who: 'bot', text: HELLO }])
+  const offer = useRef<BotAnswer['offer']>(undefined)
   const install = useRef<InstallEvent | null>(null)
   const voiceNote = useRef(false)
   const end = useRef<HTMLDivElement>(null)
@@ -131,7 +136,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     hush()
     if (go === 'register') {
       add({ from: 'me', text: 'הרשמה לפעילות' })
-      if (who === 'kid') { add({ from: 'bot', text: 'להרשמה צריך הורה. תביאו אותו, הוא ילחץ למטה על "אני ההורה" ונמשיך יחד.' }); perform('', false); return }
+      if (who === 'kid') { add({ from: 'bot', text: KID_REGISTER }); perform('', false); return }
       add({ from: 'bot', text: 'לאן נרשמים? לחוג שבועי אני רושם אתכם כאן. לפעילות מיוחדת נפתח הטופס שלה.' })
       add({ from: 'bot', show: 'activities' })
     } else if (go === 'tricks') {
@@ -164,10 +169,10 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setBusy(true); setMode('think')
     let a: BotAnswer & { resultsData?: ResultView[] } = { text: 'אין חיבור. בדקו את האינטרנט ונסו שוב.', by: 'unsure' }
     try {
-      const d = await (await post('/api/bot/ask', { question: q, adult: who === 'adult', before: asked.current.slice(-2) })).json()
+      const d = await (await post('/api/bot/ask', { question: q, adult: who === 'adult', history: talkLog.current.slice(-6), offer: offer.current })).json()
       if (typeof d.text === 'string') a = d
     } catch { /* the text above */ }
-    if (a.by === 'ai' || a.by === 'card' || a.by === 'site') asked.current.push(q)
+    offer.current = a.offer
     let say = a.text
     if (a.results) {
       const r = a.resultsData ?? []
@@ -178,8 +183,14 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       add({ from: 'bot', text: say })
       if (r.length) add({ from: 'bot', results: r })
     } else if (a.card) add({ from: 'bot', card: a.card })
-    else add({ from: 'bot', text: a.text })
-    if (a.go === 'register') add(who === 'kid' ? { from: 'bot', text: 'להרשמה צריך הורה. תביאו אותו ונמשיך יחד.' } : { from: 'bot', show: 'activities' })
+    else {
+      // Registering is a parent's step, so a child gets that answer and not the list.
+      if (a.go === 'register' && who === 'kid') say = KID_REGISTER
+      add({ from: 'bot', text: say })
+    }
+    if (a.go === 'register' && who !== 'kid') add({ from: 'bot', show: 'activities' })
+    if (a.go === 'tricks') add({ from: 'bot', show: 'tricks', group: 'basics' })
+    talkLog.current.push({ who: 'user', text: q }, { who: 'bot', text: say })
     if (a.go === 'game') add({ from: 'bot', show: 'game' })
     if (a.go === 'results' && !a.results) add({ from: 'bot', show: 'results-link' })
     setBusy(false)
@@ -352,7 +363,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           <form onSubmit={submit} noValidate>
             <input
               ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={step?.id === 'notes' ? 1000 : 300}
-              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : 'שאלו אותי…'}
+              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : talkable ? 'כתבו או דברו איתי…' : 'כתבו לי…'}
               inputMode={step?.input === 'number' ? 'numeric' : step?.input === 'tel' ? 'tel' : step?.input === 'email' ? 'email' : 'text'}
               autoComplete={step?.id === 'full_name' ? 'name' : step?.id === 'phone' ? 'tel' : step?.id === 'email' ? 'email' : 'off'}
             />
@@ -377,10 +388,10 @@ function Bubble({ item, activities, kid, onGo, onClass, onCard }: {
   const [group, setGroup] = useState<Card['group']>(item.group ?? 'basics')
   if (item.show === 'home') return (
     <div className="tb-tiles">
-      <button type="button" onClick={() => onGo('register')}><b>📝</b>הרשמה לפעילות</button>
-      <button type="button" onClick={() => onGo('tricks')}><b>🚵</b>תרגילים וקפיצות</button>
-      <button type="button" onClick={() => onGo('results')}><b>🏆</b>מי מוביל בעולם</button>
-      <button type="button" onClick={() => onGo('game')}><b>🎮</b>המשחק <small>בקרוב</small></button>
+      <button type="button" onClick={() => onGo('register')}><b><SignUpIcon /></b>הרשמה לפעילות</button>
+      <button type="button" onClick={() => onGo('tricks')}><b><BmxIcon /></b>תרגילים וקפיצות</button>
+      <button type="button" onClick={() => onGo('results')}><b><CupIcon /></b>מי מוביל בעולם</button>
+      <button type="button" onClick={() => onGo('game')}><b><GameIcon /></b>המשחק <small>בקרוב</small></button>
     </div>
   )
   if (item.show === 'activities') return (

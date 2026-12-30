@@ -29,9 +29,9 @@ export function GET(req: NextRequest) {
     background_color: '#0C1814',
     theme_color: '#0C1814',
     icons: [
-      { src: '/icon-bot-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icon-bot-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icon-bot-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icon-bot-192-v2.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-bot-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-bot-maskable-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }, { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=600' } })
 }
