@@ -96,3 +96,4 @@
 @keyframes tb-pulse { 0% { box-shadow: 0 0 0 0 rgba(212,40,138,.55); } 100% { box-shadow: 0 0 0 16px rgba(212,40,138,0); } }
 @keyframes tb-dot { 50% { transform: translateY(-5px); } }
 @media (min-width: 700px) { .tb-log, .tb-foot { padding-inline: calc(50% - 330px); } }
+.tb-msg a.tel { display: inline; margin: 0; padding: 0; background: none; color: #A81E6C; font-weight: 700; white-space: nowrap; text-decoration: underline; }

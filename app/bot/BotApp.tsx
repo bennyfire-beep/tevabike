@@ -486,7 +486,7 @@ function Bubble({ item, activities, kid, onGo, onClass, onCard }: {
   }
   return (
     <div className={`tb-msg ${item.from}`}>
-      {item.text}
+      {item.text?.split(/(05\d-\d{7})/).map((t, i) => (i % 2 ? <a key={i} className="tel" dir="ltr" href={`tel:${t}`}>{t}</a> : t))}
       {item.link && <a href={item.link.href} target="_blank" rel="noopener">{item.link.label}</a>}
     </div>
   )
