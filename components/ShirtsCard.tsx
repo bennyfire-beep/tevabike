@@ -8,6 +8,16 @@ import { closedProducts, getStock } from '@/lib/tshirt-stock-server'
 
 const SHIRTS = ['short', 'long_plain', 'long_tvb_gradient']
 
+// The shop's pictures carry a "FRONT VIEW" caption above the shirt and a shadow below
+// it. For the pictures we know, the box shows only the shirt (sizes are % of the box).
+// A new picture uploaded to the shop is shown whole.
+const CROP: Record<string, { height: string; top: string }> = {
+  '1790152375551-hhd9sz': { height: '143%', top: '-27%' },
+  '1790152560512-ms4ewr': { height: '132%', top: '-28%' },
+  '1790152473068-ex5nwl': { height: '143%', top: '-30%' },
+}
+const cropOf = (url: string) => Object.entries(CROP).find(([file]) => url.includes(file))?.[1]
+
 type Shirt = { slug: string; name: string; image: string; price: number }
 
 async function readShirts(): Promise<{ shirts: Shirt[]; shipping: number | null }> {
@@ -51,14 +61,14 @@ export default async function ShirtsCard() {
         <div className="flex justify-center gap-3 sm:gap-6 mb-5">
           {shirts.map((s) => (
             <div key={s.slug} className="flex-1 min-w-0 max-w-[230px]">
-              {/* The shop's pictures carry a "FRONT VIEW" caption on top; the box cuts it off. */}
               <div className="relative overflow-hidden aspect-[4/5]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={s.image}
                   alt={s.name}
                   loading="lazy"
-                  className="absolute inset-x-0 bottom-0 w-full h-[122%] max-w-none object-contain object-bottom"
+                  className={cropOf(s.image) ? 'absolute left-1/2 -translate-x-1/2 w-auto max-w-none [clip-path:inset(0_4%)]' : 'w-full h-full object-contain'}
+                  style={cropOf(s.image)}
                 />
               </div>
               <div className="font-extrabold text-[14px] sm:text-[17px] leading-tight mt-2">{s.name}</div>
