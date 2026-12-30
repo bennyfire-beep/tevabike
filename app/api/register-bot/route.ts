@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminDb } from '@/lib/admin-api'
-import { HELP_CONTACT, planFor, replay } from '@/lib/register-bot'
+import { HELP_CONTACT, planFor, replay, splitName } from '@/lib/register-bot'
+import { remindToPay } from '@/lib/payment-reminder'
+import { payPath } from '@/lib/payment-links'
 import { registerFromAnswers } from '@/lib/register-bot-server'
 import { clientIp, throttle } from '@/lib/throttle'
 
@@ -56,5 +58,11 @@ export async function POST(req: NextRequest) {
   if (await flooded(db, id, r.answers.phone!)) return fail(BUSY, 429)
 
   const saved = await registerFromAnswers(db, id, r.answers, { source: 'bot', utm: body })
-  return saved.ok ? NextResponse.json(saved) : fail(saved.error, saved.status)
+  if (!saved.ok) return fail(saved.error, saved.status)
+  // Registered in the customers' app: whoever does not get to pay receives the link by email.
+  const reminder = body?.utm_source === 'app' && !!saved.payCode && saved.amount !== null && await remindToPay(db, {
+    ref: `pay:${saved.payCode}`, to: r.answers.email!, firstName: splitName(r.answers.full_name!).first,
+    activity: saved.label, amount: saved.amount, payUrl: `https://www.tevabike.com${payPath(saved.payCode)}`,
+  })
+  return NextResponse.json({ ...saved, reminder })
 }

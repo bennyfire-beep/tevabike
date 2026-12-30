@@ -79,3 +79,13 @@ export function aloud(text: string, step: Step | null): string {
   const o = step.options?.map((x) => x.label.replace(/ · /g, ', ').replace(/\//g, ' או ')) ?? []
   return o.length > 1 && step.id !== 'type' && step.id !== 'optin' ? `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?` : text
 }
+
+const bag = (s: string) => s.replace(/[\u0591-\u05C7"'׳״]/g, '').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1)
+/** Is this the bot's own sentence coming back through the microphone? Three words at least, nearly all of them the bot's, in its order. */
+export function sameWords(heard: string, bot: string): boolean {
+  const h = bag(heard), b = bag(bot)
+  if (h.length < 3) return false
+  let at = 0, same = 0
+  for (const w of h) { const i = b.indexOf(w, at); if (i >= 0) { same++; at = i + 1 } }
+  return same / h.length >= 0.8
+}

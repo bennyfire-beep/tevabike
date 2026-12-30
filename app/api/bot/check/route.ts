@@ -33,15 +33,15 @@ async function exam(n: number) {
   let offer, last, usd = 0
   const started = Date.now()
   for (const q of e.talk) {
-    last = await answerQuestion(q, { ai: true, history, offer, visitor: 'exam', aiAllowed: () => true })
+    last = await answerQuestion(q, { ai: true, history, offer, spoken: e.spoken, visitor: 'exam', aiAllowed: () => true })
     offer = last.offer
     usd += last.usd ?? 0
     history.push({ who: 'user', text: q }, { who: 'bot', text: last.text })
   }
   const text = last?.text ?? ''
   return NextResponse.json({
-    n, of: EXAM.length, smartIsOn: smartKey() !== null, about: e.about, talk: e.talk, good: e.good, by: last?.by, offer: last?.offer, text,
-    pass: (!e.must || e.must.test(text)) && !e.not?.test(text), usd, ms: Date.now() - started,
+    n, of: EXAM.length, smartIsOn: smartKey() !== null, about: e.about, talk: e.talk, good: e.good, by: last?.by, offer: last?.offer, start: last?.start, text,
+    pass: (!e.must || e.must.test(text)) && !e.not?.test(text) && (!e.start || !!last?.start), usd, ms: Date.now() - started,
   }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
 }
 

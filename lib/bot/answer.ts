@@ -3,6 +3,8 @@
 // AI, with public text alone, and an answer whose numbers are not in that text
 // is thrown away.
 import { askAi, type Turn } from '@/lib/bot/ai'
+import { readActivities } from '@/lib/bot/activities'
+import { formFor } from '@/lib/bot/forms'
 import { askSmart, smartKey } from '@/lib/bot/smart'
 import { CANCEL, cancelAnswer } from '@/lib/bot/cancel-terms'
 import { UNSURE, blockedAnswer, grounded, groundedSmart } from '@/lib/bot/guard'
@@ -23,6 +25,8 @@ export type BotAnswer = {
   go?: 'register' | 'results' | 'game' | 'tricks'
   /** What a plain "yes" to this answer means. The app sends it back with the next message. */
   offer?: Offer
+  /** Begins the registration for this activity (its id in the list), or for a weekly class. */
+  start?: string
   by: 'fence' | 'talk' | 'results' | 'app' | 'card' | 'site' | 'ai' | 'smart' | 'unsure'
   /** What a smart answer cost, for the tests only; the route takes it off. */
   usd?: number
@@ -49,7 +53,7 @@ const BRANCH = /משגב|גילון|צורית|ביריה|פרוד|אמירים|
 
 const norm = (s: string) => s.replace(/[\u0591-\u05C7\u200e\u200f]/g, '').trim()
 
-const REGISTER_TEXT = 'בשמחה! לחוג שבועי אני רושם אתכם כאן בצ׳אט, ולפעילות מיוחדת נפתח הטופס שלה. זה מה שפתוח עכשיו:'
+const REGISTER_TEXT = 'בשמחה! אני רושם אתכם כאן, שאלה אחרי שאלה. זה מה שפתוח עכשיו:'
 const LOST = `לא בטוח שהבנתי. ${NEXT_LINE}`
 
 /** Fills a short follow-up with the subject of the question before it. */
@@ -65,6 +69,8 @@ type Options = {
   ai: boolean; history?: Turn[]; offer?: Offer; aiAllowed: () => boolean
   /** Who asks, for the smart brain's daily limit. Without it the smart brain stays off. */
   visitor?: string
+  /** The message came through speech recognition and may hold misheard words. */
+  spoken?: boolean
 }
 
 /** Something isn't working or needs a "why": the card alone won't do. */
@@ -82,15 +88,16 @@ function smartFits(q: string): boolean {
 
 async function smart(q: string, o: Options): Promise<BotAnswer | null> {
   if (!o.ai || !o.visitor || !smartKey() || !o.aiAllowed()) return null
-  const site = await readPublicInfo()
+  const [site, open] = await Promise.all([readPublicInfo(), readActivities().catch(() => [])])
+  const list = [{ id: 'class', line: 'class: חוג שבועי, נרשמים כאן בשיחה' }, ...open.map((a) => ({ id: a.id, line: `${a.id}: ${a.title}, ${a.when}, ${formFor(a.link) ? 'נרשמים כאן בשיחה' : 'נרשמים בעמוד הפעילות'}` }))]
   const cards = findCards(q).slice(0, 2).map((x) => cardText(x.card))
-  const a = await askSmart(q, { site, cards, history: o.history ?? [], visitor: o.visitor })
+  const a = await askSmart(q, { site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken })
   if (!a.ok) return null
-  if (isPrivateTopic(a.text) || !groundedSmart(a.text, `${site}\n${cards.join('\n')}\n${HELP_CONTACT}`)) {
+  if (isPrivateTopic(a.text) || !groundedSmart(a.text, `${site}\n${list.map((x) => x.line).join('\n')}\n${cards.join('\n')}\n${HELP_CONTACT}`)) {
     console.warn('[bot/answer] smart answer dropped: not grounded')
     return null
   }
-  return { by: 'smart', text: a.text, usd: a.usd, ...(a.offer ? { offer: a.offer } : {}) }
+  return { by: 'smart', text: a.text, usd: a.usd, ...(a.offer ? { offer: a.offer } : {}), ...(a.start ? { start: a.start } : {}) }
 }
 
 export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer> {

@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   const offer = OFFERS.find((x) => x === body?.offer)
 
   // Free AI answers are for adults and parents only (the provider's terms).
-  const a = await answerQuestion(question, { ai: body?.adult === true, history, offer, visitor: ip, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') })
+  const a = await answerQuestion(question, { ai: body?.adult === true, history, offer, visitor: ip, spoken: body?.spoken === true, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') })
   delete a.usd
   return NextResponse.json(a.results ? { ...a, resultsData: await readResults(a.results) } : a)
 }

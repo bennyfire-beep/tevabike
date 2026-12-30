@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { BIKES, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, ROOMS, TRIP_DATES, TRIP_TITLE, VAN_SEATS, roomText, transportText, type Bike, type DoubleWith, type Room, type Transport } from '@/lib/darom-2027'
 import { vanPosition } from '@/lib/darom-2027-server'
+import { paidSoNoReminder } from '@/lib/payment-reminder'
 import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 
 // ============================================================
@@ -161,6 +162,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse('error', { status: 500 })
   }
 
+  await paidSoNoReminder(db, `darom:${id}`)
   if (updated && updated.length > 0) {
     const r = { ...(reg as unknown as Paid), document_number, document_url }
 

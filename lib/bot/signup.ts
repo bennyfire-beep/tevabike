@@ -45,13 +45,26 @@ const CLASS = /חוג|קבוצה שבועית|אימון שבועי|פעם בש�
 const FILLER = new Set('אני אנחנו רוצה רוצים בבקשה אותי אותנו את של שלי שלנו עם על גם או לי לנו זה הזה הזאת טבע בייק פעילות הפעילות לפעילות לפעילויות פעילויות אירוע האירוע לאירוע הרשמה להרשמה להירשם להרשם לרשום תרשום תרשמי תרשמו נרשם נרשמת נרשמים להצטרף אפשר איך בוא היי שלום הבן הבת הילד הילדה בן בת גיל אמא אימא אבא אז כן יופי טוב מעולה עכשיו היום בוקר ערב מה למשהו משהו'.split(' '))
 /** What people call an activity when they do not use its title. */
 const ALSO: [RegExp, string][] = [
-  [/open.?session|אופן.?סשן/i, 'open session אופן סשן אופן-סשן המבורגר המבורגרים שישי פתיחת שנה'],
+  [/open.?session|אופן.?סשן/i, 'open session אופן סשן אופן-סשן המבורגר המבורגרים בורגר שישי פתיחת שנה'],
   [/דרום/, 'דרום רמון מצפה ערבה'],
   [/מורזין|morzine/i, 'מורזין morzine צרפת אלפים'],
   [/sleep|סליפ/i, 'sleep ride סליפ לינה'],
 ]
 const words = (s: string) => clean(s).toLowerCase().replace(/["'׳״`]/g, '').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1)
 const forms = (w: string) => (w.length > 3 && /^[ולבהמש]/.test(w) ? [w, w.slice(1), ...(w.length > 4 && /^[ולבהמש]{2}/.test(w) ? [w.slice(2)] : [])] : [w])
+
+/** One or two letters apart, as speech is often written: "אמבורגר", "המבורגיר", "מורזן". Long words only. */
+export function near(a: string, b: string): boolean {
+  const max = Math.min(a.length, b.length) >= 6 ? 2 : Math.min(a.length, b.length) >= 5 ? 1 : 0
+  if (!max || Math.abs(a.length - b.length) > max) return a === b
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length] <= max
+}
 
 export type SignUp =
   | { kind: 'class'; hints: Hints }
@@ -72,7 +85,15 @@ export function readSignUp(raw: string, activities: Pick<Activity, 'id' | 'title
     const t = new Set(words([a.title, ...ALSO.filter(([r]) => r.test(a.title)).map(([, w]) => w)].join(' ')).flatMap(forms))
     return { id: a.id, s: said.filter((w) => forms(w).some((f) => t.has(f))).length }
   })
-  const top = Math.max(0, ...scored.map((x) => x.s))
+  let top = Math.max(0, ...scored.map((x) => x.s))
+  if (!top) {
+    // Nothing matches as written: try the way it sounds.
+    for (const [i, a] of activities.entries()) {
+      const t = [...new Set(words([a.title, ...ALSO.filter(([r]) => r.test(a.title)).map(([, w]) => w)].join(' ')))].filter((w) => !['קורס', 'טיול', 'מחנה', 'רכיבה', 'שישי', 'פתיחת'].includes(w))
+      scored[i].s = said.filter((w) => forms(w).some((f) => t.some((x) => near(f, x)))).length
+    }
+    top = Math.max(0, ...scored.map((x) => x.s))
+  }
   if (top) return { kind: 'activity', ids: scored.filter((x) => x.s === top).map((x) => x.id) }
   if (hints.branch) return { kind: 'class', hints }
   // "תרשום אותי לפעילות של ההמבורגר": a name was given, and nothing open has it.

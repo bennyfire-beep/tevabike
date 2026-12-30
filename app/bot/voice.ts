@@ -5,9 +5,15 @@
 
 const RATE = 16_000
 const MAX_SECONDS = 15
-const QUIET_SECONDS = 1.5
+const QUIET_SECONDS = 1.3
 
-export type Recording = { stop: () => void; cancel: () => void }
+export type Recording = {
+  stop: () => void; cancel: () => void
+  /** The bot finished its sentence: from now on every voice counts. */
+  ready?: () => void
+  /** Has anyone begun to speak? */
+  heard?: () => boolean
+}
 /** Why there is no recording: nobody spoke, or the phone gave no sound (a phone call holds the microphone). */
 export type Nothing = 'quiet' | 'blocked' | 'cancelled'
 
@@ -38,59 +44,132 @@ function wav(chunks: Float32Array[], rate: number): ArrayBuffer {
   return buf
 }
 
+// ── one microphone for the whole conversation ───────────────────────────────
+// The phone asks for permission when the microphone is opened, so it is opened
+// once and stays open while people talk. Between recordings the sound is
+// thrown away here, on the phone. It is closed when the talk ends, when the app
+// goes to the background and after a few idle minutes.
+type Sink = (x: Float32Array, seconds: number, rate: number) => void
+type Mic = { stream: MediaStream; ctx: AudioContext; node: ScriptProcessorNode; src: MediaStreamAudioSourceNode; sink: Sink | null; idle: ReturnType<typeof setTimeout> | null }
+const IDLE_MS = 3 * 60_000
+let mic: Mic | null = null
+let opening: Promise<Mic> | null = null
+
+export const micIsOpen = () => !!mic && mic.stream.getAudioTracks().some((t) => t.readyState === 'live')
+
+export function closeMic() {
+  const m = mic
+  mic = null
+  if (!m) return
+  if (m.idle) clearTimeout(m.idle)
+  m.sink = null
+  m.node.onaudioprocess = null
+  m.src.disconnect(); m.node.disconnect()
+  m.stream.getTracks().forEach((t) => t.stop())
+  void m.ctx.close()
+}
+
+async function openMic(): Promise<Mic> {
+  if (mic && micIsOpen()) { void mic.ctx.resume(); return mic }
+  if (opening) return opening
+  closeMic()
+  opening = (async () => {
+    // Lets an iPhone play the bot's voice from the speaker while the microphone is open.
+    try { const n = navigator as Navigator & { audioSession?: { type: string } }; if (n.audioSession) n.audioSession.type = 'play-and-record' } catch { /* older phones */ }
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const ctx = new Ctx()
+    void ctx.resume()
+    let stream: MediaStream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    } catch (e) {
+      void ctx.close()
+      throw e
+    }
+    // An iPhone lets sound run without a new tap once the microphone is open.
+    void ctx.resume()
+    const src = ctx.createMediaStreamSource(stream)
+    const node = ctx.createScriptProcessor(2048, 1, 1)
+    const m: Mic = { stream, ctx, node, src, sink: null, idle: null }
+    node.onaudioprocess = (e) => {
+      if (!m.sink) return
+      const x = e.inputBuffer.getChannelData(0)
+      m.sink(x, x.length / ctx.sampleRate, ctx.sampleRate)
+    }
+    src.connect(node)
+    node.connect(ctx.destination) // iPhone runs the node only when it is connected
+    mic = m
+    return m
+  })()
+  try { return await opening } finally { opening = null }
+}
+
+type Options = {
+  /** How long to wait for someone to begin to speak. */
+  wait?: number
+  /** The bot is speaking now: only a voice clearly louder than its own counts, and then this is called. */
+  over?: () => void
+}
+
 /** Starts recording. The first time from a tap. */
-export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | Nothing) => void): Promise<Recording> {
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-  const ctx = new Ctx()
-  void ctx.resume()
-  let stream: MediaStream
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-  } catch (e) {
-    void ctx.close()
-    throw e
-  }
-  // An iPhone lets sound run without a new tap once the microphone is open.
-  void ctx.resume()
-  const src = ctx.createMediaStreamSource(stream)
-  const node = ctx.createScriptProcessor(2048, 1, 1)
-  const chunks: Float32Array[] = []
-  let seconds = 0, quiet = 0, loud = 0, heard = false, over = false, noise = 0.01
+export async function record(onLevel: (l: number) => void, done: (sound: ArrayBuffer | Nothing) => void, o: Options = {}): Promise<Recording> {
+  const m = await openMic()
+  if (m.idle) { clearTimeout(m.idle); m.idle = null }
+  const wait = o.wait ?? 6
+  let chunks: Float32Array[] = []
+  let seconds = 0, waited = 0, quiet = 0, loud = 0, heard = false, finished = false, noise = 0.01, rate = m.ctx.sampleRate
+  let over = !!o.over, overFor = 0, echo = 0, louder = 0
 
   const end = (keep: boolean, tapped = false) => {
-    if (over) return
-    over = true
+    if (finished) return
+    finished = true
     clearTimeout(watch)
-    node.onaudioprocess = null
-    src.disconnect(); node.disconnect()
-    stream.getTracks().forEach((t) => t.stop())
-    const rate = ctx.sampleRate
-    void ctx.close()
+    if (m.sink === sink) m.sink = null
+    if (mic === m) m.idle = setTimeout(closeMic, IDLE_MS)
     onLevel(0)
+    const nothing = !waited || loud < 0.0005
+    if (nothing && keep) closeMic()
     // Someone who tapped "done" did speak, however softly.
-    done(!keep ? 'cancelled' : !seconds || loud < 0.0005 ? 'blocked' : heard || (tapped && seconds > 0.6) ? wav(chunks, rate) : 'quiet')
-    chunks.length = 0
+    done(!keep ? 'cancelled' : nothing ? 'blocked' : heard || (tapped && seconds > 0.6 && loud > 0.01) ? wav(chunks, rate) : 'quiet')
+    chunks = []
   }
-  // During a phone call the microphone opens and gives nothing at all.
-  const watch = setTimeout(() => { if (!seconds) end(true) }, 2500)
-  node.onaudioprocess = (e) => {
-    const x = e.inputBuffer.getChannelData(0)
+  /** Keeps only the last moment before the voice, so waiting is never sent anywhere. */
+  const trim = (len: number) => { while (chunks.length > 1 && (chunks.length - 1) * len > 0.45) chunks.shift() }
+
+  const sink: Sink = (x, len, r) => {
+    rate = r
     let s = 0
     for (let i = 0; i < x.length; i++) s += x[i] * x[i]
     const rms = Math.sqrt(s / x.length)
-    const len = x.length / ctx.sampleRate
-    chunks.push(new Float32Array(x))
-    seconds += len
     loud = Math.max(loud, rms)
-    if (seconds < 0.3) noise = Math.min(0.02, Math.max(noise, rms))
+    waited += len
+    chunks.push(new Float32Array(x))
+    if (over) {
+      overFor += len
+      trim(len)
+      // What the microphone hears of the bot itself, learned from the start of its sentence and followed slowly.
+      const own = Math.max(0.02, echo * 2.4)
+      if (overFor > 0.7 && rms > own) louder += len
+      else { louder = Math.max(0, louder - len); echo = Math.max(rms, echo * 0.995) }
+      if (louder > 0.32) { over = false; heard = true; seconds = 0.45; quiet = 0; noise = Math.min(0.02, noise); o.over?.() }
+      return
+    }
+    if (waited < 0.3) noise = Math.min(0.02, Math.max(noise, rms))
     const talking = rms > Math.max(0.012, noise * 1.8)
     if (talking) { heard = true; quiet = 0 } else quiet += len
+    if (heard) seconds += len
+    else trim(len)
     onLevel(Math.min(1, Math.sqrt(rms) * 2.3 * (talking ? 1 : 0.4)))
-    if (seconds >= MAX_SECONDS || (heard && quiet > QUIET_SECONDS) || (!heard && seconds > 6)) end(true)
+    if (seconds >= MAX_SECONDS || (heard && quiet > QUIET_SECONDS) || (!heard && waited > wait)) end(true)
   }
-  src.connect(node)
-  node.connect(ctx.destination) // iPhone runs the node only when it is connected
-  return { stop: () => end(true, true), cancel: () => end(false) }
+  // During a phone call the microphone opens and gives nothing at all.
+  const watch = setTimeout(() => { if (!waited) end(true) }, 2500)
+  m.sink = sink
+  return {
+    stop: () => end(true, true), cancel: () => end(false),
+    ready: () => { if (over) { over = false; waited = 0; loud = Math.max(loud, 0.001); chunks = [] } },
+    heard: () => heard,
+  }
 }
 
 // ── reading aloud ───────────────────────────────────────────────────────────

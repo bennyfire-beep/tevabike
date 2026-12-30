@@ -43,12 +43,14 @@ const RULES = `אתה הבוט של טבע בייק, מועדון רכיבת ש�
 
 דיבור: האפליקציה שומעת. מי שלוחץ על המיקרופון ליד שורת הכתיבה יכול לדבר איתך, וגם להירשם בקול, שאלה אחרי שאלה. אל תגיד שאתה לא יכול לשמוע או לרשום.
 
-הרשמה: האפליקציה רושמת בעצמה. אל תבקש שם, טלפון או פרטים. כשמתאים להציע הרשמה, שאל אם לפתוח אותה, וסיים בשורה נפרדת עם הסימן [[register]]. כשמציעים ללמוד תרגיל מהרשימה: [[tricks]]. כשמציעים לראות תוצאות: [[results]]. סימן אחד לכל היותר, ורק כשהצעת.
+הודעה שמתחילה בסימן <דיבור> נאמרה בקול ותומללה, ולכן מילים בה עלולות להיות שגויות. קרא אותה בקול בראש והבן למה התכוונו לפי הצליל, ההקשר ומה שנאמר קודם: "מה העננים" זה "מה העניינים", "אמבורגר" זה פעילות ההמבורגר, "מורזן" זה מורזין. ענה ישר על הכוונה, בלי להזכיר את הטעות ובלי לתקן. אם באמת יש שתי כוונות אפשריות, שאל שאלה קצרה אחת שמציעה את הסבירה יותר. "לא הבנתי" בלי הצעה אסור. גם בהודעות כתובות יש שגיאות הקלדה: נהג אותו דבר. התשובה לדיבור מוקראת, אז עד שני משפטים קצרים.
+
+הרשמה: האפליקציה רושמת בעצמה, בשיחה, שאלה אחרי שאלה, ובסוף נפתח תשלום באשראי. כשמישהו אומר שהוא רוצה להירשם לפעילות מסוימת מהרשימה "פתוח להרשמה", ענה במשפט קצר אחד וסיים בשורה נפרדת בסימן [[register:המזהה]], למשל [[register:class]], וההרשמה תתחיל מיד. כשלא ברור לאיזו פעילות, שאל איזו. אל תבקש שם, טלפון או פרטים. כשמתאים להציע הרשמה, שאל אם לפתוח אותה, וסיים בשורה נפרדת עם הסימן [[register]]. כשמציעים ללמוד תרגיל מהרשימה: [[tricks]]. כשמציעים לראות תוצאות: [[results]]. סימן אחד לכל היותר, ורק כשהצעת.
 
 ## מהאתר
 `
 
-const TAG = /\[\[\s*(register|tricks|results)\s*\]\]/g
+const TAG = /\[\[\s*(register|tricks|results)(?:\s*:\s*([\w-]+))?\s*\]\]/g
 
 export const smartKey = () => process.env.BOT_ANTHROPIC_API_KEY || null
 
@@ -75,19 +77,19 @@ function talk(history: Turn[]): Anthropic.MessageParam[] {
 /** Text that ran out of room ends at its last full sentence. */
 const whole = (s: string) => (/[.!?…:]$/.test(s) ? s : s.slice(0, Math.max(...['.', '!', '?'].map((c) => s.lastIndexOf(c))) + 1))
 
-export type SmartAnswer = Exclude<AiAnswer, { ok: true }> | { ok: true; text: string; offer?: Offer; usd: number }
+export type SmartAnswer = Exclude<AiAnswer, { ok: true }> | { ok: true; text: string; offer?: Offer; start?: string; usd: number }
 
-export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string }): Promise<SmartAnswer> {
+export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean }): Promise<SmartAnswer> {
   const key = smartKey()
   if (!key || !o.site) return { ok: false, reason: 'off' }
   const today = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'full' }).format(new Date())
   const messages: Anthropic.MessageParam[] = [
     ...talk(o.history),
-    { role: 'user', content: `${o.cards.length ? `<כרטיסים של טבע בייק>\n${o.cards.join('\n\n')}\n</כרטיסים>\n\n` : ''}${redact(question)}` },
+    { role: 'user', content: `${o.cards.length ? `<כרטיסים של טבע בייק>\n${o.cards.join('\n\n')}\n</כרטיסים>\n\n` : ''}${o.spoken ? '<דיבור> ' : ''}${redact(question)}` },
   ]
   // The rules and the site text come first and stay the same, so inside a talk they are read from the cache.
   const fixed = RULES + o.site
-  const hold = ceilingOf(fixed.length + JSON.stringify(messages).length + 200)
+  const hold = ceilingOf(fixed.length + JSON.stringify(messages).length + 200 + o.activities.reduce((n, x) => n + x.line.length + 1, 0))
 
   const room = await reserve(key, visitorCode(key, o.visitor), hold)
   if (!room.ok) {
@@ -101,7 +103,7 @@ export async function askSmart(question: string, o: { site: string; cards: strin
       output_config: { effort: 'low' },
       system: [
         { type: 'text', text: fixed, cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: `היום ${today}. פעילות שתאריכה עבר כבר לא פתוחה.` },
+        { type: 'text', text: `היום ${today}. פעילות שתאריכה עבר כבר לא פתוחה.\n\nפתוח להרשמה (מזהה: פעילות):\n${o.activities.map((x) => x.line).join('\n')}` },
       ],
       messages,
     })
@@ -109,10 +111,12 @@ export async function askSmart(question: string, o: { site: string; cards: strin
     await settle(key, room.id, usd)
     if (res.stop_reason === 'refusal') return { ok: false, reason: 'unknown' }
     const said = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    const offer = [...said.matchAll(TAG)][0]?.[1] as Offer | undefined
+    const tag = [...said.matchAll(TAG)][0]
+    const start = tag?.[1] === 'register' && o.activities.some((x) => x.id === tag[2]) ? tag[2] : undefined
+    const offer = start ? undefined : (tag?.[1] as Offer | undefined)
     const clean = said.replace(TAG, '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/ +([.,!?\n]|$)/g, '$1').replace(/\*+/g, '').replace(/^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim()
     const text = res.stop_reason === 'max_tokens' ? whole(clean) : clean
-    return text ? { ok: true, text, usd, ...(offer ? { offer } : {}) } : { ok: false, reason: 'unknown' }
+    return text ? { ok: true, text, usd, ...(offer ? { offer } : {}), ...(start ? { start } : {}) } : { ok: false, reason: 'unknown' }
   } catch (e) {
     // A refused request costs nothing. After a timeout the answer may have been
     // written and charged, so the amount set aside stays counted.

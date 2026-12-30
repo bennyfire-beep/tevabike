@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 
 const ROOT = process.cwd()
 const START = ['app/bot', 'app/api/bot', 'lib/bot']
-const FORBIDDEN_FILES = /^(app\/(admin|student|auth|login)\/|lib\/(admin|whatsapp-(?!optin\.ts)|gemini|groq|register-bot-server|registration-notify|payment-links-server|site-knowledge|site-content|payroll|salary|instructor(?!s-course\.ts)|staff|expense|invoice|rivhit|make))/
+const FORBIDDEN_FILES = /^(app\/(admin|student|auth|login)\/|lib\/(admin|whatsapp-(?!(optin|consent)\.ts)|gemini|groq|register-bot-server|registration-notify|payment-links-server|site-knowledge|site-content|payroll|salary|instructor(?!s-course\.ts)|staff|expense|invoice|rivhit|make))/
 const FORBIDDEN_TEXT = [
   /SERVICE_ROLE/, /adminDb/,
   /\.from\(\s*['"`](?!site_calendar_events['"`])/, // the only table, public

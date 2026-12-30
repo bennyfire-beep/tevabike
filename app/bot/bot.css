@@ -97,3 +97,14 @@
 @keyframes tb-dot { 50% { transform: translateY(-5px); } }
 @media (min-width: 700px) { .tb-log, .tb-foot { padding-inline: calc(50% - 330px); } }
 .tb-msg a.tel { display: inline; margin: 0; padding: 0; background: none; color: #A81E6C; font-weight: 700; white-space: nowrap; text-decoration: underline; }
+.tb-chips button[aria-pressed="true"] { background: #D4288A; color: #fff; }
+.tb-live { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: #56635C; }
+.tb-live button { flex-shrink: 0; min-height: 40px; padding: 0 14px; border: 1.5px solid #8A958E; border-radius: 20px; background: #fff; color: #0C1814; font-weight: 700; }
+.tb-pay { position: absolute; inset: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; background: rgba(12,24,20,.6); }
+.tb-pay > div { width: 100%; max-width: 480px; display: grid; gap: 10px; padding: 26px 20px calc(18px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: #fff; text-align: center; outline: none; }
+.tb-pay h2 { margin: 0; font-size: 26px; font-weight: 900; color: #0C1814; }
+.tb-pay p { margin: 0; }
+.tb-pay strong { font-size: 34px; font-weight: 900; color: #A81E6C; line-height: 1.1; }
+.tb-pay a.tb-main { display: grid; place-items: center; text-decoration: none; }
+.tb-pay small { font-size: 13px; color: #56635C; }
+.tb-later { min-height: 44px; border: 0; background: none; color: #56635C; text-decoration: underline; }
