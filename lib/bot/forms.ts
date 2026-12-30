@@ -427,6 +427,7 @@ export function aloudForm(s: FormStep, text: string): string {
       const o = (s.options ?? []).map((x) => x.label.replace(/\/ה/g, '').replace(/\/ת/g, ''))
       return s.field.key === 'photo' ? text : `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?`
     }
+    case 'phone': return `${text} אפשר להגיד, או להקיש כאן.`
     default: return text.replace(/\/ת/g, '').replace(/כתבו שם מלא/g, 'תגידו שם מלא')
   }
 }

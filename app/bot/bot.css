@@ -108,3 +108,11 @@
 .tb-pay a.tb-main { display: grid; place-items: center; text-decoration: none; }
 .tb-pay small { font-size: 13px; color: #56635C; }
 .tb-later { min-height: 44px; border: 0; background: none; color: #56635C; text-decoration: underline; }
+.tb-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tb-pad button { min-height: 44px; border: 1.5px solid #D9D3CC; border-radius: 12px; background: #fff; color: #0C1814; font-size: 20px; font-weight: 700; }
+.tb-pad button[aria-label], .tb-pad .ok { font-size: 16px; }
+.tb-pad .ok { border-color: #D4288A; background: #D4288A; color: #fff; }
+.tb-pad button:disabled { opacity: .45; }
+.tb-sound { max-width: 560px; margin: 0 auto; padding: 24px 18px; display: grid; gap: 12px; color: #0C1814; }
+.tb-sound button { min-height: 54px; border: 0; border-radius: 16px; background: #D4288A; color: #fff; font-size: 18px; font-weight: 800; }
+.tb-sound button:disabled { opacity: .45; }

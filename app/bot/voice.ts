@@ -61,6 +61,9 @@ let mic: Mic | null = null
 let opens = 0
 /** How many times the microphone was opened in this visit: each one may make the phone ask. */
 export const micOpens = () => opens
+/** How quiet the place was and how loud the voice, in the last recording. */
+let last = { floor: 0, top: 0 }
+export const lastLevels = () => last
 let opening: Promise<Mic> | null = null
 
 export const micIsOpen = () => !!mic && mic.stream.getAudioTracks().some((t) => t.readyState === 'live')
@@ -154,9 +157,11 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
   const wait = o.wait ?? 6
   const pause = o.pause ?? QUIET_SECONDS
   let chunks: Float32Array[] = []
+  /** The quiet of the place, followed down fast and up slowly, and the loudest voice. A phone that also plays sound records quietly, so nothing here is a fixed loudness. */
+  let floor = 0, top = 0
   /** While the bot speaks: how loud each kept piece was. */
   const levels: number[] = []
-  let seconds = 0, waited = 0, quiet = 0, loud = 0, heard = false, finished = false, noise = 0.01, rate = m.ctx.sampleRate
+  let seconds = 0, waited = 0, quiet = 0, loud = 0, heard = false, finished = false, rate = m.ctx.sampleRate
   /** How long someone really spoke. */
   let spoken = 0
   let over = !!o.over, overFor = 0, echo = 0, louder = 0
@@ -168,6 +173,7 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
     if (m.sink === sink) m.sink = null
     if (mic === m) m.idle = setTimeout(closeMic, IDLE_MS)
     onLevel(0)
+    last = { floor, top }
     const nothing = !waited || loud < 0.0005
     if (nothing && keep) closeMic()
     // The silence at the end only makes the recording slower to send.
@@ -195,11 +201,13 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
       const own = Math.max(0.02, echo * 2.4)
       if (overFor > 0.7 && rms > own) louder += len
       else { louder = Math.max(0, louder - len); echo = Math.max(rms, echo * 0.995) }
-      if (louder > 0.32) { over = false; heard = true; const keep = Math.ceil(1 / len); chunks = chunks.slice(-keep); seconds = chunks.length * len; quiet = 0; spoken = seconds; noise = Math.min(0.02, noise); o.over?.() }
+      if (louder > 0.32) { over = false; heard = true; const keep = Math.ceil(1 / len); chunks = chunks.slice(-keep); seconds = chunks.length * len; quiet = 0; spoken = seconds; floor = Math.min(floor || 0.004, 0.004); top = rms; o.over?.() }
       return
     }
-    if (waited < 0.3) noise = Math.min(0.02, Math.max(noise, rms))
-    const talking = rms > Math.max(0.012, noise * 1.8)
+    floor = !floor ? rms : rms < floor ? floor * 0.4 + rms * 0.6 : Math.min(0.03, rms, floor * (1 + 0.6 * len))
+    // Beginning to speak has to be clear. After that, soft words and the ends of words count too.
+    const talking = heard ? rms > Math.max(0.0035, floor * 1.7, top * 0.05) : rms > Math.max(0.009, floor * 2.2)
+    if (talking) top = Math.max(top, rms)
     if (talking) { heard = true; quiet = 0; spoken += len } else quiet += len
     if (heard) seconds += len
     else trim(len)
@@ -240,18 +248,84 @@ export function unlockSpeech() {
     u.volume = 0
     window.speechSynthesis.speak(u)
   } catch { /* no speech on this device */ }
+  if (!studio) return
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    player ??= new Ctx()
+    void player.resume()
+  } catch { /* the phone's own voice speaks */ }
 }
 
-export function hush() { try { window.speechSynthesis.cancel() } catch { /* none */ } }
+// Nimrod's voice, where the site has a key for it. It is played as sound of the
+// page, so the first call has to come from a tap, like the phone's own voice.
+let studio = false
+let player: AudioContext | null = null
+let playing: { cancel: () => void } | null = null
+export const setStudio = (on: boolean) => { studio = on }
 
-/** Reads Hebrew aloud with the phone's own free voice. false: this phone has none. */
+export function hush() {
+  playing?.cancel(); playing = null
+  try { window.speechSynthesis.cancel() } catch { /* none */ }
+}
+
+function studioSpeak(text: string, onEnd: () => void, onStart?: () => void) {
+  hush()
+  let off = false
+  const stop = new AbortController()
+  let src: AudioBufferSourceNode | null = null
+  let late: ReturnType<typeof setTimeout> | null = null
+  const me = { cancel: () => { off = true; stop.abort(); if (late) clearTimeout(late); try { src?.stop() } catch { /* not started */ } } }
+  playing = me
+  const end = () => { if (off) return; off = true; if (late) clearTimeout(late); if (playing === me) playing = null; onEnd() }
+  void (async () => {
+    try {
+      const r = await fetch('/api/bot/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.any ? AbortSignal.any([stop.signal, AbortSignal.timeout(14_000)]) : stop.signal })
+      if (!r.ok) { if (r.status === 404) studio = false; throw new Error('no voice') }
+      const data = await r.arrayBuffer()
+      const ctx = mic?.ctx ?? player
+      if (!ctx) throw new Error('no player')
+      const sound = await ctx.decodeAudioData(data)
+      if (off) return
+      void ctx.resume()
+      src = ctx.createBufferSource()
+      src.buffer = sound
+      src.connect(ctx.destination)
+      src.onended = end
+      late = setTimeout(end, sound.duration * 1000 + 1500)
+      onStart?.()
+      src.start()
+    } catch {
+      if (off) return
+      off = true
+      if (playing === me) playing = null
+      if (!phoneSpeak(text, onEnd, onStart)) setTimeout(onEnd, 1500)
+    }
+  })()
+}
+
+const DIGITS = ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע']
+/** A phone number is read digit by digit, never as millions. */
+export const digitByDigit = (s: string) => s.replace(/0\d{1,2}(?:[- ]?\d{3,7})?(?![\d:]|[.,/]\d)/g, (n, at: number) => {
+  if (/\d[.,:/]?$/.test(s.slice(0, at))) return n
+  const d = n.replace(/\D/g, '')
+  return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).map((x) => [...x].map((c) => DIGITS[Number(c)]).join(' ')).join(', ')
+})
+
+/** Reads the bot's words aloud. false: there is no Hebrew voice here. */
 export function speak(text: string, onEnd: () => void, onStart?: () => void): boolean {
+  if (typeof window === 'undefined') return false
+  if (studio && (mic || player)) { studioSpeak(text, onEnd, onStart); return true }
+  return phoneSpeak(text, onEnd, onStart)
+}
+
+/** With the phone's own free voice. */
+function phoneSpeak(text: string, onEnd: () => void, onStart?: () => void): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
   const voice = hebrew()
   if (!voice) return false
-  const clean = text.replace(/https?:\/\/\S+/g, '').replace(/₪\s?([\d,]+)|([\d,]+)\s?₪/g, (_, x, y) => `${x ?? y} שקל`).replace(/(\d{1,2}:\d{2})\s?[–-]\s?(\d{1,2}:\d{2})/g, '$1 עד $2').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').slice(0, 420)
+  const clean = digitByDigit(text).replace(/https?:\/\/\S+/g, '').replace(/₪\s?([\d,]+)|([\d,]+)\s?₪/g, (_, x, y) => `${x ?? y} שקל`).replace(/(\d{1,2}:\d{2})\s?[–-]\s?(\d{1,2}:\d{2})/g, '$1 עד $2').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').slice(0, 420)
   const u = new SpeechSynthesisUtterance(clean)
-  u.voice = voice; u.lang = voice.lang; u.rate = 1.1
+  u.voice = voice; u.lang = voice.lang; u.rate = 1
   let over = false
   const end = () => { if (!over) { over = true; clearTimeout(t); clearInterval(poll); onEnd() } }
   // Some phones report the end late, or never.

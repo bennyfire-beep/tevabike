@@ -68,7 +68,8 @@ export const canSay = (step: Step | null) => !step || !BY_HAND.includes(step.id)
 /** How long a silence means "I finished". Short answers are answered fast; between the parts of a phone number people pause. */
 export function pauseAfter(step: Step | null): number {
   if (!step) return 0.9
-  if (step.id === 'phone') return 1.3
+  if (step.id === 'phone') return 1.5
+  if (step.id === 'child_age') return 0.9 // "חמש... עשרה"
   if (step.id === 'full_name' || step.id === 'child_name') return 1
   return step.id === 'city' ? 0.85 : 0.7
 }
@@ -104,9 +105,34 @@ export function aloud(text: string, step: Step | null): string {
   if (step.id === 'terms') return 'כדי להירשם צריך לאשר את התקנון. קראו ולחצו על הכפתור.'
   if (step.id === 'notes') return 'יש רגישויות או משהו בריאותי שחשוב שנדע? את זה כותבים בכתב, כדי שיישאר פרטי. אם אין, לחצו אין.'
   if (step.id === 'email') return 'מה כתובת המייל? אותה הכי בטוח להקליד.'
+  if (step.id === 'phone') return `${text} אפשר להגיד, או להקיש כאן.`
   const o = step.options?.map((x) => x.label.replace(/ · /g, ', ').replace(/\//g, ' או ')) ?? []
   return o.length > 1 && step.id !== 'type' && step.id !== 'optin' ? `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?` : text
 }
+
+const dashed = (d: string) => (d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d)
+const MOBILE = /^05\d{8}$/
+/**
+ * A phone number said aloud, whole or in parts. `have` is what was already
+ * heard of it. The number is complete, or there is something to say and to go on from.
+ */
+export function phoneHeard(raw: string, have: string, times: number): { number: string } | { have: string; say: string } {
+  let d = numbers(raw).replace(/\D/g, '').replace(/^(00)?972/, '0')
+  if (/^5\d{8}$/.test(d)) d = `0${d}`
+  if (/^0[2-9]\d{7,8}$/.test(d) && !/^05\d{7}$/.test(d)) return { number: d }
+  // Said again from the beginning: the last whole number counts.
+  const again = /05\d{8}$/.exec(d)?.[0]
+  if (again) return { number: again }
+  if (have && d && !/^05/.test(d) && MOBILE.test(have + d)) return { number: have + d }
+  const type = 'הכי בטוח להקיש אותו כאן למטה.'
+  if (times >= 2) return { have: (/^05\d/.test(d) ? d : /^05\d/.test(have) ? have : '').slice(0, 3), say: `אני לא קולט את המספר טוב. ${type}` }
+  if (have && d && !/^05/.test(d) && have.length + d.length < 10) { const now = have + d; return { have: now, say: `יש לי ${dashed(now)}. מה ההמשך?` } }
+  if (/^0(5\d{0,5})?$/.test(d)) return { have: d, say: `יש לי ${dashed(d)}. מה ההמשך?` }
+  // Nearly all of it, and no telling which digit was lost.
+  if (/^05\d/.test(d)) return { have: d.slice(0, 3), say: `שמעתי ${dashed(d)}, וזה ${d.length < 10 ? 'חסר' : 'ארוך מדי'}. אמרו רק את שבע הספרות שאחרי ${d.slice(0, 3)}, או הקישו כאן למטה.` }
+  return { have, say: have ? `לא קלטתי. אמרו את הספרות שאחרי ${dashed(have)}, או הקישו כאן למטה.` : 'לא קלטתי ספרות. אמרו את המספר לאט, או הקישו אותו כאן למטה.' }
+}
+export const showPhone = dashed
 
 const bag = (s: string) => s.replace(/[\u0591-\u05C7"'׳״]/g, '').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1)
 /** Is this the bot's own sentence coming back through the microphone? Three words at least, nearly all of them the bot's, in its order. */

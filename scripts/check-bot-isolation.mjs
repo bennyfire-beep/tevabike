@@ -16,7 +16,7 @@ const FORBIDDEN_TEXT = [
   /\.rpc\(/, /auth\.(getUser|getSession|admin)/,
 ]
 /** The environment names the bot may read. */
-const ENV_OK = new Set(['GROQ_API_KEY', 'BOT_ANTHROPIC_API_KEY', 'BOT_AI_BUDGET_USD', 'VERCEL_ENV', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NODE_ENV'])
+const ENV_OK = new Set(['GROQ_API_KEY', 'BOT_ANTHROPIC_API_KEY', 'BOT_AI_BUDGET_USD', 'BOT_VOICE_API_KEY', 'VERCEL_ENV', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NODE_ENV'])
 
 const files = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : /\.(ts|tsx|mjs|js)$/.test(p) ? [p] : [] })
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')

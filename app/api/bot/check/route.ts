@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { transcribe, type Turn } from '@/lib/bot/ai'
 import { answerQuestion } from '@/lib/bot/answer'
+import { CLIP } from '@/lib/bot/sound-clip'
 import { EXAM } from '@/lib/bot/exam'
 import { smartKey } from '@/lib/bot/smart'
 import { throttle } from '@/lib/throttle'
@@ -68,6 +69,11 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const preview = process.env.VERCEL_ENV !== 'production'
+  if (req.nextUrl.searchParams.has('clip')) return preview ? new Response(new Uint8Array(Buffer.from(CLIP, 'base64')), { headers: { 'Content-Type': 'audio/mpeg' } }) : NextResponse.json({ error: 'not found' }, { status: 404 })
+  // Three digits from the sound test: which way, is the microphone alive after it, does the phone know the setting.
+  const heard = req.nextUrl.searchParams.get('sound')
+  if (heard) { if (preview && /^[0-3][01][01]$/.test(heard)) console.log('[bot/sound]', heard); return new Response(null, { status: 204 }) }
   const hear = req.nextUrl.searchParams.get('hear')
   if (hear !== null) return pace(Math.min(10, Math.max(1, Number(hear) || 2)))
   const e = req.nextUrl.searchParams.get('exam')
