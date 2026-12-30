@@ -12,7 +12,7 @@ export const maxDuration = 30
 
 /** 16 seconds of 16 kHz mono 16 bit sound. */
 const MAX_BYTES = 44 + 16 * 32_000
-const tooMany = throttle(10, 10 * 60_000)
+const tooMany = throttle(30, 10 * 60_000) // a whole registration is about ten answers
 const dayIsFull = throttle(90, 24 * 60 * 60_000)
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status })
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   const wav = await req.arrayBuffer()
   const tag = (at: number) => String.fromCharCode(...new Uint8Array(wav.slice(at, at + 4)))
   if (wav.byteLength < 8_000 || wav.byteLength > MAX_BYTES || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return fail('לא שמעתי. נסו שוב.', 400)
-  const t = await transcribe(wav)
+  const t = await transcribe(wav, req.headers.get('x-bot-hint') ?? undefined)
   if (!t.ok && process.env.VERCEL_ENV === 'preview') return fail('בגרסת הניסיון אני שומע ומצייר את הקול, אבל הבנת הדיבור עוד לא מחוברת. בינתיים אפשר להקליד.', 503)
   if (!t.ok) return fail(t.reason === 'busy' ? 'יש עומס על הדיבור. אפשר להמשיך בהקלדה.' : 'הדיבור לא זמין כרגע. אפשר להמשיך בהקלדה.', 503)
   return t.text ? NextResponse.json({ text: t.text }) : fail('לא שמעתי. נסו שוב.', 422)

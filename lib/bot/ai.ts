@@ -50,16 +50,26 @@ export async function askAi(question: string, info: string, before: string[] = [
   }
 }
 
+const TALK = 'שאלה על רכיבת אופניים: טבע בייק, דאונהיל, אנדורו, דרט, BMX, באני הופ, מנואל, ווילי, וויפ, טייבל, דרופ, פאמפטרק, מורזין, מיני גרביטי, אופן סשן, המבורגר, חוג, הרשמה, ילדים, מבוגרים, משגב, ביריה, פרוד, אמירים, גילון, פעם בשבוע, פעמיים בשבוע. מה העניינים? מה נשמע?'
+const NAME = 'שם פרטי ושם משפחה: נועם כהן, מאיה לוי, בני אברהם, טליה מזרחי, איתי פרץ, דנה להט, יובל ביטון, עומר דהן, רוני שפירא, אורי גולן.'
+/** What kind of answer is expected, so that a name is heard as a name and an age as a number. Fixed texts only. */
+const HINTS: Record<string, string> = {
+  full_name: NAME, child_name: NAME,
+  child_age: 'גיל, במספר: 7. 9. 11. 12. 13. 14. 15. 16. בן 15. בת 10. בן 42.',
+  phone: 'מספר טלפון נייד בספרות: 0521234567. 0547654321. 050-1112233.',
+  city: 'קבוצה או יישוב: מיני גרביטי, גרביטי, גרביטי מתחילים, ביריה, מטה אשר, משגב, כרמיאל, יובלים, צורית, גילון, רקפת, עצמון, שכניה, צפת, ראש פינה, נהריה, חיפה.',
+}
+
 /** Speech to text. The recording lives in memory for this one call and is never stored or logged. */
-export async function transcribe(wav: ArrayBuffer): Promise<{ ok: true; text: string } | { ok: false; reason: 'off' | 'busy' }> {
+export async function transcribe(wav: ArrayBuffer, hint = 'talk'): Promise<{ ok: true; text: string } | { ok: false; reason: 'off' | 'busy' }> {
   const key = process.env.GROQ_API_KEY
   if (!key) return { ok: false, reason: 'off' }
   const form = new FormData()
   form.append('file', new Blob([wav], { type: 'audio/wav' }), 'q.wav')
-  form.append('model', 'whisper-large-v3-turbo')
+  form.append('model', 'whisper-large-v3' /* fewer mistakes than the turbo one */)
   form.append('language', 'he')
   form.append('temperature', '0')
-  form.append('prompt', 'שאלה על רכיבת אופניים: טבע בייק, דאונהיל, אנדורו, דרט, BMX, באני הופ, מנואל, ווילי, וויפ, טייבל, דרופ, פאמפטרק, מורזין, חוג, הרשמה.')
+  form.append('prompt', HINTS[hint] ?? TALK)
   form.append('response_format', 'json')
   try {
     const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
