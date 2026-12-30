@@ -113,8 +113,8 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
           line([wx - Math.cos(t) * 6, -8 - Math.sin(t) * 6, wx + Math.cos(t) * 6, -8 + Math.sin(t) * 6], 0.8, 'rgba(255,255,255,.6)')
         }
       }
-      line([-13, -8, -1, -9, 8, -19, -5, -18, -13, -8], 2.4, '#f472b6')
-      line([-1, -9, -5, -20], 2.4, '#f472b6')
+      line([-13, -8, -1, -9, 8, -19, -5, -18, -13, -8], 2.4, '#EC4899')
+      line([-1, -9, -5, -20], 2.4, '#EC4899')
       line([13, -8, 8, -21, 6, -23], 2.2, '#fff')
       c!.restore()
       // rider
@@ -126,8 +126,8 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
       if (free > 0.2) line([sx, sy + 1, sx + 3, sy - 9 * free], 2.6, '#ddd6fe')
       else line([sx, sy + 1, sx + 6, sy + 7, 7, -23], 2.6, '#ddd6fe')
       c!.beginPath(); c!.arc(sx + 3, sy - 6, 5.2, 0, 7); c!.fillStyle = '#fff'; c!.fill()
-      line([sx + 5, sy - 9, sx + 11, sy - 9], 2, '#db2777')
-      line([sx + 4, sy - 5, sx + 8, sy - 5], 2.4, '#2e1065')
+      line([sx + 5, sy - 9, sx + 11, sy - 9], 2, '#D4288A')
+      line([sx + 4, sy - 5, sx + 8, sy - 5], 2.4, '#0C1814')
       c!.restore()
     }
 
@@ -142,7 +142,7 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
         const t = spin + (i * Math.PI) / 6
         c!.beginPath(); c!.moveTo(x + Math.cos(t + 0.5) * 7, yy + Math.sin(t + 0.5) * 7); c!.lineTo(x + Math.cos(t) * r, yy + Math.sin(t) * r); c!.stroke()
       }
-      c!.fillStyle = '#db2777'; c!.beginPath(); c!.arc(x, yy, 8, 0, 7); c!.fill()
+      c!.fillStyle = '#D4288A'; c!.beginPath(); c!.arc(x, yy, 8, 0, 7); c!.fill()
       c!.strokeStyle = 'rgba(255,255,255,.35)'; c!.lineWidth = 2
       for (let i = 0; i < 3; i++) { c!.beginPath(); c!.arc(x, yy, r + 14 + i * 6, spin * 0.6 + i, spin * 0.6 + i + 0.7); c!.stroke() }
     }
@@ -155,16 +155,16 @@ export default function Track({ mode, level }: { mode: Mode; level: React.RefObj
       c!.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s)
       // ground
       const g = c!.createLinearGradient(0, H * 0.35, 0, H)
-      g.addColorStop(0, '#a855f7'); g.addColorStop(1, '#4c1d95')
+      g.addColorStop(0, '#2F5A40'); g.addColorStop(1, '#152A1E')
       c!.beginPath(); c!.moveTo(-6, H + 8)
       for (let i = 0; i < ground.length; i++) c!.lineTo(i * STEP - shift, base - ground[i])
       c!.lineTo(W + 8, H + 8); c!.closePath(); c!.fillStyle = g; c!.fill()
       c!.beginPath()
       for (let i = 0; i < ground.length; i++) c!.lineTo(i * STEP - shift, base - ground[i])
-      c!.lineWidth = 3; c!.lineJoin = 'round'; c!.strokeStyle = '#f5d0fe'; c!.stroke()
+      c!.lineWidth = 3; c!.lineJoin = 'round'; c!.strokeStyle = '#D4288A'; c!.stroke()
       if (modeRef.current === 'think') bigWheel()
       else {
-        for (const p of dust) { c!.globalAlpha = Math.max(0, p.life); c!.fillStyle = '#e9d5ff'; c!.beginPath(); c!.arc(p.x, p.y, 2.6, 0, 7); c!.fill() }
+        for (const p of dust) { c!.globalAlpha = Math.max(0, p.life); c!.fillStyle = '#F5F2EE'; c!.beginPath(); c!.arc(p.x, p.y, 2.6, 0, 7); c!.fill() }
         c!.globalAlpha = 1
         bike(RX(), base - y, tilt, shake)
         if (pop > 0) {

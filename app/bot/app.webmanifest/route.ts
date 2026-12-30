@@ -26,8 +26,8 @@ export function GET(req: NextRequest) {
     orientation: 'portrait',
     dir: 'rtl',
     lang: 'he',
-    background_color: '#2e1065',
-    theme_color: '#2e1065',
+    background_color: '#0C1814',
+    theme_color: '#0C1814',
     icons: [
       { src: '/icon-bot-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icon-bot-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
