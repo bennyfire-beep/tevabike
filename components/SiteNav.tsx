@@ -31,10 +31,10 @@ export default function SiteNav() {
         borderBottom: `1px solid rgba(212,40,138,${scrolled ? '.3' : '.12'})`,
         transition: 'background .35s, border-color .35s',
       }}>
-        <div style={{ maxWidth: 1160, margin: '0 auto', padding: '0 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 66 }}>
+        <div className="nav-in" style={{ maxWidth: 1160, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 66 }}>
           {/* Logo (right in RTL) */}
           <a href="/" style={{ flex: 'none' }}>
-            <img src="/logo.png" alt="Tev Bike" style={{ height: 42, borderRadius: 6, display: 'block' }} />
+            <img src="/logo.png" alt="Tev Bike" className="nav-logo" style={{ borderRadius: 6, display: 'block' }} />
           </a>
 
           {/* Nav links (left in RTL) — "/#classes" and "/#why" so they work
