@@ -112,7 +112,7 @@ export function speak(text: string, onEnd: () => void): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false
   const voice = hebrew()
   if (!voice) return false
-  const clean = text.replace(/https?:\/\/\S+/g, '').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').slice(0, 420)
+  const clean = text.replace(/https?:\/\/\S+/g, '').replace(/₪\s?([\d,]+)|([\d,]+)\s?₪/g, (_, x, y) => `${x ?? y} שקל`).replace(/(\d{1,2}:\d{2})\s?[–-]\s?(\d{1,2}:\d{2})/g, '$1 עד $2').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').slice(0, 420)
   const u = new SpeechSynthesisUtterance(clean)
   u.voice = voice; u.lang = voice.lang; u.rate = 1.03
   let over = false
