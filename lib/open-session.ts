@@ -24,9 +24,9 @@ export const SLOGAN = 'מאתגרים את עצמנו דרך רכיבה'
 export const EDITION = '2027-02-12'
 export const DATE_LABEL = 'שישי 12.2.2027'
 export const DATE_SHORT = '12.2.2027'
-export const HOURS = '10:00 עד 14:00'
+export const HOURS = '10:00 עד 13:30'
 export const START_ISO = '2027-02-12T10:00:00+02:00'
-export const END_ISO = '2027-02-12T14:00:00+02:00'
+export const END_ISO = '2027-02-12T13:30:00+02:00'
 export const WHEN = `${DATE_LABEL}, ${HOURS}`
 
 // Cover frame of the video below: its poster, the home page card, the calendar.
