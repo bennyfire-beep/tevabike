@@ -1,6 +1,6 @@
 -- Emails that remind someone who registered through the bot to pay
--- (lib/payment-reminder.ts). NOT applied yet: it goes in together with the new
--- bot, after Benny says so.
+-- (lib/payment-reminder.ts). Applied 1.1.2027 together with the new
+-- bot, on Benny's yes.
 --
 -- `who` is a one-way code of the address, only for the limit per person.
 -- RLS is on with NO policies: only the server reads or writes here.

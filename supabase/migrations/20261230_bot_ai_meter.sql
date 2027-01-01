@@ -1,5 +1,5 @@
--- The customer bot's AI meter (app/api/bot-meter). NOT applied yet: it goes in
--- together with the smart bot, after Benny says so.
+-- The customer bot's AI meter (app/api/bot-meter). Applied 1.1.2027,
+-- together with the smart bot, on Benny's yes.
 --
 -- One row for one paid answer: when, how much, and a code for the visitor that
 -- changes every day. No question, no answer, no name, no address.
