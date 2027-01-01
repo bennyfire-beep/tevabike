@@ -62,7 +62,7 @@ export const PRICE_KEY = 'rider'
 export const FLYER_PRICE = 148
 
 // Community price, members only (Benny, 21.12.2026).
-export const COMMUNITY_NOTE = 'סשן קהילתי לחברי טבע בייק בלבד, במחיר קהילתי נמוך, כדי שכמה שיותר רוכבים יבואו ונרכב יחד'
+export const COMMUNITY_NOTE = 'סשן קהילתי לחברי טבע בייק בלבד, במחיר קהילתי, כדי שכמה שיותר רוכבים יבואו ונרכב יחד'
 export const CAPACITY = 30
 
 // A pending row holds a place while the parent is on the payment page.
