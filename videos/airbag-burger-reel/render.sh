@@ -13,14 +13,15 @@ e = json.load(open(f"{D}/edit.json")); V = e["voices"]; src = json.load(open(f"{
 json.dump([[[w, round(a+v["at"]-v["in"], 3), round(b+v["at"]-v["in"], 3)] for w, a, b in p] for v in V for p in src[v["clip"]] if v["in"] <= p[0][1] and p[-1][2] <= v["out"]], open(f"{W}/captions.json", "w"), ensure_ascii=False)
 seg = e["shots"]
 pos, jobs = 0, []
-for k, (c, i, d) in enumerate(seg):                     # whole frames on a common clock, so nothing drifts
-    a, b = round(pos*30), round((pos+d)*30); pos += d; jobs.append((k, c, i, b-a))
-main = len(jobs); jobs += [(50+k, c, i, round(d*30)) for k, (c, i, at, d) in enumerate(e["broll"])]
+for k, (c, i, d, *z) in enumerate(seg):                     # whole frames on a common clock, so nothing drifts
+    a, b = round(pos*30), round((pos+d)*30); pos += d; jobs.append((k, c, i, b-a, z[0] if z else None))
+main = len(jobs); jobs += [(50+k, c, i, round(d*30), None) for k, (c, i, at, d) in enumerate(e["broll"])]
 def cut(j):
-    k, c, i, n = j; p = glob.glob(f"{C}/*IMG_{c}.*")[0]
+    k, c, i, n, z = j; p = glob.glob(f"{C}/*IMG_{c}.*")[0]
     hdr = "arib" in subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=color_transfer","-of","csv=p=0",p], capture_output=True, text=True).stdout
     tm = "zscale=w=1080:h=1920:t=linear:npl=250,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv," if hdr else "scale=1080:1920:flags=lanczos," + ("eq=gamma=1.13," if c == "2848" else "")
-    subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{i:.3f}","-i",p,"-map","0:v:0","-vf",f"fps=30,{tm}setsar=1,tpad=stop_mode=clone:stop=5,format=yuv420p","-frames:v",str(n),"-c:v","libx264","-preset","ultrafast","-crf","12","-threads","2",f"{W}/s{k:02d}.mp4"], check=True)
+    crop = f"crop=iw/{z[0]}:ih/{z[0]}:iw*{z[1]}:ih*{z[2]}," if z else ""     # optional [zoom, left, top]: closer on the rider
+    subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{i:.3f}","-i",p,"-map","0:v:0","-vf",f"fps=30,{crop}{tm}setsar=1,tpad=stop_mode=clone:stop=5,format=yuv420p","-frames:v",str(n),"-c:v","libx264","-preset","ultrafast","-crf","12","-threads","2",f"{W}/s{k:02d}.mp4"], check=True)
     dur = n/30
     subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{i:.3f}","-i",p,"-map","0:a:0","-af",f"aresample=48000,apad,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-.03}:d=0.03","-ac","2",f"{W}/s{k:02d}.wav"], check=True)
 with ThreadPoolExecutor(3) as x: list(x.map(cut, jobs))
@@ -33,11 +34,12 @@ f += [f"[{last}][{len(B)+2}:v]overlay=eof_action=pass,ass={W}/c.ass:fontsdir={W}
 open(f"{W}/filter.txt", "w").write(";\n".join(f)); open(f"{W}/inputs.txt", "w").write("".join(f"-i {W}/s{50+k:02d}.mp4 " for k in range(len(B))))
 print("seconds", sum(j[3] for j in jobs[:main])/30)
 P
+node "$D/scripts/title.cjs" "$D/edit.json" "$W/title" & T=$!
 ffmpeg -v error -y -f concat -i "$W/wav.txt" -c copy "$W/nat.wav"
 L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$W/nat.wav")
 "$PY" "$D/scripts/make-music.py" "$W/music.wav" "$(echo "$L+.5" | bc)"
 "$PY" "$D/scripts/mix.py" "$2" "$3" "$W/nat.wav" "$W/music.wav" "$W/captions.json" "$D/edit.json" "$W/mix.wav"
 "$PY" "$D/scripts/make-captions.py" "$W/captions.json" "$W/c.ass"
-node "$D/scripts/title.cjs" "$D/edit.json" "$W/title"
+wait "$T"
 ffmpeg -v error -y -f concat -i "$W/mp4.txt" -i "$W/mix.wav" $(cat "$W/inputs.txt") -framerate 30 -i "$W/title/%04d.png" -filter_complex_script "$W/filter.txt" -map "[v]" -map 1:a \
   -c:v libx264 -preset veryfast -crf 20 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart "$4"
