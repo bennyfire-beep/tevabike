@@ -16,7 +16,7 @@ import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events
 import { displayPrices, placesTaken, tierPrices } from '@/lib/sleep-ride-2027-server'
 import {
   CAMP_END, CAMP_PLACE, CAMP_START, CAMP_TITLE_HE, CAPACITY, DAYS, EVENT_SLUG, INCLUDES, MIN_RIDERS,
-  PAGE_PATH, REGISTRATION_OPEN, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, TEST_LINK_ENABLED, TEST_PRICE,
+  PAGE_PATH, RAIN_NOTE, REGISTRATION_OPEN, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, TEST_LINK_ENABLED, TEST_PRICE,
 } from '@/lib/sleep-ride-2027'
 
 export const dynamic = 'force-dynamic'
@@ -203,6 +203,7 @@ export default async function SleepRidePage({ searchParams }: { searchParams: Pr
             <li>ההגעה והאיסוף באחריות ההורים.</li>
             <li>יש לעדכן את הצוות מראש על אלרגיות, רגישויות למזון וצרכים רפואיים.</li>
             <li>הפעילות בשטח עשויה להשתנות בהתאם למזג האוויר, לתנאי השבילים ולאישורים.</li>
+            <li><strong>{RAIN_NOTE}</strong></li>
           </ul>
         </div>
       </section>
