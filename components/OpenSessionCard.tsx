@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { DATE_SHORT, FLYER, FLYER_ALT, FLYER_H, FLYER_PRICE, FLYER_W, PAGE_PATH, PRICE_KEY, START } from '@/lib/open-session'
+import { DATE_SHORT, FLYER, FLYER_ALT, FLYER_H, FLYER_PRICE, FLYER_W, PAGE_PATH, PRICE_KEY, TITLE_HE } from '@/lib/open-session'
 
 // One linked card for the monthly Open Session & Burger, shown in the home
 // page's upcoming-events area. The price comes from the
@@ -33,11 +33,11 @@ export default function OpenSessionCard() {
         className="block w-full max-w-[340px] mx-auto h-auto object-contain basis-[260px] grow"
       />
       <div className="basis-[300px] grow p-7 text-center flex flex-col justify-center" dir="rtl">
-        <div className="text-[#A81E6C] text-[13px] font-extrabold tracking-wider mb-1.5">🍔 חדש · פעם בחודש, לכל הגילאים</div>
+        <div className="text-[#A81E6C] text-[13px] font-extrabold tracking-wider mb-1.5">פעם בחודש, לכל הגילאים</div>
         <h2 className="m-0 mb-1.5 font-black text-[clamp(1.6rem,4vw,2.4rem)]" dir="ltr">OPEN SESSION &amp; BURGER</h2>
-        <div dir="ltr" className="font-black text-[clamp(1.3rem,3.3vw,1.8rem)] mb-3">{DATE_SHORT} · {START}</div>
+        <div dir="ltr" className="font-black text-[clamp(1.3rem,3.3vw,1.8rem)] mb-3">{DATE_SHORT}</div>
         <p className="m-0 mb-2 text-[15px]">יום שישי · מועדון טבע בייק, רקפת</p>
-        <p className="m-0 mb-5 text-[15px]">סשן קפיצות ותרגילים, ואחריו המבורגרים על האש · {price} ₪ כולל המבורגר · הורים מתנדבים מוזמנים</p>
+        <p className="m-0 mb-5 text-[15px]">{TITLE_HE} · {price} ₪, ההמבורגרים כלולים במחיר · הורים מתנדבים מוזמנים</p>
         <span className="btn-primary self-center inline-block">לפרטים והרשמה ←</span>
       </div>
     </a>

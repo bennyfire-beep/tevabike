@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { DATE_LABEL, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, PLACE, START, END, TABLE } from '@/lib/open-session'
+import { DATE_LABEL, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, PLACE, TABLE, WHEN } from '@/lib/open-session'
 import { paidSoNoReminder } from '@/lib/payment-reminder'
 import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 import { admin } from '@/lib/open-session-server'
@@ -147,14 +147,14 @@ export async function POST(req: NextRequest) {
             to: r.parent_email,
             firstName: r.parent_name.split(/\s+/)[0],
             event,
-            dates: `${DATE_LABEL}, ${START}`,
+            dates: DATE_LABEL,
             documentNumber: document_number,
             documentUrl: document_url,
             amount: Number(r.amount),
             summary: [
               ['רוכב/ת', `${r.rider_first_name} ${r.rider_last_name}`],
               ['מקום', PLACE],
-              ['מתי', `${DATE_LABEL}, ${START} עד ${END}`],
+              ['מתי', WHEN],
               ['מה להביא', 'אופניים תקינים, קסדה ומיגון'],
               ...(r.parent_volunteer ? [['התנדבות', 'רשמנו שאת/ה רוצה להתנדב. ניצור קשר 🙌'] as [string, string]] : []),
             ],

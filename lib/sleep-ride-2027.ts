@@ -25,6 +25,8 @@ export const CAMP_START = 'חמישי 21.1.2027 בשעה 15:30'
 export const CAMP_END = 'שישי 22.1.2027 בשעה 12:00'
 export const ARRIVAL = 'הגעה: חמישי 21.1.2027, 15:30'
 export const PICKUP = 'איסוף: שישי 22.1.2027, 12:00'
+// Benny's words, 1.1.2027. Shown under "מה חשוב לדעת לפני ההרשמה?".
+export const RAIN_NOTE = 'במידה ויהיה גשם מבול, נשלח מועד חדש.'
 export const SLOGAN = 'טבע בייק | חינוך דרך רכיבה'
 
 // Flyer (no phone number, no URL on the image). public/trips/sleep-ride-2027.webp

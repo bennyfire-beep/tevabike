@@ -93,7 +93,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     <form onSubmit={submit} noValidate className="rounded-3xl bg-white p-5 sm:p-8 space-y-8 shadow-sm">
       <div>
         <h2 className="text-2xl font-black">📝 הרשמת רוכב/ת</h2>
-        <p className="mt-1">{price} ₪ לרוכב/ת, כולל הסשן וההמבורגר. סופי וכולל מע״מ. עד {CAPACITY} רוכבים.</p>
+        <p className="mt-1">{price} ₪ לרוכב/ת, ההמבורגרים כלולים במחיר. סופי וכולל מע״מ. עד {CAPACITY} רוכבים.</p>
         <p className="mt-2 font-bold">💳 משלמים רק כאן באתר, בכרטיס אשראי.</p>
       </div>
 
