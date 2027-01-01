@@ -4,11 +4,17 @@ import { useRef, useState } from 'react'
 type Session = { type: string }
 const session = () => (navigator as Navigator & { audioSession?: Session }).audioSession
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const clock = () => performance.now()
 
 const WAYS = ['בלי מיקרופון', 'מיקרופון פתוח, כמו שהבוט עובד היום', 'מיקרופון פתוח, דרך א', 'מיקרופון פתוח, דרך ב']
 
-const LIVE = 'היי, אני הבוט של טבע בייק. רוצים להירשם לפעילות? בואו נתחיל, איך קוראים לכם?'
+/** What the bot says most, by the kind of word that may sound wrong. Read live, as before and as now. */
+const SAY: [string, string][] = [
+  ['שמות באנגלית', 'יש עכשיו Open Session & Burger, וגם Sleep & Ride. רוצים להירשם?'],
+  ['תאריך, שעה ומחיר', '12.2.2027, בשעות 10:00–13:30. המחיר ₪148.'],
+  ['מקומות', 'יש חוגים במשגב ובביריה. ההרשמה למטה אשר היא באתר אחר.'],
+  ['מילות רכיבה', 'אפשר ללמוד באני הופ, מנואל, דרופ, טייבל וטיילוויפ. ומה זה דרט?'],
+  ['שאלות הרשמה', 'מי רוכב/ת? כתבו שם מלא. עברו רגע על הפרטים וסמנו מה שמתאים.'],
+]
 
 /** The same sentence four times. An iPhone may lower the sound of the page while the microphone is open; which way avoids it can only be heard on the phone. */
 export default function SoundTest() {
@@ -74,21 +80,18 @@ export default function SoundTest() {
   }
 
   /** Nimrod live, through the site's own key: a new sentence, not the saved clip. */
-  async function nimrodNow() {
+  async function nimrodNow(text: string, before: boolean) {
     setBusy(true); setNote('')
     try {
       ctx.current ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
       void ctx.current.resume()
-      const started = clock()
-      const r = await fetch('/api/bot/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: LIVE }) })
+      const r = await fetch('/api/bot/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, before }) })
       if (!r.ok) setNote(r.status === 404 ? 'נמרוד עוד לא מחובר: אין מפתח.' : `נמרוד לא ענה (${r.status}).`)
       else {
         const sound = await ctx.current.decodeAudioData(await r.arrayBuffer())
-        const took = ((clock() - started) / 1000).toFixed(1)
         const src = ctx.current.createBufferSource()
         src.buffer = sound; src.connect(ctx.current.destination); src.start()
         await wait(sound.duration * 1000 + 250)
-        setNote(`נמרוד דיבר ${sound.duration.toFixed(1)} שניות, אחרי ${took} שניות המתנה.`)
       }
     } catch { setNote('זה לא עבד. סיימו שיחות פתוחות ולחצו שוב.') }
     setBusy(false)
@@ -96,11 +99,19 @@ export default function SoundTest() {
 
   return (
     <main className="tb-sound" dir="rtl">
-      <h1>בדיקת קול</h1>
+      <h1>איך נמרוד אומר את זה</h1>
+      <p>לחצו על ״לפני״ ואז על ״אחרי״, וכתבו לי איפה ״אחרי״ עוד לא נשמע טוב.</p>
+      {SAY.map(([name, text], i) => (
+        <div key={name} className="tb-say">
+          <p>{i + 1}. {name}</p>
+          <button type="button" disabled={busy} onClick={() => nimrodNow(text, true)}>לפני</button>
+          <button type="button" disabled={busy} onClick={() => nimrodNow(text, false)}>אחרי</button>
+        </div>
+      ))}
+      <p role="status">{busy ? 'מקשיבים…' : note}</p>
+      <h2>אם הקול צורם</h2>
       <p>אותו משפט של נמרוד, ארבע פעמים. לחצו לפי הסדר והקשיבו איזה מספר, 2 עד 4, נשמע הכי קרוב ל-1.</p>
       {WAYS.map((w, i) => <button key={w} type="button" disabled={busy || i > done} onClick={() => run(i)}>{i + 1}. {w}</button>)}
-      <button type="button" disabled={busy} onClick={nimrodNow}>נמרוד עכשיו, משפט חדש</button>
-      <p role="status">{busy ? 'מקשיבים…' : note}</p>
       <a href="/bot">חזרה לבוט</a>
     </main>
   )

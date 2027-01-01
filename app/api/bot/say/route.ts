@@ -25,9 +25,12 @@ export async function POST(req: NextRequest) {
   if (Number(req.headers.get('content-length') ?? 0) > 4_000) return no(413)
   const ip = clientIp(req)
   if (tooFast(ip) || tooMany(ip) || dayIsFull('all')) return no(429)
-  const raw = (await req.json().catch(() => null))?.text
+  const body = await req.json().catch(() => null)
+  const raw = body?.text
   if (typeof raw !== 'string' || raw.length > MAX_SAY * 3) return no(400)
-  const text = forVoice(raw)
+  // The listening page on a preview plays a sentence also as it was read before the spelling for the voice.
+  const before = body?.before === true && process.env.VERCEL_ENV !== 'production'
+  const text = before ? raw.replace(/₪\s?([\d,]+)/g, '$1 שקל').replace(/(\d{1,2}:\d{2})–(\d{1,2}:\d{2})/g, '$1 עד $2').slice(0, MAX_SAY) : forVoice(raw)
   if (!/[א-ת]/.test(text)) return no(400)
   const sound = await sayInStudio(text, key)
   if (!sound) return no(503)

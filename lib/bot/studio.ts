@@ -2,6 +2,8 @@
 // BOT_VOICE_API_KEY exists; without it, or when it fails, the phone's own free
 // voice speaks. Nothing is stored here and the texts are not logged.
 
+import { pronounce } from '@/lib/bot/pronounce'
+
 const VOICE = 'ZiofZHcEBTn5sRySe5h8'
 const MODEL = 'eleven_v4_turbo'
 const URL_ = `wss://api.elevenlabs.io/v1/text-to-dialogue/stream-input?model_id=${MODEL}&output_format=mp3_44100_64&language_code=he`
@@ -9,15 +11,13 @@ export const MAX_SAY = 420
 
 export const studioKey = () => process.env.BOT_VOICE_API_KEY || null
 
-/** Words the voice reads well, without links, signs or anyone's phone number and mail. */
-export const forVoice = (s: string) => s
+/** The bot's text without links, signs and anyone's phone number and mail, spelled the way it is said. */
+export const forVoice = (s: string) => pronounce(s
   .replace(/https?:\/\/\S+/g, '')
   .replace(/\S+@\S+\.\S+/g, 'המייל שעל המסך')
   .replace(/(?:\+?972|0)[\s-]?\d(?:[\s-]?\d){5,}/g, 'המספר שעל המסך')
-  .replace(/₪\s?([\d,]+)|([\d,]+)\s?₪/g, (_, x, y) => `${x ?? y} שקל`)
-  .replace(/(\d{1,2}:\d{2})\s?[–-]\s?(\d{1,2}:\d{2})/g, '$1 עד $2')
   .replace(/[\p{Extended_Pictographic}\u200d\ufe0f*#]/gu, '')
-  .replace(/\s+/g, ' ').trim().slice(0, MAX_SAY)
+  .replace(/[ \t]+/g, ' ').trim().slice(0, MAX_SAY))
 
 /** The whole sentence as an mp3. null: it could not be spoken. */
 export function sayInStudio(text: string, key: string, open: (url: string) => WebSocket = (u) => new WebSocket(u)): Promise<Buffer | null> {
