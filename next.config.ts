@@ -23,11 +23,24 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // English and Hebrew vision pages for the Haifa park. Static on purpose: they have
+  // their own look, without the Hebrew menu, chat and popups of the rest of the site.
+  async rewrites() {
+    return [
+      { source: "/haifa-park", destination: "/haifa-park/index.html" },
+      { source: "/haifa-park/he", destination: "/haifa-park/he.html" },
+    ];
+  },
   async headers() {
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      // The customer bot can be spoken to. For the same key the last match wins.
+      {
+        source: "/bot",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" }],
       },
     ];
   },

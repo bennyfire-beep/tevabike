@@ -5,6 +5,7 @@ import { NextRequest } from 'next/server'
 import { POST as clothingRoute } from '@/app/api/tshirt-order/route'
 import { POST as accessoriesRoute } from '@/app/api/shop-order/route'
 import { adminDb, type AdminDb } from '@/lib/admin-api'
+import { FULL_NAME_ERROR, splitFullName } from '@/lib/full-name'
 import { TABLE as LINKS, payPath } from '@/lib/payment-links'
 import { HELP_CONTACT } from '@/lib/register-bot'
 import { PRODUCT_PRICES } from '@/lib/shop-order-payment'
@@ -120,7 +121,7 @@ export async function shopCatalog(): Promise<string> {
 /** Checks both orders share. Returns what is wrong, or null. */
 function customerProblem(args: Args): string | null {
   if (args.terms_accepted !== true) return `The person must read and accept the terms first: ${TERMS}`
-  if (str(args.customer_name).split(/\s+/).length < 2) return 'customer_name: צריך שם פרטי ושם משפחה'
+  if (!splitFullName(str(args.customer_name))) return `customer_name: ${FULL_NAME_ERROR}`
   if (!/^(\+?972|0)5\d{8}$/.test(str(args.customer_phone).replace(/[\s()-]/g, ''))) return 'customer_phone: מספר נייד לא תקין'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(args.customer_email))) return 'customer_email: כתובת המייל לא תקינה'
   return null

@@ -34,7 +34,7 @@ const SEED_PATHS = ['/', '/schools']
 
 /** Paths that are never knowledge: staff areas, forms' after-pages, tools. */
 const EXCLUDED_PREFIXES = [
-  '/admin', '/api', '/auth', '/login', '/student', '/interval', '/rent/checklist',
+  '/admin', '/api', '/auth', '/login', '/student', '/interval', '/bot', '/rent/checklist',
   '/privacy', '/accessibility', '/_next',
 ]
 const EXCLUDED_SUFFIXES = ['/paid', '/cancel']

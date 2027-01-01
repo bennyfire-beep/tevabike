@@ -4,7 +4,7 @@
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { DATE_LABEL, END, EVENT_SLUG, PAGE_PATH, PLACE, START, TABLE, TITLE } from '@/lib/open-session'
+import { EVENT_SLUG, PAGE_PATH, PLACE, TABLE, TITLE, WHEN } from '@/lib/open-session'
 import { getPaidEvent, registrationStateByToken } from '@/lib/paid-events'
 import WhatsappGroupInvite from '@/components/WhatsappGroupInvite'
 import PaidStatus, { Invoice } from './PaidStatus'
@@ -28,7 +28,7 @@ export default async function OpenSessionPaidPage({ searchParams }: { searchPara
         <div>
           <p className="text-3xl font-black mb-3">התשלום התקבל! 🎉</p>
           <p>המקום ב־{title} שמור. מייל אישור עם כל הפרטים בדרך אליכם.</p>
-          <p className="mt-2 text-sm">{PLACE} · {DATE_LABEL}, {START} עד {END}</p>
+          <p className="mt-2 text-sm">{PLACE} · {WHEN}</p>
           <p className="mt-2 text-sm">להביא: אופניים תקינים, קסדה ומיגון.</p>
         </div>
 

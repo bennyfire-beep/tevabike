@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 
 // Pages with their own dedicated chrome — the public site nav shouldn't
 // overlay these (staff dashboards, login, auth callback, API routes).
-const HIDE_PREFIXES = ['/pay/', '/admin', '/student', '/auth', '/login', '/api', '/interval']
+const HIDE_PREFIXES = ['/pay/', '/admin', '/student', '/auth', '/login', '/api', '/interval', '/bot']
 
 export default function SiteNav() {
   const [scrolled, setScrolled] = useState(false)
@@ -33,15 +33,20 @@ export default function SiteNav() {
       }}>
         <div style={{ maxWidth: 1160, margin: '0 auto', padding: '0 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 66 }}>
           {/* Logo (right in RTL) */}
-          <a href="/">
+          <a href="/" style={{ flex: 'none' }}>
             <img src="/logo.png" alt="Tev Bike" style={{ height: 42, borderRadius: 6, display: 'block' }} />
           </a>
 
           {/* Nav links (left in RTL) — "/#classes" and "/#why" so they work
               from any page (they navigate home, then jump to the section) */}
-          <div style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
+          <div className="nav-links">
+            <a href="/calendar" className="nav-activities">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4" />
+              </svg>
+              פעילויות
+            </a>
             <a href="/#classes" className="nav-link">חוגים</a>
-            <a href="/calendar" className="nav-link">לוח שנה</a>
             <a href="/schools" className="nav-link">בתי ספר</a>
             <a href="/terms" className="nav-link">תקנון</a>
             <a href="/darom-2027" className="nav-link" style={{ color: '#f5bf1a', fontWeight: 700 }}>טיול הדרום</a>
@@ -52,7 +57,7 @@ export default function SiteNav() {
             <a href="/instructors-course" className="nav-link" style={{ color: '#f0b90b', fontWeight: 700 }}>טבע בייק אקדמי</a>
             <a href="/#why" className="nav-link">למה אנחנו</a>
             <a href="/shop" className="nav-link">חנות</a>
-            <a href="/register" className="btn-primary" style={{ padding: '8px 22px', fontSize: 14, borderRadius: 8 }}>
+            <a href="/register" className="btn-primary" style={{ padding: '8px 22px', fontSize: 14, borderRadius: 8, flex: 'none' }}>
               הרשמה
             </a>
           </div>

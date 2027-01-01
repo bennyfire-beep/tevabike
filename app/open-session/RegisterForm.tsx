@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { WHATSAPP_OPTIN_LABEL } from '@/lib/whatsapp-optin'
-import { BIT_ONLY, BIT_PHONE, CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
+import { FULL_NAME_ERROR, FULL_NAME_LABEL, splitFullName } from '@/lib/full-name'
+import { CAPACITY, FOOD_ALLERGENS, FOOD_DIETS, PARENT_DECLARATION, PHOTO, WHATSAPP_REQUIRED_LABEL, TEST_PRICE } from '@/lib/open-session'
 
 // Sign-up for /open-session, filled by a parent. The API saves the
 // registration and returns an iCredit payment page for the price (final, VAT
@@ -31,8 +32,6 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
   const [whatsappOptin, setWhatsappOptin] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const [registered, setRegistered] = useState(false)
-  const bit = BIT_ONLY && !testCode
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }))
 
@@ -42,7 +41,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     const phoneOk = (p: string) => p.replace(/\D/g, '').length >= 9
     if (!f.rider_first_name.trim() || !f.rider_last_name.trim()) return setError('חסרים שם פרטי ושם משפחה של הרוכב/ת')
     if (!/^\d{1,2}$/.test(f.rider_age.trim())) return setError('יש למלא גיל')
-    if (!f.parent_name.trim()) return setError('חסר שם ההורה')
+    if (!splitFullName(f.parent_name)) return setError(FULL_NAME_ERROR)
     if (!phoneOk(f.parent_phone)) return setError('מספר הנייד של ההורה לא תקין')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.parent_email.trim())) return setError('כתובת המייל לא תקינה')
     const extra = f.allergies.trim()
@@ -63,11 +62,6 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
         body: JSON.stringify({ ...f, allergies, volunteer, consent: true, whatsapp_consent: whatsappConsent, whatsapp_optin: whatsappOptin, test: testCode }),
       })
       const data = await res.json().catch(() => null)
-      if (res.ok && data?.bit) {
-        setRegistered(true)
-        document.getElementById('register')?.scrollIntoView()
-        return
-      }
       if (!res.ok || !data?.payUrl) {
         setError(data?.error || 'לא הצלחנו לשלוח. נסו שוב.')
         setSending(false)
@@ -95,22 +89,12 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
     </div>
   )
 
-  const bitPhone = <a href={`tel:${BIT_PHONE.replace('-', '')}`} dir="ltr" className="font-bold underline whitespace-nowrap">{BIT_PHONE}</a>
-
-  if (registered) return (
-    <div role="status" className="rounded-3xl bg-white p-6 sm:p-8 space-y-4 shadow-sm text-center">
-      <h2 className="text-2xl font-black">ההרשמה התקבלה 🍔</h2>
-      <p className="text-lg">נשאר רק להעביר <strong>{price} ₪ בביט</strong> לבני: {bitPhone}</p>
-      <p>כתבו בביט את שם הרוכב/ת: <strong>{f.rider_first_name} {f.rider_last_name}</strong></p>
-      <p className="text-sm">המקום נשמר אחרי שההעברה מתקבלת. חשבונית תישלח במייל בהמשך.</p>
-    </div>
-  )
-
   return (
     <form onSubmit={submit} noValidate className="rounded-3xl bg-white p-5 sm:p-8 space-y-8 shadow-sm">
       <div>
         <h2 className="text-2xl font-black">📝 הרשמת רוכב/ת</h2>
-        <p className="mt-1">{price} ₪ לרוכב/ת, כולל הסשן וההמבורגר. סופי וכולל מע״מ. עד {CAPACITY} רוכבים.</p>
+        <p className="mt-1">{price} ₪ לרוכב/ת, ההמבורגרים כלולים במחיר. סופי וכולל מע״מ. עד {CAPACITY} רוכבים.</p>
+        <p className="mt-2 font-bold">💳 משלמים רק כאן באתר, בכרטיס אשראי.</p>
       </div>
 
       <fieldset>
@@ -126,7 +110,7 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
       <fieldset>
         <legend className={h3}>פרטי ההורה</legend>
         <div className="grid sm:grid-cols-2 gap-3">
-          {field('parent_name', 'שם ההורה *', { autoComplete: 'name' })}
+          {field('parent_name', `${FULL_NAME_LABEL} של ההורה *`, { autoComplete: 'name' })}
           {field('parent_phone', 'נייד ההורה *', { type: 'tel', inputMode: 'tel', dir: 'ltr', autoComplete: 'tel' })}
           <div className="sm:col-span-2">{field('parent_email', 'מייל (לאישור ולחשבונית) *', { type: 'email', dir: 'ltr', autoComplete: 'email' })}</div>
         </div>
@@ -215,12 +199,10 @@ export default function RegisterForm({ price, testCode }: { price: number; testC
 
       <button type="submit" disabled={sending}
         className="w-full rounded-2xl py-4 text-lg font-black text-white bg-[var(--brand)] hover:bg-[var(--brand-hover)] disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[var(--dark)]">
-        {sending ? (bit ? 'שולחים…' : 'מעבירים לתשלום…') : bit ? 'להרשמה ←' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : `להרשמה ותשלום ${price} ₪ ←`}
+        {sending ? 'מעבירים לתשלום…' : testCode ? `תשלום בדיקה ${TEST_PRICE} ₪ ←` : `להרשמה ותשלום ${price} ₪ ←`}
       </button>
-      <p className={bit ? 'text-center' : 'text-xs text-center'}>
-        {bit
-          ? <>יש כרגע תקלה בתשלום באשראי. נרשמים כאן, ומעבירים {price} ₪ בביט לבני, {bitPhone}. המקום נשמר אחרי שההעברה מתקבלת.</>
-          : 'התשלום בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.'}
+      <p className="text-xs text-center">
+        משלמים רק כאן באתר, בכרטיס אשראי, בעמוד מאובטח של iCredit. המקום נשמר רק אחרי תשלום מוצלח, וחשבונית מס קבלה נשלחת במייל.
       </p>
     </form>
   )

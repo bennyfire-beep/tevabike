@@ -12,20 +12,47 @@ export type CalendarEvent = {
   type: CalendarEventType
   title: string
   note: string | null
+  /** Registration page: a path on this site or an https address. Missing until migration 20261229 has run. */
+  link?: string | null
 }
 
+/** An event as /calendar shows it. */
+export type CalendarItem = CalendarEvent & {
+  /** The words on the button. Default: DEFAULT_CTA. */
+  cta?: string
+  image?: string | null
+  /** Default: by type, see activityIcon(). */
+  icon?: ActivityIconName
+}
+
+/** Drawn in components/ActivityIcon.tsx. */
+export type ActivityIconName = 'burger' | 'course' | 'tent' | 'desert' | 'alps' | 'vip' | 'van' | 'trophy' | 'bike'
+
+export const activityIcon = (e: CalendarItem): ActivityIconName =>
+  e.icon ?? (e.type === 'competition' ? 'trophy' : e.type === 'camp' ? 'tent' : 'bike')
+
+export const DEFAULT_CTA = 'להרשמה'
+
+/** Registration closes once the event has started. */
+export const canRegister = (e: CalendarItem, today: string) => !!e.link && e.start_date >= today
+
+/** A link the calendar may show: a path on this site, or https. */
+export const CALENDAR_LINK = /^(\/(?!\/)|https:\/\/)\S*$/
+
+// White text on these backgrounds has a contrast of at least 4.5:1.
 export const CALENDAR_TYPE_META: Record<CalendarEventType, { label: string; bg: string; fg: string }> = {
   holiday:     { label: 'חג / חופשה',  bg: '#f2b134', fg: '#2b2100' },
-  closed:      { label: 'אין פעילות',  bg: '#e0452f', fg: '#ffffff' },
-  competition: { label: 'תחרות',       bg: '#2f7fd1', fg: '#ffffff' },
-  camp:        { label: 'מחנה / טיול', bg: '#2f9a5b', fg: '#ffffff' },
-  other:       { label: 'אירוע מיוחד', bg: '#1f9aa8', fg: '#ffffff' },
+  closed:      { label: 'אין פעילות',  bg: '#c93a26', fg: '#ffffff' },
+  competition: { label: 'תחרות',       bg: '#2467b0', fg: '#ffffff' },
+  camp:        { label: 'מחנה / טיול', bg: '#23784a', fg: '#ffffff' },
+  other:       { label: 'אירוע מיוחד', bg: '#14727d', fg: '#ffffff' },
 }
 
 /** Which colour a day takes when several events share it. */
 export const CALENDAR_PRIORITY: CalendarEventType[] = ['closed', 'competition', 'camp', 'holiday', 'other']
 
-export const CALENDAR_SELECT = 'id, start_date, end_date, type, title, note'
+// '*' and not a list: `link` is read once its migration has run, and nothing breaks before that.
+export const CALENDAR_SELECT = '*'
 
 export const MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר']
 
@@ -43,4 +70,21 @@ export function formatEventRange(e: Pick<CalendarEvent, 'start_date' | 'end_date
   if (s.getMonth() === en.getMonth() && s.getFullYear() === en.getFullYear())
     return `${s.getDate()}–${en.getDate()} ב${MONTHS_HE[s.getMonth()]} ${s.getFullYear()}`
   return `${s.getDate()}/${s.getMonth() + 1}/${s.getFullYear()} – ${en.getDate()}/${en.getMonth() + 1}/${en.getFullYear()}`
+}
+
+const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+type DayRange = { s: Date; e: Date }
+
+/** "1 בינואר", "21–22 בינואר" or "25 ביולי – 1 באוגוסט". */
+export function longDates({ s, e }: DayRange) {
+  const name = (d: Date) => `${d.getDate()} ב${MONTHS_HE[d.getMonth()]}`
+  if (s.getTime() === e.getTime()) return name(s)
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) return `${s.getDate()}–${name(e)}`
+  return `${name(s)} – ${name(e)}`
+}
+/** Weekday before the date. A trip of a week or more goes without it. */
+export function weekdays({ s, e }: DayRange) {
+  const nights = Math.round((e.getTime() - s.getTime()) / 864e5)
+  if (nights === 0) return `יום ${DAYS_HE[s.getDay()]}, `
+  return nights < 6 ? `${DAYS_HE[s.getDay()]}–${DAYS_HE[e.getDay()]}, ` : ''
 }

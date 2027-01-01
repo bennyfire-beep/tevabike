@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useCoordinator } from '@/lib/coordinator-context'
 import {
-  CALENDAR_SELECT, CALENDAR_TYPES, CALENDAR_TYPE_META, formatEventRange,
+  CALENDAR_LINK, CALENDAR_SELECT, CALENDAR_TYPES, CALENDAR_TYPE_META, formatEventRange,
   type CalendarEvent, type CalendarEventType,
 } from '@/lib/calendar-events'
 
@@ -27,11 +27,14 @@ const input: React.CSSProperties = {
 }
 const label: React.CSSProperties = { ...muted, display: 'block', marginBottom: 4, fontWeight: 600 }
 
-type Draft = { start_date: string; end_date: string; type: CalendarEventType; title: string; note: string }
-const EMPTY: Draft = { start_date: '', end_date: '', type: 'closed', title: '', note: '' }
+type Draft = { start_date: string; end_date: string; type: CalendarEventType; title: string; note: string; link: string }
+const EMPTY: Draft = { start_date: '', end_date: '', type: 'closed', title: '', note: '', link: '' }
+
+// Registration pages offered while typing. Any other page or https address works too.
+const PAGES = ['/register', '/open-session', '/sleep-and-ride-2027', '/darom-2027', '/morzine-2027', '/morzine-adults', '/instructors-course', '/hakpatzot', '/rides']
 
 const toDraft = (e: CalendarEvent): Draft => ({
-  start_date: e.start_date, end_date: e.end_date ?? '', type: e.type, title: e.title, note: e.note ?? '',
+  start_date: e.start_date, end_date: e.end_date ?? '', type: e.type, title: e.title, note: e.note ?? '', link: e.link ?? '',
 })
 
 export default function CalendarAdminPage() {
@@ -92,7 +95,11 @@ export default function CalendarAdminPage() {
     const end = draft.end_date && draft.end_date !== draft.start_date ? draft.end_date : null
     if (end && end < draft.start_date) { setError('תאריך הסיום לפני תאריך ההתחלה'); return }
 
-    const row = { start_date: draft.start_date, end_date: end, type: draft.type, title, note: draft.note.trim() || null }
+    // A pasted address of this site becomes a path, so it also works on a preview.
+    const link = draft.link.trim().replace(/^https?:\/\/(www\.)?tevabike\.com(?=\/)/, '')
+    if (link && !CALENDAR_LINK.test(link)) { setError('קישור להרשמה מתחיל ב־/ (עמוד באתר) או ב־https://'); return }
+
+    const row = { start_date: draft.start_date, end_date: end, type: draft.type, title, note: draft.note.trim() || null, link: link || null }
     setSaving(true)
     const { error } = editingId
       ? await supabase.from('site_calendar_events').update(row).eq('id', editingId)
@@ -163,6 +170,12 @@ export default function CalendarAdminPage() {
           <label style={label}>הערה (לא חובה — מופיעה מתחת לשם)</label>
           <input style={input} value={draft.note} placeholder="למשל: אין פעילות. חזרה לפעילות ביום א' 4/10"
             onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
+        </div>
+        <div style={{ marginBottom: 14 }}>
+          <label style={label} htmlFor="cal-link">קישור להרשמה (לא חובה — לחיצה על האירוע בלוח תוביל לשם)</label>
+          <input id="cal-link" style={{ ...input, direction: 'ltr', textAlign: 'left' }} list="cal-pages" value={draft.link} placeholder="/open-session"
+            onChange={(e) => setDraft({ ...draft, link: e.target.value })} />
+          <datalist id="cal-pages">{PAGES.map((p) => <option key={p} value={p} />)}</datalist>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button style={btn} disabled={saving} onClick={save}>

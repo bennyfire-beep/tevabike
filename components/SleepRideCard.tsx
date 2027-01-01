@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { FLYER, FLYER_ALT, FLYER_H, FLYER_W, FLYER_PRICES, PAGE_PATH, CAMP_PLACE } from '@/lib/sleep-ride-2027'
 
 // One linked card for the Sleep & Ride camp (21–22.1.2027), shown in the home
-// page's upcoming-events area and on /calendar. Prices come from the
+// page's upcoming-events area. Prices come from the
 // coordinator's paid-events screen; until they load, the flyer prices show.
 
 export default function SleepRideCard() {

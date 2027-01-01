@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { FULL_NAME_ERROR, splitFullName } from '@/lib/full-name'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
 import { getPaidEvent, isValidTestCode } from '@/lib/paid-events'
 import { admin, placesTaken, sessionPrice } from '@/lib/open-session-server'
 import {
-  BIT_ONLY, CAPACITY, DATE_SHORT, EDITION, EVENT_SLUG, ICREDIT_API, PAGE_PATH, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT,
+  CAPACITY, DATE_SHORT, EDITION, EVENT_SLUG, ICREDIT_API, PAGE_PATH, REGISTRATION_OPEN, RIVHIT_DOC_INVOICE_RECEIPT,
   TABLE, TEST_LINK_ENABLED, TEST_PRICE, TITLE,
 } from '@/lib/open-session'
 
@@ -51,7 +52,8 @@ export async function POST(req: NextRequest) {
 
   if (!rider_first_name || !rider_last_name) return bad('חסרים שם פרטי ושם משפחה של הרוכב/ת')
   if (!/^\d{1,2}$/.test(rider_age)) return bad('יש למלא גיל')
-  if (!parent_name) return bad('חסר שם ההורה')
+  const payer = splitFullName(parent_name)
+  if (!payer) return bad(FULL_NAME_ERROR)
   if (!phoneOk(parent_phone)) return bad('מספר הנייד של ההורה לא תקין')
   if (!EMAIL.test(parent_email)) return bad('כתובת המייל לא תקינה')
   if (!allergies) return bad('יש למלא אלרגיות ורגישויות למזון (אפשר לכתוב "אין")')
@@ -98,9 +100,6 @@ export async function POST(req: NextRequest) {
     return bad(FULL)
   }
 
-  // Stays 'pending' until a coordinator marks the Bit transfer as received.
-  if (BIT_ONLY && !is_test) return NextResponse.json({ ok: true, bit: true })
-
   const origin = req.nextUrl.origin
   const description = `${is_test ? '[בדיקה] ' : ''}${event?.title ?? TITLE} ${DATE_SHORT} · ${rider_first_name} ${rider_last_name}`
   let page: { URL?: string; Status?: number; PrivateSaleToken?: string; PublicSaleToken?: string; DebugMessage?: string | null }
@@ -115,8 +114,8 @@ export async function POST(req: NextRequest) {
         RedirectURL: `${origin}${PAGE_PATH}/paid`,
         FailRedirectURL: `${origin}${PAGE_PATH}?payment=failed#register`,
         IPNURL: `${origin}/api/open-session/ipn`,
-        CustomerFirstName: parent_name.split(/\s+/)[0],
-        CustomerLastName: parent_name.split(/\s+/).slice(1).join(' '),
+        CustomerFirstName: payer.first,
+        CustomerLastName: payer.last,
         EmailAddress: parent_email,
         PhoneNumber: parent_phone,
         Custom1: reg.id,

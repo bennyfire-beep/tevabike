@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import {
   SESSIONS, isPast, SUBSCRIPTION_PRICE, TRIPS_PER_MONTH, MEMBER_PRICE, RENTAL_PRICE,
 } from '@/lib/ride-sessions'
+import { CALENDAR_SELECT, type CalendarEvent } from '@/lib/calendar-events'
 import { publicOnly } from '@/lib/not-public'
 import { siteKnowledgeForQuery } from '@/lib/site-knowledge'
 import { TRIP_TITLE, TRIP_DATES, EVENT_SLUG as DAROM_SLUG, MIN_RIDERS as DAROM_MIN_RIDERS } from '@/lib/darom-2027'
@@ -111,10 +112,10 @@ async function fetchShuttleDays(admin: SupabaseClient): Promise<string | null> {
 async function fetchCalendar(admin: SupabaseClient): Promise<string | null> {
   const today = todayInIsrael()
   const { data, error } = await admin
-    .from('site_calendar_events').select('start_date, end_date, title, note')
+    .from('site_calendar_events').select(CALENDAR_SELECT)
     .or(`start_date.gte.${today},end_date.gte.${today}`).order('start_date', { ascending: true }).limit(8)
   if (error) console.error('[site-content] calendar query failed:', error.message)
-  return data?.map((e) => `${e.start_date}${e.end_date && e.end_date !== e.start_date ? ` עד ${e.end_date}` : ''}: ${e.title}${e.note ? `, ${e.note}` : ''}`).join('\n') || null
+  return (data as unknown as CalendarEvent[] | null)?.map((e) => `${e.start_date}${e.end_date && e.end_date !== e.start_date ? ` עד ${e.end_date}` : ''}: ${e.title}${e.note ? `, ${e.note}` : ''}${e.link ? `. הרשמה: ${e.link.startsWith('/') ? `https://www.tevabike.com${e.link}` : e.link}` : ''}`).join('\n') || null
 }
 
 /** Last riding day of טיול הדרום — after it the trip drops out of the bot's context. */

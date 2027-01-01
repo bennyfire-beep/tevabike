@@ -10,7 +10,8 @@ import { PREMIUM_PATH } from '@/lib/morzine-premium'
 import { isPrivateTopic } from '@/lib/not-public'
 import { YOUTH_OPTION_LIST } from '@/lib/morzine-youth'
 
-export const SITE_URL = 'https://www.tevabike.com'
+import { SITE_URL } from '@/lib/site-public-url'
+export { SITE_URL }
 export const SITE_NAME = 'טבע בייק'
 export const MCP_URL = `${SITE_URL}/api/mcp`
 

@@ -254,7 +254,7 @@ export default function InstructorsCoursePage() {
         />
         <div className="relative max-w-2xl mx-auto space-y-5">
           <img
-            src="/instructors-course-hero.jpg"
+            src="/instructors-course-hero-v2.jpg"
             alt="קורס מדריכי רכיבה טכנית באופני הרים — טבע בייק ומכללת משגב"
             className="w-full rounded-2xl border shadow-lg"
             style={{ borderColor: `${C.brand}55` }}
