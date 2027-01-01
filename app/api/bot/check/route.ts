@@ -4,6 +4,7 @@ import { answerQuestion } from '@/lib/bot/answer'
 import { CLIP } from '@/lib/bot/sound-clip'
 import { EXAM } from '@/lib/bot/exam'
 import { smartKey } from '@/lib/bot/smart'
+import { sayInStudio, studioKey } from '@/lib/bot/studio'
 import { throttle } from '@/lib/throttle'
 
 // ============================================================
@@ -23,6 +24,8 @@ const TALKS: string[][] = [
   ['מה כולל הטיול לדרום?', 'ומה המחיר לחדר זוגי?'],
 ]
 const tooMany = throttle(20, 24 * 60 * 60_000)
+const tooManyVoice = throttle(4, 24 * 60 * 60_000)
+const tooManySmart = throttle(4, 24 * 60 * 60_000)
 const tooManyExams = throttle(80, 24 * 60 * 60_000)
 
 /** One question of the smart brain's test. It costs money, so it is not open on the live site. */
@@ -78,6 +81,19 @@ export async function GET(req: NextRequest) {
   if (hear !== null) return pace(Math.min(10, Math.max(1, Number(hear) || 2)))
   const e = req.nextUrl.searchParams.get('exam')
   if (e !== null) return exam(Number(e))
+  // One fixed question for the smart brain, through the same meter and limits as a visitor: does it answer here?
+  if (req.nextUrl.searchParams.has('smart')) {
+    if (tooManySmart('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
+    const a = await answerQuestion('הבן שלי בן 12 רוכב שנה, ומפחד לקפוץ. איך עוזרים לו בלי ללחוץ?', { ai: true, history: [], visitor: 'self-check', aiAllowed: () => true })
+    return NextResponse.json({ keyIsHere: smartKey() !== null, by: a.by, usd: a.usd, text: a.text }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+  }
+  // One fixed sentence in the chosen voice: does the key work here?
+  if (req.nextUrl.searchParams.has('voice')) {
+    if (tooManyVoice('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
+    const key = studioKey(), started = Date.now()
+    const sound = key ? await sayInStudio('היי, אני הבוט של טבע בייק.', key) : null
+    return NextResponse.json({ keyIsHere: key !== null, spoke: sound !== null, bytes: sound?.length ?? 0, ms: Date.now() - started }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+  }
   const talk = TALKS[Number(req.nextUrl.searchParams.get('n') ?? 0)]
   if (!talk) return NextResponse.json({ error: 'not found' }, { status: 404 })
   if (tooMany('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
