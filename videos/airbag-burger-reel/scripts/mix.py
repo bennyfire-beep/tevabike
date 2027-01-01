@@ -30,7 +30,19 @@ voice = fit(pipe(voice, "acompressor=threshold=-22dB:ratio=3:attack=6:release=12
 speech = smooth(speech, .35)
 music = fit(pipe(mus*(db(-9)*(1-speech) + db(-24)*speech), "equalizer=f=2200:t=q:w=0.9:g=-4"), n)
 nat = fit(pipe(nat, "highpass=f=120"), n) * curve([(0,db(13)),(t["at"]-.3,db(13)),(t["at"],0),(m0-.05,0),(m0+.1,db(-5)),(99,db(-5))], n)
-mix = voice*db(3) + music + nat
+# title sounds, synthesized: a whoosh rushing into every pop, a deep hit on it, a shimmer on the logo
+rng = np.random.default_rng(5); fx = np.zeros((n, 2)); T = e["title"]
+def put(s, t0, g): i = max(0, int(t0*SR)); s = s[:n-i]; fx[i:i+len(s)] += s*g
+def noise(d, lo, hi):
+    x = rng.standard_normal((int(d*SR), 2)); X = np.fft.rfft(x, axis=0); q = np.fft.rfftfreq(len(x), 1/SR)[:, None]; return np.fft.irfft(X*(1/np.sqrt(1+(lo/np.maximum(q,1))**4))*(1/np.sqrt(1+(q/hi)**4)), len(x), axis=0)
+for h, d, g in [(T["hits"][0], .4, .8), (T["hits"][1], .3, 1), (T["logo"], .5, 1.15)]:
+    u = np.linspace(0, 1, int(d*SR))[:, None]; w = noise(d, 300, 1800)*(1-u) + noise(d, 1500, 9000)*u; put(w*u**3*np.hstack([1-.6*u, .4+.6*u]), h-d, .20*g)
+    q = np.arange(int(.7*SR))/SR; k = np.tanh(2*np.sin(2*np.pi*(44*q + 110*.04*(1-np.exp(-q/.04)))))*np.exp(-q/.2); put(k[:, None] + noise(.7, 900, 7000)*np.exp(-q/.05)[:, None]*.5, h, .42*g)
+q = np.arange(int(1.1*SR))/SR
+for j, fr in enumerate((1568, 2093, 2637, 3136)): put((np.sin(2*np.pi*fr*q)*np.exp(-q/.28))[:, None]*np.array([[1-.2*j, .4+.2*j]]), T["logo"]+.05*j, .035)
+duck = np.ones(n)
+for h in T["hits"] + [T["logo"]]: duck[int((h-.1)*SR):int((h+.12)*SR)] = .5
+mix = voice*db(3) + music*smooth(duck, .1) + nat + fx
 subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar",str(SR),"-ac","2","-i","-","-af","loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000","-c:a","pcm_s16le",OUT], input=mix.astype("<f4").tobytes(), check=True)
 R = lambda x, s: round(20*np.log10(np.sqrt((x[s]**2).mean())+1e-9), 1); sel = speech[:, 0] > .9; mo = np.arange(n) > m0*SR; op = np.arange(n) < t["at"]*SR
 print("speech: voice/music", R(voice*db(3), sel), R(music, sel), "| montage: music/nat", R(music, mo), R(nat, mo), "| opening: music/nat", R(music, op), R(nat, op))

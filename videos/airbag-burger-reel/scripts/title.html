@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:H;src:url(../../../scripts/assets/heebo/heebo-latin-900-normal.woff2);font-weight:900}
+*{margin:0}html,body{background:transparent;width:1080px;height:1920px;overflow:hidden}
+#s{position:absolute;left:0;top:1030px;width:1080px;height:620px;perspective:900px}
+.l{position:absolute;width:100%;text-align:center;font:900 132px H;letter-spacing:-2px;white-space:pre;transform-origin:50% 50%}
+.l span{display:inline-block;color:#fff;-webkit-text-stroke:20px #101010;paint-order:stroke fill;filter:drop-shadow(0 12px 0 #101010)}
+#b{top:150px;font-size:190px}#b span{color:#B46BFF}
+svg,img,#f{position:absolute}#f{inset:0;background:#fff}
+img{width:1050px;left:15px;top:110px;filter:drop-shadow(0 0 3px #101010) drop-shadow(0 0 3px #101010) drop-shadow(0 12px 14px #000c)}
+#shine{position:absolute;left:15px;top:110px;width:1050px;height:275px;-webkit-mask:url(../../chain-stuck-short/assets/teva-bike-logo.png) 0 0/100% 100%}
+</style><svg id=r width=1080 height=1920></svg><div id=s><div class=l id=a></div><div class=l id=b></div><img id=g src="../../chain-stuck-short/assets/teva-bike-logo.png"><div id=shine></div></div><div id=f></div>
+<script>
+const $=i=>document.getElementById(i),c=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const pop=x=>x<=0?0:1-Math.exp(-7*x)*Math.cos(13*x);                 // springy pop-up: overshoots, then settles
+let T;function setup(t){T=t;[['a',0],['b',1]].forEach(([i,k])=>$(i).innerHTML=[...t.lines[k]].map(x=>`<span>${x==' '?'&nbsp;':x=='&'?'&amp;':x}</span>`).join(''))}
+function draw(t){
+ const out=c((t-(T.logo-.14))/.14);                                  // the name rushes at the camera, the logo lands in its place
+ [['a',0,-3],['b',1,-3]].forEach(([i,k,rot])=>{const d=t-T.hits[k],e=$(i);e.style.opacity=d<0?0:1-out;
+  const sh=d>0?Math.exp(-9*d)*16:0;e.style.transform=`translate(${Math.sin(t*95)*sh}px,${Math.cos(t*80)*sh}px) rotate(${rot}deg) scale(${1+out*1.3+c(d)*.03})`;
+  [...e.children].forEach((s,n)=>{const p=pop((d-n*.016)*1.25);s.style.transform=`translateY(${(1-p)*90}px) rotate(${(1-p)*(n%2?14:-14)}deg) scale(${Math.max(0,p)})`})});
+ const d=t-T.logo,p=pop(d*1.2);$('g').style.opacity=$('shine').style.opacity=d<0?0:1;
+ $('g').style.transform=$('shine').style.transform=`rotate(-3deg) scale(${d<0?0:1+1.1*(1-p)})`;
+ const x=-30+c((d-.3)/.5)*160;$('shine').style.background=`linear-gradient(105deg,#fff0 ${x-14}%,#fffd ${x}%,#fff0 ${x+14}%)`;
+ let R='';[...T.hits,T.logo].forEach((h,k)=>{const u=(t-h)/.42;if(u<0||u>1)return;const e=1-(1-u)**3,cy=[1120,1290,1290][k];   // burst lines
+  for(let n=0;n<22;n++){const a=n/22*6.283+k*.2,r0=(230+560*e),L=150*(1-u)*(n%2?1:.6);R+=`<line x1=${540+Math.cos(a)*r0} y1=${cy+Math.sin(a)*r0*.62} x2=${540+Math.cos(a)*(r0+L)} y2=${cy+Math.sin(a)*(r0+L)*.62} stroke="${n%3?'#B46BFF':'#fff'}" stroke-width=${13*(1-u)+1} stroke-linecap=round />`}});$('r').innerHTML=R;
+ let f=0;[[T.hits[1],.5],[T.logo,.85]].forEach(([h,m])=>{if(t>=h)f=Math.max(f,m*Math.exp(-(t-h)*16))});$('f').style.opacity=f<.02?0:f;
+}</script>
