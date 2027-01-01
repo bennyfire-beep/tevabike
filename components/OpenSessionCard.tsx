@@ -37,7 +37,7 @@ export default function OpenSessionCard() {
         <h2 className="m-0 mb-1.5 font-black text-[clamp(1.6rem,4vw,2.4rem)]" dir="ltr">OPEN SESSION &amp; BURGER</h2>
         <div dir="ltr" className="font-black text-[clamp(1.3rem,3.3vw,1.8rem)] mb-3">{DATE_SHORT}</div>
         <p className="m-0 mb-2 text-[15px]">יום שישי · מועדון טבע בייק, רקפת</p>
-        <p className="m-0 mb-5 text-[15px]">{TITLE_HE} · {price} ₪ כולל המבורגר · הורים מתנדבים מוזמנים</p>
+        <p className="m-0 mb-5 text-[15px]">{TITLE_HE} · {price} ₪, ההמבורגרים כלולים במחיר · הורים מתנדבים מוזמנים</p>
         <span className="btn-primary self-center inline-block">לפרטים והרשמה ←</span>
       </div>
     </a>

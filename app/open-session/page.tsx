@@ -105,7 +105,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             </p>
             <p className="text-lg">📍 {PLACE}</p>
             <p className="text-lg">
-              <strong className="text-3xl font-black">{price} ₪</strong> לרוכב/ת, כולל הסשן וההמבורגר · עד {CAPACITY} רוכבים
+              <strong className="text-3xl font-black">{price} ₪</strong> לרוכב/ת, <strong>ההמבורגרים כלולים במחיר</strong> · עד {CAPACITY} רוכבים
             </p>
             <p className="text-lg font-bold">🚵 {AUDIENCE}</p>
             <p className="text-base font-bold bg-[var(--brand)]/10 border border-[var(--brand)]/30 rounded-xl px-4 py-2">🤝 {COMMUNITY_NOTE}</p>

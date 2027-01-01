@@ -48,7 +48,7 @@ export const INVITE = `מוזמנים למפגש הבא, יום ${DATE_LABEL}!`
 // lines is a maybe: he picks one of them later, with the detailed schedule.
 export const PLAN = [
   'מתאמנים עם הילדים לתחרות, ועושים תחרות קטנה בינינו',
-  'המבורגרים על האש',
+  'המבורגרים על האש, כלולים במחיר',
   'אולי גם מדידות זמנים, איירבג או סדנת קפיצות',
 ]
 export const PLAN_NOTE = 'לו״ז מפורט ייקבע בהמשך.'
@@ -56,10 +56,10 @@ export const PLAN_NOTE = 'לו״ז מפורט ייקבע בהמשך.'
 // ── Price and cap ───────────────────────────────────────────────────────────
 // The amount lives in paid_events (slug EVENT_SLUG, key PRICE_KEY), edited at
 // /admin/coordinator/paid-events. Final, VAT included, session + hamburger.
-// 138 from the 12.2.2027 session on (Benny, 1.1.2027); the paid_events row changes with it.
+// 148 from the 12.2.2027 session on (Benny, 1.1.2027); the paid_events row changes with it.
 // FLYER_PRICE is only shown while that row cannot be read, never charged.
 export const PRICE_KEY = 'rider'
-export const FLYER_PRICE = 138
+export const FLYER_PRICE = 148
 
 // Community price, members only (Benny, 21.12.2026).
 export const COMMUNITY_NOTE = 'סשן קהילתי לחברי טבע בייק בלבד, במחיר קהילתי נמוך, כדי שכמה שיותר רוכבים יבואו ונרכב יחד'
@@ -99,7 +99,7 @@ export const PHOTO = { yes: 'מאשר/ת', no: 'לא מאשר/ת' } as const
 // ── Sharing ─────────────────────────────────────────────────────────────────
 export const SHARE_TITLE = `Open Session & Burger | טבע בייק | ${DATE_SHORT}`
 export const SHARE_DESCRIPTION =
-  `סשן קהילתי לחברי טבע בייק: מתאמנים יחד לתחרות, ועושים המבורגרים על האש במועדון ברקפת. ${DATE_LABEL}, ${FLYER_PRICE} ₪ כולל המבורגר.`
+  `סשן קהילתי לחברי טבע בייק: מתאמנים יחד לתחרות, ועושים המבורגרים על האש במועדון ברקפת. ${DATE_LABEL}, ${FLYER_PRICE} ₪, ההמבורגרים כלולים במחיר.`
 
 // ── iCredit, same account as the other paid events ──────────────────────────
 export const ICREDIT_MODE = 'live' as 'test' | 'live'
