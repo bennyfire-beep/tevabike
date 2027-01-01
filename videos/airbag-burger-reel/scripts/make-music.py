@@ -51,7 +51,7 @@ for b in range(bars):
     if brk:
         for s, f in ((12, 170), (13, 150), (14, 125), (15, 100)):
             if at(s) < end: add(drums, tom(f), at(s), .6)
-    if b == 11: add(drums, crash(), t0, .45)   # montage starts here
+    if b in (11, 19, 21): add(drums, crash(), t0, .45)   # montage, second montage, closing
     for s, n, l in ((0, 0, 1), (2, 0, 1), (3, 12, 1), (6, 0, 2), (8, 7, 1), (10, 0, 1), (11, 10, 1), (13, 12, 1), (14, 7, 2)):
         if at(s) < end: add(low, bass(E(r+n), l*S*.95), at(s), .5)
     # guitars: muted scratches answer an open riff, panned apart
