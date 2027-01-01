@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# usage: render.sh clips_dir stems.mp3 out.mp4   (PY = python with numpy, fonttools, brotli). Clips are found as *IMG_<number>.*
+set -euo pipefail
+D=$(cd "$(dirname "$0")" && pwd); PY=${PY:-python3}; W=${W:-$(mktemp -d)}; mkdir -p "$W"
+"$PY" - "$D" "$1" "$W" <<'P'
+import glob, json, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+from fontTools.ttLib import TTFont
+D, C, W = sys.argv[1:]
+for s in ("hebrew", "latin"):
+    f = TTFont(f"{D}/../../scripts/assets/heebo/heebo-{s}-900-normal.woff2"); f.flavor = None; f.save(f"{W}/{s}.ttf")
+e = json.load(open(f"{D}/edit.json")); t = e["talk"]; sh = t["at"] - t["in"]
+json.dump([[[w, round(a+sh, 3), round(b+sh, 3)] for w, a, b in p] for p in json.load(open(f"{D}/captions.src.json"))], open(f"{W}/captions.json", "w"), ensure_ascii=False)
+end = t["at"] + t["out"] - t["in"]; seg = [e["opening"]]; cur = t["at"]
+for c, i, at, d in e["broll"]:                          # the talk, with riding shots laid over the voice
+    seg += [[t["clip"], cur - sh, at - cur], [c, i, d]]; cur = at + d
+seg += [[t["clip"], cur - sh, end - cur]] + e["montage"]
+pos, jobs = 0, []
+for k, (c, i, d) in enumerate(seg):                     # whole frames on a common clock, so nothing drifts
+    a, b = round(pos*30), round((pos+d)*30); pos += d; jobs.append((k, c, i, b-a))
+def cut(j):
+    k, c, i, n = j; p = glob.glob(f"{C}/*IMG_{c}.*")[0]
+    hdr = "arib" in subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=color_transfer","-of","csv=p=0",p], capture_output=True, text=True).stdout
+    tm = "zscale=w=1080:h=1920:t=linear:npl=250,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv," if hdr else "scale=1080:1920:flags=lanczos," + ("eq=gamma=1.13," if c == t["clip"] else "")
+    subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{i:.3f}","-i",p,"-map","0:v:0","-vf",f"fps=30,{tm}setsar=1,tpad=stop_mode=clone:stop=5,format=yuv420p","-frames:v",str(n),"-c:v","libx264","-preset","ultrafast","-crf","12","-threads","2",f"{W}/s{k:02d}.mp4"], check=True)
+    dur = n/30
+    subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{i:.3f}","-i",p,"-map","0:a:0","-af",f"aresample=48000,apad,atrim=0:{dur},afade=t=in:d=0.02,afade=t=out:st={dur-.03}:d=0.03","-ac","2",f"{W}/s{k:02d}.wav"], check=True)
+with ThreadPoolExecutor(3) as x: list(x.map(cut, jobs))
+for ext in ("mp4", "wav"): open(f"{W}/{ext}.txt", "w").write("".join(f"file 's{j[0]:02d}.{ext}'\n" for j in jobs))
+print("seconds", sum(j[3] for j in jobs)/30)
+P
+ffmpeg -v error -y -f concat -i "$W/wav.txt" -c copy "$W/nat.wav"
+L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$W/nat.wav")
+"$PY" "$D/scripts/make-music.py" "$W/music.wav" "$(echo "$L+.5" | bc)"
+"$PY" "$D/scripts/mix.py" "$2" "$W/nat.wav" "$W/music.wav" "$W/captions.json" "$D/edit.json" "$W/mix.wav"
+"$PY" "$D/scripts/make-captions.py" "$W/captions.json" "$W/c.ass"
+ffmpeg -v error -y -f concat -i "$W/mp4.txt" -i "$W/mix.wav" -map 0:v -map 1:a -vf "ass=$W/c.ass:fontsdir=$W" \
+  -c:v libx264 -preset veryfast -crf 20 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart "$3"
