@@ -1,6 +1,6 @@
-// app/open-session/page.tsx — "OPEN SESSION & BURGER": סשן קפיצות חודשי לכל
-// הקבוצות ואחריו המבורגרים על האש במועדון טבע בייק ברקפת.
-// נתונים משותפים (מהדורה, לו"ז, מכסה): lib/open-session.ts
+// app/open-session/page.tsx — "OPEN SESSION & BURGER": סשן חודשי לכל
+// הקבוצות במועדון טבע בייק ברקפת.
+// נתונים משותפים (מהדורה, תוכנית, סרטון, מכסה): lib/open-session.ts
 // מחיר: paid_events (slug open-session), נערך במסך הרכז.
 // הרשמה ותשלום: app/api/open-session (iCredit). הורים מתנדבים: app/api/open-session/volunteer.
 //
@@ -8,15 +8,14 @@
 // הטפסים מוצגים לבדיקה, אבל שליחה נדחית.
 
 import type { Metadata } from 'next'
-import FlyerViewer from './FlyerViewer'
 import RegisterForm from './RegisterForm'
 import StickyRegister from './StickyRegister'
 import VolunteerForm from './VolunteerForm'
 import { getPaidEvent, isValidTestCode, type PaidEvent } from '@/lib/paid-events'
 import { placesTaken, sessionPrice } from '@/lib/open-session-server'
 import {
-  CAPACITY, DATE_LABEL, DATE_SHORT, END, END_ISO, EVENT_SLUG, FLYER, FLYER_PRICE, OG_IMAGE, PAGE_PATH, PLACE,
-  REGISTRATION_OPEN, SCHEDULE, AUDIENCE, COMMUNITY_NOTE, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, START, START_ISO, TEST_LINK_ENABLED, TEST_PRICE, TITLE_HE,
+  CAPACITY, DATE_LABEL, DATE_SHORT, END_ISO, EVENT_SLUG, FLYER, FLYER_H, FLYER_PRICE, FLYER_W, HOURS, INVITE, OG_IMAGE, PAGE_PATH, PLACE, PLAN, PLAN_NOTE,
+  RECAP, RECAP_TITLE, REGISTRATION_OPEN, AUDIENCE, COMMUNITY_NOTE, SHARE_DESCRIPTION, SHARE_TITLE, SLOGAN, START_ISO, TEST_LINK_ENABLED, TEST_PRICE, TITLE_HE, VIDEO, VIDEO_LABEL, WHEN,
 } from '@/lib/open-session'
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +49,7 @@ async function readTaken(): Promise<number> {
 
 const WHATSAPP_SHARE =
   'https://wa.me/?text=' +
-  encodeURIComponent(`מי בא לקפוץ איתנו? 🚵‍♂️🍔\nOpen Session & Burger בטבע בייק, ${DATE_LABEL} ב־${START}\n${PAGE_URL}`)
+  encodeURIComponent(`מי בא לקפוץ איתנו? 🚵‍♂️🍔\nOpen Session & Burger בטבע בייק, ${DATE_LABEL}\n${PAGE_URL}`)
 const WHATSAPP_HOLD =
   'https://wa.me/972525708084?text=' + encodeURIComponent(`היי, אני רוצה להירשם ל־Open Session & Burger ב־${DATE_SHORT}`)
 
@@ -90,7 +89,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
     <main dir="rtl" className="min-h-screen bg-[#EAE6E1] text-[var(--dark)] font-sans">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* ── Hero: on phones title, date, price and button first, then the flyer ── */}
+      {/* ── Hero: on phones title, date, price and button first, then the video ── */}
       <section className="px-5 pt-8 pb-14">
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-x-12 gap-y-8 items-start">
           <div className="md:col-start-1 md:row-start-1 space-y-4 text-center md:text-right">
@@ -102,7 +101,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             </h1>
             <p className="text-2xl sm:text-3xl font-black leading-snug">{TITLE_HE}</p>
             <p className="text-lg font-bold">
-              יום {DATE_LABEL.split(' ')[0]} <LTR>{DATE_SHORT}</LTR>, <LTR>{START}</LTR> עד <LTR>{END}</LTR>
+              יום {DATE_LABEL.split(' ')[0]} <LTR>{DATE_SHORT}</LTR>, {HOURS}
             </p>
             <p className="text-lg">📍 {PLACE}</p>
             <p className="text-lg">
@@ -121,34 +120,43 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
           </div>
 
           <div className="md:col-start-2 md:row-start-1 md:row-span-2">
-            <FlyerViewer />
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={FLYER}
+              width={FLYER_W}
+              height={FLYER_H}
+              aria-label={VIDEO_LABEL}
+              className="block w-full max-w-sm mx-auto h-auto rounded-3xl shadow-2xl bg-[var(--dark)] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand)]"
+            >
+              <source src={VIDEO} type="video/mp4" />
+            </video>
           </div>
 
           <div className="md:col-start-1 md:row-start-2 space-y-4 text-lg leading-relaxed">
-            <p className="text-2xl font-black">פעם בחודש כל הקבוצות של טבע בייק נפגשות לסשן אחד גדול, לכל הגילאים.</p>
+            <h2 className="text-2xl font-black">{RECAP_TITLE}</h2>
+            <p>{RECAP}</p>
+            <p className="text-2xl font-black text-[#A81E6C]">{INVITE}</p>
+            <p className="text-xl font-black">פעם בחודש כל הקבוצות של טבע בייק נפגשות לסשן אחד גדול, לכל הגילאים.</p>
             <p>
-              נעשה סשן קפיצות, נחדד את עצמנו בקפיצות לגובה ונעבוד על תרגילים עם המדריכים. אחר כך עולים למועדון,
-              מתארגנים לארוחת צהריים ומעלים המבורגרים על האש. הזדמנות לפגוש רוכבות ורוכבים מקבוצות אחרות ולדבר על הרכיבה
-              סביב המנגל.
+              הפעם מתאמנים עם הילדים לתחרות: עובדים עם המדריכים ועושים תחרות קטנה בינינו, ומעלים המבורגרים על האש.
+              הזדמנות לפגוש רוכבות ורוכבים מקבוצות אחרות.
             </p>
           </div>
         </div>
       </section>
 
-      {/* ── Schedule ── */}
+      {/* ── Plan ── */}
       <section className="px-5 pb-14" aria-labelledby="schedule-h">
         <div className="max-w-2xl mx-auto rounded-3xl bg-white p-6 sm:p-8 shadow-sm">
           <h2 id="schedule-h" className="text-2xl font-black mb-4">
-            הלו״ז <span className="text-[#A81E6C]">| {DATE_LABEL}</span>
+            מה מתוכנן? <span className="text-[#A81E6C]">| {DATE_LABEL}</span>
           </h2>
-          <ol className="divide-y divide-[#EAE6E1]">
-            {SCHEDULE.map((s) => (
-              <li key={s.from} className="flex gap-4 py-2.5">
-                <time dir="ltr" className="w-16 shrink-0 font-black tabular-nums text-left">{s.from}</time>
-                <span>{s.what}</span>
-              </li>
-            ))}
-          </ol>
+          <ul className="divide-y divide-[#EAE6E1]">
+            {PLAN.map((p) => <li key={p} className="py-2.5">{p}</li>)}
+          </ul>
+          <p className="mt-3 font-bold">{PLAN_NOTE}</p>
           <h3 className="text-xl font-black mt-6 mb-2">מה להביא?</h3>
           <p>אופניים תקינים, קסדה ומיגון.</p>
         </div>
@@ -224,7 +232,7 @@ export default async function OpenSessionPage({ searchParams }: { searchParams: 
             </a>
           </div>
           <p className="font-bold opacity-90">{SLOGAN}</p>
-          <p className="text-sm opacity-75">{DATE_LABEL}, {START} עד {END} · {PLACE}</p>
+          <p className="text-sm opacity-75">{WHEN} · {PLACE}</p>
         </div>
       </section>
 
