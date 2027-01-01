@@ -109,6 +109,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const [installed, setInstalled] = useState(true)
   const [ios, setIos] = useState(false)
   const [micOk, setMicOk] = useState(false)
+  const [nimrod, setNimrod] = useState(false)
 
   const level = useRef(0)
   const nextItem = useRef(2)
@@ -786,7 +787,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }
 
   // Where the site has a key for it, the bot speaks in Nimrod's voice.
-  useEffect(() => { fetch('/api/bot/say').then((r) => r.json()).then((d) => setStudio(d?.on === true)).catch(() => null) }, [])
+  useEffect(() => { fetch('/api/bot/say').then((r) => r.json()).then((d) => { setStudio(d?.on === true); setNimrod(d?.on === true) }).catch(() => null) }, [])
 
   useLayoutEffect(() => { now.current = { talk: (auto) => { setTimeout(() => void talk(auto), 0) }, heardText } })
 
@@ -812,7 +813,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         </div>
         <div className="tb-track"><Track mode={mode} level={level} /></div>
         <p className="tb-state" role="status">{mode === 'listen' ? 'מקשיב…' : mode === 'think' ? 'חושב…' : ''}</p>
-        {preview && <p className="tb-preview">גרסת ניסיון: הרשמות לא נשמרות</p>}
+        {preview && <p className="tb-preview">גרסת ניסיון: הרשמות לא נשמרות. הקול: {nimrod ? 'נמרוד' : 'של הטלפון'}</p>}
         {menu && (
           <div className="tb-menu">
             {preview && <a href="/bot/sound">בדיקת קול</a>}
