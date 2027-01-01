@@ -28,7 +28,7 @@ export function siteEvents(premium: { trip_start: string; trip_end: string } | n
 
   if (openSession.REGISTRATION_OPEN) list.push(event(
     'open-session', openSession.EDITION, null, 'other', openSession.TITLE,
-    `${openSession.START}–${openSession.END}, ${openSession.PLACE}`, `${openSession.PAGE_PATH}#register`, openSession.FLYER, 'burger',
+    `${openSession.HOURS}, ${openSession.PLACE}`, `${openSession.PAGE_PATH}#register`, openSession.FLYER, 'burger',
   ))
 
   list.push(event(
