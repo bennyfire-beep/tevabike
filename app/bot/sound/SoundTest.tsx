@@ -76,6 +76,7 @@ export default function SoundTest() {
       <p>אותו משפט של נמרוד, ארבע פעמים. לחצו לפי הסדר והקשיבו איזה מספר, 2 עד 4, נשמע הכי קרוב ל-1.</p>
       {WAYS.map((w, i) => <button key={w} type="button" disabled={busy || i > done} onClick={() => run(i)}>{i + 1}. {w}</button>)}
       <p role="status">{busy ? 'מקשיבים…' : note}</p>
+      <a href="/bot">חזרה לבוט</a>
     </main>
   )
 }
