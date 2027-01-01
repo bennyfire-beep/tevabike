@@ -56,9 +56,10 @@ export const PLAN_NOTE = 'לו״ז מפורט ייקבע בהמשך.'
 // ── Price and cap ───────────────────────────────────────────────────────────
 // The amount lives in paid_events (slug EVENT_SLUG, key PRICE_KEY), edited at
 // /admin/coordinator/paid-events. Final, VAT included, session + hamburger.
+// 138 from the 12.2.2027 session on (Benny, 1.1.2027); the paid_events row changes with it.
 // FLYER_PRICE is only shown while that row cannot be read, never charged.
 export const PRICE_KEY = 'rider'
-export const FLYER_PRICE = 118
+export const FLYER_PRICE = 138
 
 // Community price, members only (Benny, 21.12.2026).
 export const COMMUNITY_NOTE = 'סשן קהילתי לחברי טבע בייק בלבד, במחיר קהילתי נמוך, כדי שכמה שיותר רוכבים יבואו ונרכב יחד'
