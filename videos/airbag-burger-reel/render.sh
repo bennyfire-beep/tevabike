@@ -34,5 +34,6 @@ L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$W/nat.wav")
 "$PY" "$D/scripts/make-music.py" "$W/music.wav" "$(echo "$L+.5" | bc)"
 "$PY" "$D/scripts/mix.py" "$2" "$W/nat.wav" "$W/music.wav" "$W/captions.json" "$D/edit.json" "$W/mix.wav"
 "$PY" "$D/scripts/make-captions.py" "$W/captions.json" "$W/c.ass"
+"$PY" "$D/scripts/make-title.py" "$D/edit.json" >> "$W/c.ass"
 ffmpeg -v error -y -f concat -i "$W/mp4.txt" -i "$W/mix.wav" -map 0:v -map 1:a -vf "ass=$W/c.ass:fontsdir=$W" \
   -c:v libx264 -preset veryfast -crf 20 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart "$3"
