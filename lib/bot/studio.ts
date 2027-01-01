@@ -51,6 +51,7 @@ export function sayInStudio(text: string, key: string, open: (url: string) => We
     }
     ws.onerror = () => end('no connection')
     // Cut before the end: half a sentence is not played.
-    ws.onclose = () => end('closed early')
+    // The close code says why (1008: the key was refused); the reason only when it is a bare code word.
+    ws.onclose = (e) => end(`closed early ${e?.code ?? ''} ${/^[a-z_]{3,40}$/.test(e?.reason ?? '') ? e.reason : ''}`.trim())
   })
 }
