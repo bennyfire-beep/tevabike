@@ -1,4 +1,5 @@
 'use client'
+import { mailAloud, mailHeard, type Part } from '@/lib/bot/mail'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Track, { type Mode } from './Track'
 import Results, { type ResultView } from './Results'
@@ -47,6 +48,7 @@ const WHO_KEY = 'tb_bot_who'
 const FEDERATION = 'https://israelcycling.org.il'
 const SILENT = 'silent'
 /** Shown when an age was not understood. Someone older says or types it. */
+const MAIL_AGAIN = 'אז נתקן. אמרו רק את מה שלפני השטרודל, אות אחרי אות באנגלית, או תקנו כאן למטה.'
 const TYPE_IT = 'עדיין לא קלטתי. הכי בטוח לכתוב את זה כאן למטה.'
 const NO_AGE = 'לא קלטתי את הגיל. לחצו עליו כאן למטה, או כתבו אותו.'
 const AGES = Array.from({ length: 14 }, (_, i) => String(i + 5))
@@ -177,6 +179,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const [named, setNamed] = useState<'' | 'name' | 'phone'>('')
   /** The part of a phone number that was heard so far. */
   const partOfPhone = useRef('')
+  const partOfMail = useRef<Part>({})
   /** What was heard last was just read back, so "לא, ..." is about it. */
   const echoed = useRef(false)
   /** How long each part of the last spoken turn took, in milliseconds. Only a preview sends it, as numbers. */
@@ -531,7 +534,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   // ── registration for a weekly class ───────────────────────────────────────
   /** Asks the next question, aloud too when the conversation is spoken. */
   function put(st: Step | FormStep, text: string) {
-    setPicked([]); setStuck(false); guess.current = null; doubts.current = 0; partOfPhone.current = ''
+    setPicked([]); setStuck(false); guess.current = null; doubts.current = 0; partOfPhone.current = ''; partOfMail.current = {}
     add({ from: 'bot', text, link: st.link })
     perform(sayStep(st, text), byVoice.current)
   }
@@ -539,7 +542,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const tellVoice = () => {
     if (!byVoice.current || toldVoice.current) return
     toldVoice.current = true
-    add({ from: 'bot', text: 'נעבור סעיף סעיף. מה שתגידו בקול עובר תמלול ולא נשמר אצלנו. מייל ופרטים רפואיים כותבים, לא אומרים.' })
+    add({ from: 'bot', text: 'נעבור סעיף סעיף. מה שתגידו בקול עובר תמלול ולא נשמר אצלנו. פרטים רפואיים כותבים, לא אומרים.' })
   }
 
   /** The public prices of an activity. Without them the price is shown on the payment page. */
@@ -936,14 +939,42 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** Something in it answers the question, or corrects an answer. */
   const fits = (st: Step | FormStep, text: string) => ('field' in st ? readField(st.field, text).ok && !['name', 'text'].includes(st.field.kind) : parseAnswer(st, tidy(st, text)).ok && !['child_name', 'full_name', 'city'].includes(st.id)) || Object.keys(readHints(text)).length > 0
 
+  /** A mail address said aloud: shown, read back, and written only after a yes. false: this was something else. */
+  function heardMail(step: Step | FormStep, raw: string): boolean {
+    const v = raw.trim()
+    if (guess.current && /^(כן|נכון|בדיוק|מעולה|מושלם|מאשר|מאשרת|יופי)([ ,.!]|$)/.test(v)) { spokenAnswer.current = true; void take('כן', raw); spokenAnswer.current = false; return true }
+    if (wantsOut(raw) || (isQuestion(step, raw) && !/@|שטרודל|כרוכית/.test(raw))) return false
+    const no = !!guess.current && /^(לא נכון|ממש לא|לא|טעות)[\s,.!]*$/.test(v)
+    const m = no ? { have: partOfMail.current, say: MAIL_AGAIN } : mailHeard(raw, partOfMail.current)
+    if (!m) return false
+    if ('mail' in m) {
+      misses.current = 0
+      guess.current = { step: step.id, label: m.mail, said: true }
+      // Only what comes before the @ is usually wrong, so that alone can be said again.
+      partOfMail.current = { host: m.mail.split('@')[1] }
+      setDraft(m.mail)
+      add({ from: 'bot', text: `כתבתי ככה:\n${m.mail}\nנכון? אפשר גם לתקן כאן למטה.`, choices: ['כן'] })
+      perform(`${mailAloud(m.mail)}. נכון? זה כתוב על המסך.`, true)
+      return true
+    }
+    guess.current = null
+    partOfMail.current = m.have
+    setDraft(m.have.user ? `${m.have.user}@` : '')
+    const say = !no && ++misses.current > 2 ? TYPE_IT : m.say
+    add({ from: 'bot', text: say }); perform(say, true)
+    return true
+  }
+
   function heardText(raw: string, sure = true) {
     heardWell.current = sure
     const { step } = current()
     // The microphone caught the bot itself: not an answer.
-    if (sameWords(raw, lastSaid.current)) { now.current.talk(true); return }
+    // An address repeats words of the question ("ג'ימייל נקודה קום"), so there only the bot's own sentence counts.
+    if (sameWords(raw, lastSaid.current) && (step?.id !== 'email' || /המסך|למשל|אמרו|כתובת|לכתוב|למטה/.test(raw))) { now.current.talk(true); return }
     // Words of the club and of riding that came out wrong are completed. A name or a number is left as it was heard.
     const pickOne = !step || !!step.options
     const text = said(pickOne ? complete(raw) : raw, step)
+    if (step?.id === 'email' && heardMail(step, raw)) return
     // Far more words than an answer to this question has, and nothing in them fits it: people near the phone.
     if (step && step.id !== 'notes' && raw.split(/\s+/).length > AROUND_US && !wantsOut(raw) && !isQuestion(step, raw) && !TELL_ME.test(raw) && !asksActivities(raw) && !fits(step, text)) {
       if (++noise.current < 4) now.current.talk(true)

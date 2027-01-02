@@ -83,12 +83,15 @@ const HINTS: Record<string, string> = {
   full_name: NAME, child_name: NAME,
   child_age: 'גיל, במספר: 7. 9. 11. 12. 13. 14. 15. 16. בן 15. בת 10. בן 42.',
   phone: 'מספר טלפון נייד בספרות: 0521234567. 0547654321. 050-1112233.',
+  email: 'כתובת מייל: dana.levi@gmail.com. דנה נקודה לוי שטרודל gmail נקודה com. yossi_cohen85@walla.co.il. info@hotmail.com.',
   city: 'קבוצה או יישוב: מיני גרביטי, גרביטי, גרביטי מתחילים, ביריה, מטה אשר, משגב, כרמיאל, יובלים, צורית, גילון, רקפת, עצמון, שכניה, צפת, ראש פינה, נהריה, חיפה.',
 }
 
 /** Steps that the paid hearing never gets: a phone number stays with the service it already goes to. */
 const NOT_IN_STUDIO = ['phone']
-const studioTerms = (hint: string) => (/name/.test(hint) ? NAME_TERMS : hint === 'child_age' ? [] : KEYTERMS)
+/** The words of an address, so that the English in it is written in English. */
+const MAIL_TERMS = ['שטרודל', 'כרוכית', 'נקודה', 'קו תחתון', 'מקף', 'gmail.com', 'walla.co.il', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'co.il', 'com']
+const studioTerms = (hint: string) => (hint === 'email' ? MAIL_TERMS : /name/.test(hint) ? NAME_TERMS : hint === 'child_age' ? [] : KEYTERMS)
 
 /**
  * ElevenLabs' hearing, out of the plan that already pays for Nimrod. Previews
@@ -103,7 +106,8 @@ export async function hearInStudio(wav: ArrayBuffer, hint: string): Promise<{ te
   form.append('model_id', 'scribe_v3')
   form.append('language_code', 'he')
   form.append('tag_audio_events', 'false')
-  if (hint === 'child_age') form.append('numbers_format', 'digits')
+  if (hint === 'child_age' || hint === 'email') form.append('numbers_format', 'digits')
+  if (hint === 'email') form.append('secondary_language_codes', 'en')
   for (const t of studioTerms(hint)) form.append('keyterms', t)
   try {
     const res = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': key }, body: form, signal: AbortSignal.timeout(12_000) })

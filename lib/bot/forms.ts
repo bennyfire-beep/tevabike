@@ -422,7 +422,7 @@ export function aloudForm(s: FormStep, text: string): string {
     case 'name': return text.replace(/\/ה|\/ת/g, '').replace(/כתבו שם מלא/g, 'תגידו שם מלא')
     case 'text': return s.field.key === 'group' ? `${text} מיני גרביטי, גרביטי, או אחרת?` : text.replace(/\/ת/g, '')
     case 'many': return `${text.split('?')[0]}? סמנו על המסך, ואז סיימתי.`
-    case 'email': return 'מה כתובת המייל? אותה הכי בטוח להקליד.'
+    case 'email': return 'מה כתובת המייל? אפשר להגיד אותה לאט, או לכתוב כאן.'
     case 'pick': {
       const o = (s.options ?? []).map((x) => x.label.replace(/\/ה/g, '').replace(/\/ת/g, ''))
       return s.field.key === 'photo' ? text : `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?`

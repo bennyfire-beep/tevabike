@@ -61,14 +61,14 @@ const named = (s: Step) => s.id === 'full_name' || s.id === 'child_name'
 /** Only ages: "הבן שלי בן תשע, פעם אחת בשבוע" → "הבן שלי בן 9, פעם אחת בשבוע". */
 const ages = (v: string) => v.replace(/((?:^|[\s,])(?:בן|בת|גיל|בגיל)\s+)([^\s,.]+(?:\s+(?:עשרה|עשר))?)/g, (_, a: string, b: string) => a + numbers(b))
 
-/** Steps that are typed or tapped: health never goes through speech recognition, a mail is misheard, and terms are agreed to by hand. */
-const BY_HAND: StepId[] = ['notes', 'email', 'terms']
+/** Steps that are typed or tapped: health never goes through speech recognition, and terms are agreed to by hand. */
+const BY_HAND: StepId[] = ['notes', 'terms']
 export const canSay = (step: Step | null) => !step || !BY_HAND.includes(step.id)
 
 /** How long a silence means "I finished". Short answers are answered fast; between the parts of a phone number people pause. */
 export function pauseAfter(step: Step | null): number {
   if (!step) return 0.9
-  if (step.id === 'phone') return 1.5
+  if (step.id === 'phone' || step.id === 'email') return 1.5
   if (step.id === 'child_age') return 0.9 // "חמש... עשרה"
   if (step.id === 'full_name' || step.id === 'child_name') return 1
   return step.id === 'city' ? 0.85 : 0.7
@@ -104,7 +104,7 @@ export function aloud(text: string, step: Step | null): string {
   if (step.id === 'confirm') return 'עברו רגע על הפרטים שכתבתי. הכול נכון? אפשר להגיד כן, או לומר מה לתקן.'
   if (step.id === 'terms') return 'כדי להירשם צריך לאשר את התקנון. קראו ולחצו על הכפתור.'
   if (step.id === 'notes') return 'יש רגישויות או משהו בריאותי שחשוב שנדע? את זה כותבים בכתב, כדי שיישאר פרטי. אם אין, לחצו אין.'
-  if (step.id === 'email') return 'מה כתובת המייל? אותה הכי בטוח להקליד.'
+  if (step.id === 'email') return 'מה כתובת המייל? אפשר להגיד אותה לאט, או לכתוב כאן.'
   if (step.id === 'phone') return `${text} אפשר להגיד, או להקיש כאן.`
   const o = step.options?.map((x) => x.label.replace(/ · /g, ', ').replace(/\//g, ' או ')) ?? []
   return o.length > 1 && step.id !== 'type' && step.id !== 'optin' ? `${text} ${o.slice(0, -1).join(', ')} או ${o[o.length - 1]}?` : text
