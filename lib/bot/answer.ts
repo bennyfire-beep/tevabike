@@ -121,6 +121,10 @@ async function smart(q: string, o: Options): Promise<BotAnswer | null> {
   if (!fine(a.text)) {
     // Sentences that were checked and already said stay; the rest is dropped.
     if (given) return { by: 'smart', text: given, usd: a.usd }
+    // One sentence with a number the site does not have spoils only itself.
+    const left = a.text.split(/(?<=[.!?])\s+/).filter(fine)
+    const text = left.join(' ')
+    if (text.length > 24 && fine(text)) return { by: 'smart', text, usd: a.usd, ...(a.offer ? { offer: a.offer } : {}) }
     console.warn('[bot/answer] smart answer dropped: not grounded')
     return null
   }

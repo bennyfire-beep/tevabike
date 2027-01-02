@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   const t = await transcribe(wav, req.headers.get('x-bot-hint') ?? undefined)
   if (process.env.VERCEL_ENV === 'preview') console.log('[bot/voice] words took', Date.now() - began)
   if (!t.ok) return fail(t.reason === 'busy' ? 'יש עומס על הדיבור. אפשר להמשיך בהקלדה.' : 'הדיבור לא זמין כרגע. אפשר להמשיך בהקלדה.', 503)
-  return t.text ? NextResponse.json({ text: t.text }) : fail('לא שמעתי. נסו שוב.', 422)
+  return t.text ? NextResponse.json({ text: t.text, ...(t.sure === false ? { sure: false } : {}) }) : fail('לא שמעתי. נסו שוב.', 422)
 }
 
 /** Called when someone opens the microphone, so the server is awake when the first words arrive. */

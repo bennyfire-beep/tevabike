@@ -2,6 +2,8 @@
 // given. Its own model on purpose: Groq counts its free quota per model, so
 // questions here never use up the quota of the WhatsApp bot
 // (lib/groq.ts, openai/gpt-oss-120b).
+import { KEYTERMS } from '@/lib/bot/lexicon'
+import { NAME_TERMS, NAMES_LINE } from '@/lib/bot/names'
 import { redact } from '@/lib/bot/guard'
 
 const MODEL = 'openai/gpt-oss-20b'
@@ -75,7 +77,7 @@ async function throughLive(wav: ArrayBuffer, hint: string): Promise<{ ok: true; 
 }
 
 const TALK = 'שאלה על רכיבת אופניים: טבע בייק, דאונהיל, אנדורו, דרט, BMX, באני הופ, מנואל, ווילי, וויפ, טייבל, דרופ, פאמפטרק, מורזין, מיני גרביטי, אופן סשן, המבורגר, חוג, הרשמה, ילדים, מבוגרים, משגב, ביריה, פרוד, אמירים, גילון, איזו פעילות יש בטבע בייק? סטריט, סקייטפארק, קיקר, בארספין, טיילוויפ, 180, גריינד. מה העניינים? מה נשמע?'
-const NAME = 'שם פרטי ושם משפחה: נועם כהן, מאיה לוי, בני אברהם, טליה מזרחי, איתי פרץ, דנה להט, יובל ביטון, עומר דהן, רוני שפירא, אורי גולן.'
+const NAME = `שם פרטי ושם משפחה: אמיר כהן, מאיה לוי, בני אברהם, דנה להט. ${NAMES_LINE}.`
 /** What kind of answer is expected, so that a name is heard as a name and an age as a number. Fixed texts only. */
 const HINTS: Record<string, string> = {
   full_name: NAME, child_name: NAME,
@@ -84,8 +86,48 @@ const HINTS: Record<string, string> = {
   city: 'קבוצה או יישוב: מיני גרביטי, גרביטי, גרביטי מתחילים, ביריה, מטה אשר, משגב, כרמיאל, יובלים, צורית, גילון, רקפת, עצמון, שכניה, צפת, ראש פינה, נהריה, חיפה.',
 }
 
+/** Steps that the paid hearing never gets: a phone number stays with the service it already goes to. */
+const NOT_IN_STUDIO = ['phone']
+const studioTerms = (hint: string) => (/name/.test(hint) ? NAME_TERMS : hint === 'child_age' ? [] : KEYTERMS)
+
+/**
+ * ElevenLabs' hearing, out of the plan that already pays for Nimrod. Previews
+ * only until Benny says yes. null: it could not hear, and the free one is used.
+ * `sure`: false when the service itself doubts a word.
+ */
+export async function hearInStudio(wav: ArrayBuffer, hint: string): Promise<{ text: string; sure: boolean } | null> {
+  const key = process.env.BOT_VOICE_API_KEY
+  if (!key || NOT_IN_STUDIO.includes(hint)) return null
+  const form = new FormData()
+  form.append('file', new Blob([wav], { type: 'audio/wav' }), 'q.wav')
+  form.append('model_id', 'scribe_v3')
+  form.append('language_code', 'he')
+  form.append('tag_audio_events', 'false')
+  if (hint === 'child_age') form.append('numbers_format', 'digits')
+  for (const t of studioTerms(hint)) form.append('keyterms', t)
+  try {
+    const res = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': key }, body: form, signal: AbortSignal.timeout(12_000) })
+    if (!res.ok) {
+      // Only the provider's short code, which says for example that the key may not transcribe.
+      const why = await res.json().then((d) => String(d?.detail?.status ?? d?.detail?.code ?? '').replace(/[^\w-]/g, '').slice(0, 40)).catch(() => '')
+      console.error('[bot/ai] studio hearing answered', res.status, why)
+      return null
+    }
+    const d = await res.json()
+    const words: number[] = Array.isArray(d?.words) ? d.words.filter((w: { type?: string; logprob?: number }) => w?.type === 'word' && typeof w.logprob === 'number').map((w: { logprob: number }) => w.logprob) : []
+    return { text: String(d?.text ?? '').trim().slice(0, 300), sure: !words.length || Math.min(...words) > -0.7 }
+  } catch (e) {
+    console.error('[bot/ai] studio hearing failed:', (e as Error).name)
+    return null
+  }
+}
+
 /** Speech to text. The recording lives in memory for this one call and is never stored or logged. */
-export async function transcribe(wav: ArrayBuffer, hint = 'talk'): Promise<{ ok: true; text: string } | { ok: false; reason: 'off' | 'busy' }> {
+export async function transcribe(wav: ArrayBuffer, hint = 'talk', ear: 'best' | 'free' = 'best'): Promise<{ ok: true; text: string; sure?: boolean } | { ok: false; reason: 'off' | 'busy' }> {
+  if (ear === 'best' && process.env.VERCEL_ENV === 'preview') {
+    const s = await hearInStudio(wav, hint)
+    if (s) return { ok: true, ...s }
+  }
   const key = process.env.GROQ_API_KEY
   if (!key) return process.env.VERCEL_ENV === 'preview' ? throughLive(wav, hint) : { ok: false, reason: 'off' }
   const form = new FormData()

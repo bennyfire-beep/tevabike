@@ -9,6 +9,7 @@ import type { BotAnswer } from '@/lib/bot/answer'
 import { aboutActivity, aloudForm, amountOf, fixField, formFor, formStep, plainly, readField, saidAgain, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
 import { asksActivities, closest, complete } from '@/lib/bot/lexicon'
 import { ASK_TO_REMEMBER, dropTalk, firstName, forget, readMemory, readTalk, saveMemory, saveTalk, wantsForget, welcomeBack, withSubject, type Subject } from '@/lib/bot/remember'
+import { knownName, nearNames } from '@/lib/bot/names'
 import { isNo, isYes } from '@/lib/bot/smalltalk'
 import { applyHints, changed, promptOf, readHints, readSignUp, tidy, wantsOut, type Hints, type SignUp } from '@/lib/bot/signup'
 import { aloud, canSay, nobodySpoke, numbers, pauseAfter, phoneHeard, said, sameWords, showPhone } from '@/lib/bot/spoken'
@@ -154,7 +155,12 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** The question now open was not understood once: what can be tapped is shown. */
   const [stuck, setStuck] = useState(false)
   /** "התכוונתם ל...?": the choice that a yes stands for. */
-  const guess = useRef<{ step: string; label: string } | null>(null)
+  const guess = useRef<{ step: string; label: string; said?: boolean } | null>(null)
+  /** The speech service was sure of what it just wrote. */
+  const heardWell = useRef(true)
+  /** A name or an age that was read back and confirmed. */
+  const confirmed = useRef('')
+  const doubts = useRef(0)
   /** Answers in a row that the bot had nothing for. */
   const lost = useRef(0)
   /** Times in a row that people near the phone were heard and not answered. */
@@ -185,7 +191,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** The phone is showing its own question about the microphone. */
   const [asking, setAsking] = useState(false)
   /** The newest version of what a sound that ends later has to call. */
-  const now = useRef<{ talk: (auto?: boolean) => void; heardText: (t: string) => void }>({ talk: () => {}, heardText: () => {} })
+  const now = useRef<{ talk: (auto?: boolean) => void; heardText: (t: string, sure?: boolean) => void }>({ talk: () => {}, heardText: () => {} })
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
@@ -525,7 +531,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   // ── registration for a weekly class ───────────────────────────────────────
   /** Asks the next question, aloud too when the conversation is spoken. */
   function put(st: Step | FormStep, text: string) {
-    setPicked([]); setStuck(false); guess.current = null; partOfPhone.current = ''
+    setPicked([]); setStuck(false); guess.current = null; doubts.current = 0; partOfPhone.current = ''
     add({ from: 'bot', text, link: st.link })
     perform(sayStep(st, text), byVoice.current)
   }
@@ -671,6 +677,19 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     return null
   }
 
+  /** A name nobody has, or an age that was heard badly, is read back before it is written. */
+  function doubt(st: Step | FormStep, kind: 'name' | 'age', value: string): boolean {
+    if (!spokenAnswer.current || confirmed.current === value) return false
+    const [first, ...rest] = value.split(' ')
+    if (heardWell.current && (kind === 'age' || knownName(value))) return false
+    guess.current = { step: st.id, label: value, said: true }
+    const near = kind === 'name' && !knownName(value) ? nearNames(first).map((n) => [n, ...rest].join(' ')) : []
+    const text = `שמעתי ${kind === 'age' ? `גיל ${value}` : value}. נכון?${++doubts.current > 1 ? ' אם לא, הכי בטוח לכתוב כאן למטה.' : ''}`
+    add({ from: 'bot', text, choices: ['כן', ...near] })
+    perform(text, byVoice.current)
+    return true
+  }
+
   function answer(raw: string, shown = raw) {
     const { reg, step } = current()
     if (!reg || !step) return
@@ -685,6 +704,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     add({ from: 'me', text: shown })
     setDraft('')
     const p = otherAge ? { ok: false as const, error: '' } : parseAnswer(step, tidy(step, raw))
+    if (p.ok && !swap && (step.id === 'child_name' || step.id === 'full_name' || step.id === 'child_age') && doubt(step, step.id === 'child_age' ? 'age' : 'name', p.value)) return
     const fix = !p.ok && !swap ? changed(reg.answers, more, step.id === 'confirm' ? raw : renamed(raw, reg.order[reg.order.length - 1] === 'full_name')) : null
     if (p.ok && step.id === 'confirm' && unfixed.current) { again(promptOf(step, reg.answers, hints)); return }
     if (!p.ok && !swap && !fix) {
@@ -729,6 +749,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     setDraft('')
     const redone = echoed.current ? saidAgain(x.f, x.got, x.order[x.order.length - 1], raw) : null
     const r = redone ? { ok: false as const, error: '' } : readField(st.field, raw)
+    if (r.ok && !redone && (st.field.kind === 'name' || st.field.kind === 'age') && doubt(st, st.field.kind, r.value)) return
     const fixed = redone ?? (r.ok ? null : fixField(x.f, x.got, renamed(raw, x.order[x.order.length - 1] === 'parent') || raw))
     if (r.ok && st.field.kind === 'confirm' && unfixed.current) { again(st.prompt); return }
     if (!r.ok && !fixed) {
@@ -804,7 +825,16 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const { reg, step } = current()
     const g = guess.current
     guess.current = null
-    if (g && reg && step?.id === g.step && isYes(v.replace(/[.,!]/g, '').trim())) { answer(g.label, shown); return }
+    if (g && reg && step?.id === g.step && isYes(v.replace(/[.,!]/g, '').trim())) { confirmed.current = g.label; answer(g.label, shown); return }
+    // "לא, אמיר": said again, or only "no".
+    const redo = g?.said && reg && step?.id === g.step ? /^(?:לא נכון|ממש לא|לא|טעות)(?:[,. ]+(?:אמרתי |זה |קוראים ל[והי] )?(.*))?$/.exec(v.trim()) : null
+    if (redo) {
+      const rest = (redo[1] ?? '').trim()
+      if (rest.length > 1) { answer(rest, shown); return }
+      add({ from: 'me', text: shown }); setDraft('')
+      const text = 'סליחה. אפשר להגיד שוב לאט, או לכתוב כאן למטה.'
+      add({ from: 'bot', text }); perform(text, byVoice.current); return
+    }
     if (g && step && isNo(v.replace(/[.,!]/g, '').trim())) { add({ from: 'me', text: shown }); setDraft(''); put(step, step.options ? `אז מה מתאים: ${orList(step.options.map((o) => o.label))}?` : step.prompt); return }
     const last = goOn.current
     goOn.current = null
@@ -906,7 +936,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** Something in it answers the question, or corrects an answer. */
   const fits = (st: Step | FormStep, text: string) => ('field' in st ? readField(st.field, text).ok && !['name', 'text'].includes(st.field.kind) : parseAnswer(st, tidy(st, text)).ok && !['child_name', 'full_name', 'city'].includes(st.id)) || Object.keys(readHints(text)).length > 0
 
-  function heardText(raw: string) {
+  function heardText(raw: string, sure = true) {
+    heardWell.current = sure
     const { step } = current()
     // The microphone caught the bot itself: not an answer.
     if (sameWords(raw, lastSaid.current)) { now.current.talk(true); return }
@@ -953,7 +984,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       const r = await fetch('/api/bot/voice', { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-bot-adult': '1', 'x-bot-hint': current().step?.id ?? 'talk', ...(preview ? { 'x-bot-sound': `opens=${micOpens()},ms=${Math.round((wav.byteLength - 44) / 32)},wait=${pace.current.wait},words=${pace.current.words},reply=${pace.current.reply},voice=${pace.current.voice},floor=${Math.round(lastLevels().floor * 1e5)},top=${Math.round(lastLevels().top * 1e5)}` } : {}) }, body: wav })
       const d = await r.json()
       pace.current = { ...pace.current, words: clock() - sent, reply: 0, voice: 0 }
-      if (r.ok && d.text) { setBusy(false); setMode('idle'); now.current.heardText(d.text); return }
+      if (r.ok && d.text) { setBusy(false); setMode('idle'); now.current.heardText(d.text, d.sure !== false); return }
       error = r.status === 422 || r.status === 400 ? SILENT : d.error ?? error
       if (r.status === 429) error = 'דיברנו הרבה, והשמיעה שלי צריכה לנוח כמה דקות. אפשר להמשיך בכתב, אני זוכר הכול.'
     } catch { /* the text above */ }

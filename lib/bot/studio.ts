@@ -6,7 +6,7 @@ import { pronounce } from '@/lib/bot/pronounce'
 
 const VOICE = 'ZiofZHcEBTn5sRySe5h8'
 const MODEL = 'eleven_v4_turbo'
-const URL_ = `wss://api.elevenlabs.io/v1/text-to-dialogue/stream-input?model_id=${MODEL}&output_format=mp3_44100_64&language_code=he`
+const urlFor = (format: string) => `wss://api.elevenlabs.io/v1/text-to-dialogue/stream-input?model_id=${MODEL}&output_format=${format}&language_code=he`
 export const MAX_SAY = 420
 
 export const studioKey = () => process.env.BOT_VOICE_API_KEY || null
@@ -20,7 +20,7 @@ export const forVoice = (s: string) => pronounce(s
   .replace(/[ \t]+/g, ' ').trim().slice(0, MAX_SAY))
 
 /** The whole sentence as an mp3. null: it could not be spoken. */
-export function sayInStudio(text: string, key: string, open: (url: string) => WebSocket = (u) => new WebSocket(u)): Promise<Buffer | null> {
+export function sayInStudio(text: string, key: string, open: (url: string) => WebSocket = (u) => new WebSocket(u), format = 'mp3_44100_64'): Promise<Buffer | null> {
   return new Promise((resolve) => {
     const parts: Buffer[] = []
     let over = false
@@ -34,7 +34,7 @@ export function sayInStudio(text: string, key: string, open: (url: string) => We
       resolve(!why && parts.length ? Buffer.concat(parts) : null)
     }
     const t = setTimeout(() => end('took too long'), 12_000)
-    try { ws = open(URL_) } catch { end('no connection'); return }
+    try { ws = open(urlFor(format)) } catch { end('no connection'); return }
     ws.onopen = () => {
       ws.send(JSON.stringify({ voices: [VOICE], xi_api_key: key }))
       ws.send(JSON.stringify({ inputs: [{ text: `${text} `, voice_id: VOICE }] }))

@@ -63,8 +63,8 @@ export function complete(raw: string): string {
 
 const LETTERS: Record<string, string> = { ט: 'ת', ק: 'כ', ח: 'כ', ך: 'כ', ש: 'ס', צ: 'ס', ץ: 'ס', ם: 'מ', ן: 'נ', ף: 'פ', ע: 'א', ה: 'א', ב: 'ו' }
 /** The way a word sounds: letters that are heard alike are one letter, and doubled ones are single. */
-const sound = (s: string) => [...s.replace(/["'׳״\u0591-\u05C7]/g, '')].map((c) => LETTERS[c] ?? c).join('').replace(/(.)\1+/g, '$1').replace(/(?<=.)[אוי](?=.)/g, '')
-function apart(a: string, b: string): number {
+export const sound = (s: string) => [...s.replace(/["'׳״\u0591-\u05C7]/g, '')].map((c) => LETTERS[c] ?? c).join('').replace(/(.)\1+/g, '$1').replace(/(?<=.)[אוי](?=.)/g, '')
+export function apart(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
     const next = [i]

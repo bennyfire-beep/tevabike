@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { transcribe, type Turn } from '@/lib/bot/ai'
+import { hearInStudio, transcribe, type Turn } from '@/lib/bot/ai'
 import { answerQuestion } from '@/lib/bot/answer'
 import { CLIP } from '@/lib/bot/sound-clip'
 import { EXAM } from '@/lib/bot/exam'
@@ -49,6 +49,36 @@ async function exam(n: number) {
   }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
 }
 
+/** Names and ages said by Nimrod, clean or as a phone hears them outdoors, and what each hearing wrote. Previews only. */
+const EAR: [hint: string, said: string, want: RegExp][] = [
+  ['child_name', 'אמיר', /^אמיר/], ['child_name', 'אמיר כהן', /^אמיר כהן/], ['child_name', 'נועה לוי', /^נועה לוי/], ['child_name', 'איתמר ברק', /^איתמר ברק/], ['child_name', 'ליבי אזולאי', /^ליבי אזולאי/],
+  ['child_name', 'עומרי', /^עומרי|^עמרי/], ['child_name', 'טליה', /^טליה/], ['child_name', 'קוראים לו יואב', /יואב/], ['child_name', 'הראל שגב', /^הראל שגב/], ['child_name', 'מיה', /^מיה|^מייה/],
+  ['child_age', 'שבע', /^\D*(7|שבע)\D*$/], ['child_age', 'תשע', /^\D*(9|תשע)\D*$/], ['child_age', 'בן אחת עשרה', /11|אחת[- ]עשרה/], ['child_age', 'שתים עשרה', /12|שתי?ים[- ]עשרה/], ['child_age', 'בת שמונה וחצי', /8|שמונה/],
+  ['child_age', 'שש עשרה', /16|שש[- ]עשרה/], ['child_age', 'הוא בן עשר', /10|עשר/], ['child_age', 'שלוש עשרה', /13|שלוש[- ]עשרה/], ['child_age', 'ארבע עשרה', /14|ארבע[- ]עשרה/], ['child_age', 'שש', /^\D*(6|שש)\D*$/],
+]
+const SET = 5
+async function ear(n: number, rough: boolean, free: boolean) {
+  const key = studioKey()
+  if (process.env.VERCEL_ENV === 'production' || !key) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  if (tooManyExams('all')) return NextResponse.json({ error: 'enough for today' }, { status: 429 })
+  const out = await Promise.all(EAR.slice(n * SET, (n + 1) * SET).map(async ([hint, said, want]) => {
+    const pcm = await sayInStudio(said, key, undefined, 'pcm_16000')
+    if (!pcm) return { said, error: 'no sound' }
+    const quiet = Buffer.alloc(8_000), sound = Buffer.concat([quiet, pcm.subarray(0, pcm.length - (pcm.length % 2)), quiet])
+    // Far from the phone, with wind: a quarter of the volume, noise, and no high tones.
+    if (rough) for (let i = 0, low = 0; i + 1 < sound.length; i += 2) { low += 0.45 * (sound.readInt16LE(i) * 0.25 + (Math.random() - 0.5) * 900 - low); sound.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(low))), i) }
+    const head = Buffer.alloc(44)
+    head.write('RIFF', 0); head.writeUInt32LE(36 + sound.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22)
+    head.writeUInt32LE(16_000, 24); head.writeUInt32LE(32_000, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(sound.length, 40)
+    const wav = new Uint8Array(Buffer.concat([head, sound])).buffer, t0 = Date.now()
+    const a = await hearInStudio(wav, hint), ms = Date.now() - t0
+    const b = free ? await transcribe(wav, hint, 'free') : null
+    const ok = (t?: string) => (t === undefined ? null : want.test(t.replace(/["'׳״.]/g, '').trim()))
+    return { said, studio: a?.text ?? null, sure: a?.sure, studioOk: ok(a?.text), ms, free: b ? (b.ok ? b.text : b.reason) : undefined, freeOk: b?.ok ? ok(b.text) : undefined }
+  }))
+  return NextResponse.json({ n, of: EAR.length / SET, rough, out }, { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+}
+
 /** How long turning speech into words takes, with a made-up sound of so many seconds. Previews only. */
 async function pace(seconds: number) {
   if (process.env.VERCEL_ENV === 'production') return NextResponse.json({ error: 'not found' }, { status: 404 })
@@ -79,6 +109,8 @@ export async function GET(req: NextRequest) {
   if (heard) { if (preview && /^[0-3][01][01]$/.test(heard)) console.log('[bot/sound]', heard); return new Response(null, { status: 204 }) }
   const hear = req.nextUrl.searchParams.get('hear')
   if (hear !== null) return pace(Math.min(10, Math.max(1, Number(hear) || 2)))
+  const names = req.nextUrl.searchParams.get('ear')
+  if (names !== null) return ear(Math.min(3, Math.max(0, Number(names) || 0)), req.nextUrl.searchParams.has('rough'), req.nextUrl.searchParams.has('free'))
   const e = req.nextUrl.searchParams.get('exam')
   if (e !== null) return exam(Number(e))
   // One fixed question for the smart brain, through the same meter and limits as a visitor: does it answer here?
