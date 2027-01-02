@@ -17,17 +17,21 @@ type Reg = {
   rider_first_name: string; rider_last_name: string; rider_age: string; rider_group: string | null
   parent_name: string; parent_phone: string; parent_email: string; parent_volunteer: boolean
   allergies: string; medical_notes: string; photo_consent: boolean; amount: number
-  document_number: string | null; whatsapp_consent: boolean
+  document_number: string | null; icredit_sale_id: string | null; whatsapp_consent: boolean
 }
 type Vol = { id: string; created_at: string; edition: string; parent_name: string; parent_phone: string; rider_name: string | null; note: string | null }
 
 const STATUS: Record<Reg['status'], { label: string; color: string }> = {
   paid: { label: 'שולם', color: '#b5e853' },
   pending: { label: 'לא השלים תשלום', color: '#f5bf1a' },
-  cancelled: { label: 'בוטל', color: '#7a8f7d' },
+  cancelled: { label: 'התשלום נכשל', color: '#7a8f7d' },
 }
 const fmt = (iso: string) => new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 const fmtEdition = (d: string) => d.split('-').reverse().join('.')
+
+type Filter = 'paid' | 'pending' | 'cancelled' | 'no_invoice' | 'all'
+const FILTERS: [Filter, string][] = [['paid', 'שולם'], ['pending', 'לא השלים תשלום'], ['cancelled', 'התשלום נכשל'], ['no_invoice', 'חסרה חשבונית'], ['all', 'הכול']]
+const noInvoice = (r: Reg) => r.status === 'paid' && !r.document_number
 
 export default function OpenSessionAdminPage() {
   const user = useCoordinator()
@@ -35,12 +39,13 @@ export default function OpenSessionAdminPage() {
   const [vols, setVols] = useState<Vol[]>([])
   const [loading, setLoading] = useState(true)
   const [edition, setEdition] = useState(EDITION)
-  const [filter, setFilter] = useState<'paid' | 'pending' | 'all'>('paid')
+  const [filter, setFilter] = useState<Filter>('paid')
+  const [busy, setBusy] = useState('')
 
   const load = useCallback(() => {
     Promise.all([
       supabase.from(TABLE)
-        .select('id, created_at, edition, status, is_test, rider_first_name, rider_last_name, rider_age, rider_group, parent_name, parent_phone, parent_email, parent_volunteer, allergies, medical_notes, photo_consent, amount, document_number, whatsapp_consent')
+        .select('id, created_at, edition, status, is_test, rider_first_name, rider_last_name, rider_age, rider_group, parent_name, parent_phone, parent_email, parent_volunteer, allergies, medical_notes, photo_consent, amount, document_number, icredit_sale_id, whatsapp_consent')
         .order('created_at', { ascending: true }),
       supabase.from(VOLUNTEERS_TABLE).select('id, created_at, edition, parent_name, parent_phone, rider_name, note').order('created_at', { ascending: true }),
     ]).then(([r, v]) => {
@@ -55,8 +60,8 @@ export default function OpenSessionAdminPage() {
     () => [...new Set([EDITION, ...regs.map((r) => r.edition), ...vols.map((v) => v.edition)])].sort().reverse(),
     [regs, vols]
   )
-  const inEdition = useMemo(() => regs.filter((r) => r.edition === edition && !r.is_test && r.status !== 'cancelled'), [regs, edition])
-  const visible = inEdition.filter((r) => filter === 'all' || r.status === filter)
+  const inEdition = useMemo(() => regs.filter((r) => r.edition === edition && !r.is_test), [regs, edition])
+  const visible = inEdition.filter((r) => filter === 'all' || (filter === 'no_invoice' ? noInvoice(r) : r.status === filter))
   const paid = inEdition.filter((r) => r.status === 'paid')
 
   // Volunteers: the short form, plus paid registrations whose parent ticked the box.
@@ -66,6 +71,28 @@ export default function OpenSessionAdminPage() {
   ], [vols, paid, edition])
 
   if (!user) return null
+
+  // Payments outside the site (Bit). A row iCredit confirmed is never touched.
+  async function save(r: Reg, patch: Record<string, unknown>) {
+    setBusy(r.id)
+    const { data, error } = await supabase.from(TABLE).update(patch).eq('id', r.id).eq('status', r.status).is('icredit_sale_id', null).select('id')
+    if (error || !data?.length) alert('השמירה נכשלה. לרענן את העמוד ולנסות שוב.')
+    setBusy('')
+    load()
+  }
+  const who = (r: Reg) => `${r.rider_first_name} ${r.rider_last_name}`
+  const markPaid = (r: Reg) => {
+    const twin = paid.some((p) => who(p).trim() === who(r).trim())
+    if (confirm(`${twin ? `שימו לב: ${who(r)} כבר מופיע/ה כמי ששילם/ה.\n` : ''}לסמן ש${who(r)} שילם/ה ${r.amount} ₪ בביט?`))
+      save(r, { status: 'paid', paid_at: new Date().toISOString(), paid_amount: r.amount })
+  }
+  const unmark = (r: Reg) => {
+    if (confirm(`לבטל את סימון התשלום של ${who(r)}?`)) save(r, { status: 'pending', paid_at: null, paid_amount: null })
+  }
+  const addInvoice = (r: Reg) => {
+    const n = prompt(`מספר החשבונית מרווחית עבור ${who(r)}:`)?.trim()
+    if (n) save(r, { document_number: n.slice(0, 40) })
+  }
 
   const csv = () => downloadCsv(`open-session-${edition}.csv`,
     ['סטטוס', 'רוכב/ת', 'גיל', 'קבוצה', 'הורה', 'טלפון הורה', 'מייל', 'מתנדב/ת', 'אלרגיות', 'רפואי', 'צילום', 'וואטסאפ', 'סכום', 'חשבונית'],
@@ -117,9 +144,9 @@ export default function OpenSessionAdminPage() {
 
       <h2 style={{ fontSize: 18, fontWeight: 800, margin: '8px 0 0' }}>🚵 רוכבים</h2>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {(['paid', 'pending', 'all'] as const).map((f) => (
+        {FILTERS.map(([f, label]) => (
           <button key={f} onClick={() => setFilter(f)} style={pill(filter === f)}>
-            {f === 'paid' ? 'שולם' : f === 'pending' ? 'לא השלים תשלום' : 'הכול'}
+            {label} ({inEdition.filter((r) => f === 'all' || (f === 'no_invoice' ? noInvoice(r) : r.status === f)).length})
           </button>
         ))}
         <button onClick={csv} style={pill(false)}>⬇️ ייצוא ל-CSV</button>
@@ -138,6 +165,16 @@ export default function OpenSessionAdminPage() {
                 <div>אלרגיות: {r.allergies} · רפואי: {r.medical_notes}</div>
                 <div>צילום: {r.photo_consent ? 'מאשר' : 'לא מאשר'} · וואטסאפ: {r.whatsapp_consent ? 'מאשר' : 'מייל בלבד'} · נרשם {fmt(r.created_at)}{r.document_number ? ` · חשבונית ${r.document_number}` : ''}</div>
               </div>
+              {!r.icredit_sale_id && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                  {r.status !== 'paid'
+                    ? <button disabled={busy === r.id} onClick={() => markPaid(r)} style={pill(true)}>✓ שילם בביט</button>
+                    : !r.document_number && <>
+                        <button disabled={busy === r.id} onClick={() => addInvoice(r)} style={pill(true)}>הוספת מספר חשבונית</button>
+                        <button disabled={busy === r.id} onClick={() => unmark(r)} style={pill(false)}>ביטול הסימון</button>
+                      </>}
+                </div>
+              )}
             </div>
           ))}
         </div>

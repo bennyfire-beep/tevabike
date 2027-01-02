@@ -14,6 +14,10 @@ const COLUMNS = 'id, created_at, updated_at, title, details, status, due_date, a
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 const bad = (error: string) => ({ ok: false as const, error })
 
+// Only Tal has a personal connection. Everyone else uses the open one, app/api/mcp.
+const CONNECTED = ['9f942d4e-898a-457f-96bb-44bae5488015']
+export const mayConnect = (userId: string) => CONNECTED.includes(userId)
+
 export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 
 function validDate(v: string) {
@@ -108,7 +112,7 @@ export async function personForKey(db: AdminDb, key: string): Promise<{ me: Memb
   if (!/^[A-Za-z0-9_-]{43}$/.test(key)) return null
   const { data, error } = await db.from('staff_ai_keys').select('id, user_id').eq('key_hash', hash(key)).is('revoked_at', null).maybeSingle()
   check(error)
-  if (!data) return null
+  if (!data || !mayConnect(data.user_id)) return null
   const team = await members(db)
   const me = team.find((m) => m.id === data.user_id)
   if (!me) return null

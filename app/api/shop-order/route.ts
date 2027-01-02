@@ -11,15 +11,13 @@ import { MAX_DESCRIPTION, TABLE, payPath } from '@/lib/payment-links'
 import { splitFullName } from '@/lib/full-name'
 import { newCode, shopPayUrl } from '@/lib/payment-links-server'
 import { PRODUCT_PRICES } from '@/lib/shop-order-payment'
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_COST } from '@/lib/shop-products'
 
 export const dynamic = 'force-dynamic'
 
 const VALID_SLUGS = ['spank-spoon-35', 'spank-spike-33-grip', 'spank-spoon-pedals', 'ixs_carve_2_knee_guards']
 // אין יותר איסוף עצמי — כל הזמנה יוצאת במשלוח.
 const VALID_FULFILLMENT = ['delivery']
-
-const SHIPPING_COST = 35
-const FREE_SHIPPING_THRESHOLD = 600
 
 const MAX_SHORT = 100
 const MAX_PHONE = 30
