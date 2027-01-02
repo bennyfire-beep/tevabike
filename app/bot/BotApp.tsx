@@ -508,7 +508,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     } else if (a.card) add({ from: 'bot', card: a.card })
     else {
       // Registering is a parent's step, so a child gets that answer and not the list.
-      if (a.go === 'register' && who === 'kid') say = KID_REGISTER
+      if (a.go === 'register' && who === 'kid') say = asksActivities(q) ? `${a.text.replace(/ על מה לספר[^?]*\?$/, '')} להרשמה צריך הורה: הוא ילחץ למטה על "אני ההורה".` : KID_REGISTER
       add({ from: 'bot', text: say })
     }
     if (a.go === 'register' && who !== 'kid') { add({ from: 'bot', show: 'activities' }); choosing.current = true }
