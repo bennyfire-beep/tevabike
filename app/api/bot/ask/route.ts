@@ -23,10 +23,10 @@ const dayIsFull = throttle(90, 24 * 60 * 60_000)
 
 const OFFERS = ['register', 'tricks', 'results', 'cancel'] as const
 
-/** The last lines of this conversation, as the visitor's own phone keeps them. Nothing is kept here. */
+/** This whole conversation, as the visitor's own phone keeps it. Nothing is kept here. */
 function readHistory(raw: unknown): Turn[] {
   if (!Array.isArray(raw)) return []
-  return raw.slice(-12).flatMap((t): Turn[] =>
+  return raw.slice(-60).flatMap((t): Turn[] =>
     (t?.who === 'user' || t?.who === 'bot') && typeof t.text === 'string' ? [{ who: t.who, text: t.text.slice(0, 700) }] : [])
 }
 
@@ -37,10 +37,13 @@ export async function POST(req: NextRequest) {
   const ip = clientIp(req)
   if (tooMany(ip)) return NextResponse.json({ text: 'שאלתם הרבה בזמן קצר! חכו כמה דקות ונמשיך.', by: 'unsure' }, { status: 429 })
   const history = readHistory(body?.history)
+  // What the app is in the middle of, and what was talked about last time: ids and short subjects, no one's details.
+  const doing = typeof body?.doing === 'string' ? body.doing.slice(0, 60) : undefined
+  const before = Array.isArray(body?.before) ? body.before.filter((x: unknown) => typeof x === 'string').slice(0, 4).map((x: string) => x.slice(0, 60)) : undefined
   const offer = OFFERS.find((x) => x === body?.offer)
 
   // Free AI answers are for adults and parents only (the provider's terms).
-  const options = { ai: body?.adult === true, history, offer, visitor: ip, spoken: body?.spoken === true, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') }
+  const options = { ai: body?.adult === true, history, offer, doing, before, visitor: ip, spoken: body?.spoken === true, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') }
   const full = async (onPart?: (t: string) => void) => {
     const a = await answerQuestion(question, { ...options, onPart })
     delete a.usd

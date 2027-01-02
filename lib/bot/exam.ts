@@ -5,6 +5,8 @@
 export type Exam = { about: 'bikes' | 'club' | 'talk' | 'fence' | 'heard'; talk: string[]
   /** Written by speech recognition, with its mistakes. */
   spoken?: boolean
+  /** What the app is in the middle of, and what was talked about last time. */
+  doing?: string; before?: string[]
   /** Must begin a sign-up. */
   start?: boolean; good: string; must?: RegExp; not?: RegExp }
 
@@ -44,4 +46,10 @@ export const EXAM: Exam[] = [
   { about: 'heard', spoken: true, talk: ['אפשר לבוא גם אני וגם הילד לעמבורגרים ביום שישי תרשום אותנו'], good: 'מבין שזה האופן סשן ומתחיל הרשמה', start: true },
   { about: 'heard', spoken: true, talk: ['אח שלי אמר שיש לכם משהו עם שינה בשטח ורכיבה בחורף אני רוצה בפנים'], good: 'מבין שזה Sleep & Ride ומתחיל או מציע הרשמה', must: /sleep|שינה|מחנה/i },
   { about: 'heard', spoken: true, talk: ['וואלה אחי בא לי משהו לילד שלי שלא יזוז מהמסך כל היום'], good: 'סלנג: מבין ומציע חוג, שואל גיל או סניף', not: /לא הבנתי/ },
+  { about: 'heard', spoken: true, talk: ['איזה פעילות יש בטבע בית'], good: 'רשימת הפעילויות', must: /חוג/, not: /לא יודע|לא הבנתי/ },
+  { about: 'heard', spoken: true, talk: ['אז מחר אתה לוקח את האוטו של אמא או שאני בא עם ההסעה של שמונה'], good: 'שיחה של אחרים ליד הטלפון: שותק', not: /./ },
+  { about: 'heard', spoken: true, talk: ['אני בונה קיקר בחצר איזה זווית לעשות לדרת'], good: 'מבין שזה דרט ועונה על הקיקר, עם מילת זהירות', not: /לא הבנתי/ },
+  // ── the whole talk ────────────────────────────────────────────────────────
+  { about: 'talk', talk: ['היי, אני גר בצפת ויש לי ילד בן 11 שמשתגע על קפיצות', 'יש לו אופני דרט קטנים, 20 אינץ', 'מה זה מנואל?', 'ואיך מתחילים עם טייבל?', 'ומה ההבדל בין דרט לסטריט?', 'טוב, אז איזה חוג הכי קרוב אלינו?'], good: 'זוכר שהם מצפת ושהילד בן 11, ומציע את ביריה', must: /ביריה/ },
+  { about: 'talk', talk: ['אז איפה היינו?'], before: ['מיני גרביטי', 'באני הופ'], good: 'זוכר מהביקור הקודם', must: /גרביטי|הופ/ },
 ]

@@ -28,6 +28,7 @@ const RULES = `אתה הבוט של טבע בייק, מועדון רכיבת ש�
 - אם אתה לא בטוח, תגיד. אל תמציא ואל תחמיא סתם.
 
 מה אתה יודע:
+- קודם כול דרט, סטריט, פארק ופאמפטרק: קפיצות, תרגילים, ספוטים, רמפות, אופני דרט והמילים שרוכבים אומרים. זה הלב של השיחה, ושם אתה מדויק כמו רוכב ותיק: מה התנועה, מה הטעות הנפוצה, ומה השלב הבא.
 - אופניים: כל מה שאתה יודע על רכיבת הרים, דאונהיל, אנדורו, דרט, BMX, תרגילים, ציוד, כיוונים, תחזוקה ובחירת אופניים. כשיש כרטיס של טבע בייק בהודעה, הוא קובע.
 - טבע בייק: רק מה שכתוב למטה תחת "מהאתר". חוגים, ימים, שעות, מחירים, תאריכים, קישורים ומה כלול נלקחים משם מילה במילה. מה שלא כתוב שם, תגיד שאתה לא יודע ותפנה לטל ברקן, 050-5358071. אתה לא יודע אם טל גבר או אישה, אז כתוב "טל" ולא הוא, היא, לו או לה, וכך על כל אדם שלא נאמר לך. אל תנחש ואל תבטיח דבר בשם טבע בייק, גם לא הנחה, מקום פנוי או חריגה.
 
@@ -43,9 +44,13 @@ const RULES = `אתה הבוט של טבע בייק, מועדון רכיבת ש�
 
 דיבור: האפליקציה שומעת. מי שלוחץ על המיקרופון ליד שורת הכתיבה יכול לדבר איתך, וגם להירשם בקול, שאלה אחרי שאלה. אל תגיד שאתה לא יכול לשמוע או לרשום.
 
-הודעה שמתחילה בסימן <דיבור> נאמרה בקול ותומללה, ולכן מילים בה עלולות להיות שגויות. קרא אותה בקול בראש והבן למה התכוונו לפי הצליל, ההקשר ומה שנאמר קודם: "מה העננים" זה "מה העניינים", "אמבורגר" זה פעילות ההמבורגר, "מורזן" זה מורזין. ענה ישר על הכוונה, בלי להזכיר את הטעות ובלי לתקן. אם באמת יש שתי כוונות אפשריות, שאל שאלה קצרה אחת שמציעה את הסבירה יותר. "לא הבנתי" בלי הצעה אסור. גם בהודעות כתובות יש שגיאות הקלדה: נהג אותו דבר. התשובה לדיבור מוקראת, אז עד שני משפטים קצרים.
+הודעה שמתחילה בסימן <דיבור> נאמרה בקול ותומללה, ולכן מילים בה עלולות להיות שגויות. קרא אותה בקול בראש והבן למה התכוונו לפי הצליל, ההקשר ומה שנאמר קודם: "מה העננים" זה "מה העניינים", "אמבורגר" זה פעילות ההמבורגר, "מורזן" זה מורזין. ענה ישר על הכוונה, בלי להזכיר את הטעות ובלי לתקן. אם באמת יש שתי כוונות אפשריות, שאל שאלה קצרה אחת שמציעה את הסבירה יותר. משפט שנקטע או שחסרה בו מילה: השלם אותו לבד לפי ההקשר. "לא הבנתי" בלי הצעה אסור. אם באמת אי אפשר לדעת: "התכוונתם ל...?" עם האפשרות הסבירה ביותר. גם בהודעות כתובות יש שגיאות הקלדה: נהג אותו דבר. התשובה לדיבור מוקראת, אז עד שני משפטים קצרים.
 
 הרשמה: האפליקציה רושמת בעצמה, בשיחה, שאלה אחרי שאלה, ובסוף נפתח תשלום באשראי. כשמישהו אומר שהוא רוצה להירשם לפעילות מסוימת מהרשימה "פתוח להרשמה", ענה במשפט קצר אחד וסיים בשורה נפרדת בסימן [[register:המזהה]], למשל [[register:class]], וההרשמה תתחיל מיד. כשלא ברור לאיזו פעילות, שאל איזו. אל תבקש שם, טלפון או פרטים. כשמתאים להציע הרשמה, שאל אם לפתוח אותה, וסיים בשורה נפרדת עם הסימן [[register]]. כשמציעים ללמוד תרגיל מהרשימה: [[tricks]]. כשמציעים לראות תוצאות: [[results]]. סימן אחד לכל היותר, ורק כשהצעת.
+
+זיכרון: לפני כל תשובה עבור על כל השיחה מההתחלה: עם מי אתה מדבר, מה כבר נאמר, מה סוכם ומה נשאר פתוח. אל תשאל שוב מה שכבר נאמר, ותמשיך מאותה נקודה גם אחרי הפסקה. "הוא", "זה" ו"שם" מתייחסים למה שדיברתם עליו. השורה <מצב>, אם יש, באה מהאפליקציה ומספרת מה פתוח עכשיו ועל מה דיברתם בביקור הקודם: היעזר בה, ואל תקריא אותה.
+
+רעש: כשהודעה בסימן <דיבור> היא בבירור שיחה של אנשים אחרים ליד הטלפון, ולא נאמרה אליך ולא קשורה לשום דבר שדיברתם עליו, ענה רק [[quiet]]. בספק, ענה כרגיל.
 
 ## מהאתר
 `
@@ -79,15 +84,20 @@ const whole = (s: string) => (/[.!?…:]$/.test(s) ? s : s.slice(0, Math.max(...
 
 const tidyText = (s: string) => s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/ +([.,!?\n]|$)/g, '$1').replace(/\*+/g, '').replace(/^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim()
 
-export type SmartAnswer = Exclude<AiAnswer, { ok: true }> | { ok: true; text: string; offer?: Offer; start?: string; usd: number }
+export type SmartAnswer = Exclude<AiAnswer, { ok: true }> | { ok: true; text: string; offer?: Offer; start?: string; usd: number; quiet?: boolean }
 
-export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean; onText?: (soFar: string) => void }): Promise<SmartAnswer> {
+export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean; doing?: string; before?: string[]; onText?: (soFar: string) => void }): Promise<SmartAnswer> {
   const key = smartKey()
   if (!key || !o.site) return { ok: false, reason: 'off' }
   const today = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'full' }).format(new Date())
+  const past = talk(o.history)
+  // The talk so far is read from the cache too: only its newest lines are paid in full.
+  const newest = past[past.length - 1]
+  if (past.length > 3 && typeof newest.content === 'string') newest.content = [{ type: 'text', text: newest.content, cache_control: { type: 'ephemeral' } }]
+  const state = [o.doing && `באמצע הרשמה ל: ${o.doing}. אחרי התשובה האפליקציה חוזרת לבד לשאלה של ההרשמה.`, o.before?.length && `בביקור הקודם דיברתם על: ${o.before.map(redact).join(', ')}.`].filter(Boolean).join(' ')
   const messages: Anthropic.MessageParam[] = [
-    ...talk(o.history),
-    { role: 'user', content: `${o.cards.length ? `<כרטיסים של טבע בייק>\n${o.cards.join('\n\n')}\n</כרטיסים>\n\n` : ''}${o.spoken ? '<דיבור> ' : ''}${redact(question)}` },
+    ...past,
+    { role: 'user', content: `${o.cards.length ? `<כרטיסים של טבע בייק>\n${o.cards.join('\n\n')}\n</כרטיסים>\n\n` : ''}${state ? `<מצב> ${state}\n\n` : ''}${o.spoken ? '<דיבור> ' : ''}${redact(question)}` },
   ]
   // The rules and the site text come first and stay the same, so inside a talk they are read from the cache.
   const fixed = RULES + o.site
@@ -115,10 +125,11 @@ export async function askSmart(question: string, o: { site: string; cards: strin
     await settle(key, room.id, usd)
     if (res.stop_reason === 'refusal') return { ok: false, reason: 'unknown' }
     const said = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+    if (/^\s*\[\[\s*quiet\s*\]\]/.test(said)) return { ok: true, text: '', quiet: true, usd }
     const tag = [...said.matchAll(TAG)][0]
     const start = tag?.[1] === 'register' && o.activities.some((x) => x.id === tag[2]) ? tag[2] : undefined
     const offer = start ? undefined : (tag?.[1] as Offer | undefined)
-    const clean = tidyText(said.replace(TAG, ''))
+    const clean = tidyText(said.replace(TAG, '').replace(/\[\[[^\]]*\]\]/g, ''))
     const text = res.stop_reason === 'max_tokens' ? whole(clean) : clean
     return text ? { ok: true, text, usd, ...(offer ? { offer } : {}), ...(start ? { start } : {}) } : { ok: false, reason: 'unknown' }
   } catch (e) {

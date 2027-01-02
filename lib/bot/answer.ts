@@ -12,6 +12,7 @@ import { classLines, pickInfo, quoteLines, readPublicInfo } from '@/lib/bot/publ
 import { SOURCES } from '@/lib/bot/results'
 import { NEXT_LINE, aboutBot, greetingFor, isNo, isYes, readSmallTalk, smallTalk, type Offer } from '@/lib/bot/smalltalk'
 import { cardText, findCards } from '@/lib/bot/tricks'
+import { asksActivities, complete } from '@/lib/bot/lexicon'
 import { isPrivateTopic } from '@/lib/not-public'
 import { HELP_CONTACT } from '@/lib/register-bot'
 
@@ -30,6 +31,8 @@ export type BotAnswer = {
   by: 'fence' | 'talk' | 'results' | 'app' | 'card' | 'site' | 'ai' | 'smart' | 'unsure'
   /** What a smart answer cost, for the tests only; the route takes it off. */
   usd?: number
+  /** People talked near the phone, not to the bot: it says nothing and keeps listening. */
+  quiet?: boolean
 }
 
 const RESULTS = /(מי|מה).{0,14}(ראשון|ראשונה|שני|שנייה|שלישי|שלישית|מוביל|מובילה|זכה|זכתה|ניצח|ניצחה|אלוף|אלופת|אלופה|במקום)|דירוג|דירוגים|תוצאות|(מי|מיהו|מיהי).{0,10}הכי (טוב|טובה|מהיר|מהירה|חזק|חזקה)|גביע העולם|אליפות|אלוף העולם|אלופת העולם|world cup|ranking|standings|champion/i
@@ -71,6 +74,10 @@ type Options = {
   visitor?: string
   /** The message came through speech recognition and may hold misheard words. */
   spoken?: boolean
+  /** The activity whose registration is open now (its id, or 'class'). */
+  doing?: string
+  /** Subjects of the previous visit, kept on the visitor's own phone. */
+  before?: string[]
   /** Called with each full sentence of a smart answer as soon as it is written and checked, so it can be read aloud at once. */
   onPart?: (text: string) => void
 }
@@ -79,12 +86,13 @@ type Options = {
 const DEEPER = /לא (מצליח|מצליחה|מצליחים|עולה|יוצא|עובד|הולך|מתרומם)|למה|מפחד|פחד|עדיף|כדאי|ההבדל|או ש|מה עם|מתאים|אבל|אצלי|הבן|הבת|הילד/
 
 /** Short questions that a card or the site's own lines answer in full stay free and exact. */
-function smartFits(q: string): boolean {
+function smartFits(q: string, spoken = false): boolean {
   const n = q.split(' ').length
   if (GAME.test(q)) return false
   if (DEEPER.test(q)) return true
   if (n <= 7 && /חוג|סניף|אימו[ןנ]/.test(q) && /כמה|מחיר|עלות|עולה|מתי|יום|ימים|שעה|שעות|איפה/.test(q)) return false
-  if (n <= 6 && !CLUB.test(q) && (findCards(q)[0]?.score ?? 0) >= 2) return false
+  // Said aloud, even a short question gets a real answer, with the card as its source.
+  if (!spoken && n <= 6 && !CLUB.test(q) && (findCards(q)[0]?.score ?? 0) >= 2) return false
   return !LEARN.test(q) || n > 5
 }
 
@@ -107,7 +115,8 @@ async function smart(q: string, o: Options): Promise<BotAnswer | null> {
     o.onPart(upTo.slice(given.length).trim())
     given = upTo
   }
-  const a = await askSmart(q, { onText: o.onPart ? hand : undefined, site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken })
+  const a = await askSmart(q, { onText: o.onPart ? hand : undefined, site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken, doing: list.find((x) => x.id === o.doing)?.line.split(': ')[1]?.split(',')[0], before: o.before })
+  if (a.ok && a.quiet) return { by: 'smart', text: '', quiet: true, usd: a.usd }
   if (!a.ok) return given ? { by: 'smart', text: given } : null
   if (!fine(a.text)) {
     // Sentences that were checked and already said stay; the rest is dropped.
@@ -119,7 +128,7 @@ async function smart(q: string, o: Options): Promise<BotAnswer | null> {
 }
 
 export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer> {
-  const whole = norm(raw)
+  const whole = norm(o.spoken ? complete(raw) : raw)
   const fence = blockedAnswer(whole)
   if (fence) return { text: fence.text, by: 'fence' }
   if (isPrivateTopic(whole)) return { text: UNSURE, by: 'unsure' }
@@ -153,6 +162,16 @@ export async function answerQuestion(raw: string, o: Options): Promise<BotAnswer
   return hello && a.text ? { ...a, text: hello + a.text } : a
 }
 
+/** What is open now, by name, so it can be said aloud too. */
+async function whatIsOpen(): Promise<BotAnswer> {
+  const open = (await readActivities().catch(() => [])).map((a) => a.title)
+  const names = open.slice(0, 5)
+  const text = names.length
+    ? `יש חוג שבועי לילדים, לנוער ולמבוגרים. ועכשיו פתוחים גם: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} ו${/^[א-ת]/.test(names[names.length - 1]) ? '' : '-'}${names[names.length - 1]}` : names[0]}${open.length > 5 ? ', ועוד' : ''}. על מה לספר, או לאיזו לרשום?`
+    : 'יש חוג שבועי לילדים, לנוער ולמבוגרים, ופעילויות מיוחדות לאורך השנה. על מה לספר?'
+  return { by: 'app', go: 'register', text }
+}
+
 function offered(offer: Offer): BotAnswer {
   if (offer === 'cancel') return { by: 'site', offer, text: 'מה תרצו לבטל: חוג, טיול או פעילות אחרת?' }
   if (offer === 'register') return { by: 'app', go: 'register', text: REGISTER_TEXT }
@@ -166,6 +185,7 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
     // A second message that is about something else ends the subject.
     if (!c.ask || CANCEL.test(asked)) return { by: 'site', text: c.text, ...(c.ask ? { offer: 'cancel' as const } : {}) }
   }
+  if (asksActivities(asked)) return whatIsOpen()
   const mine = (o.history ?? []).filter((t) => t.who === 'user').map((t) => t.text)
   const q = withContext(asked, mine)
   if (RESULTS.test(q)) {
@@ -182,7 +202,7 @@ async function answerSubject(asked: string, o: Options): Promise<BotAnswer> {
   if (MAKE.test(q)) return { by: 'talk', text: 'את זה אני לא עושה. אני כאן כדי לענות על שאלות על טבע בייק ועל רכיבה, ולרשום אתכם לפעילות.' }
   const long = q.split(' ').length > 9 && ASKING.test(q)
   if (REGISTER.test(q) && !(long && o.visitor && smartKey())) return { by: 'app', go: 'register', text: REGISTER_TEXT }
-  if (smartFits(q)) {
+  if (smartFits(q, o.spoken)) {
     const s = await smart(q, o)
     if (s) return s
   }

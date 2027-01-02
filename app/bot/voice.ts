@@ -141,6 +141,8 @@ type Options = {
   over?: () => void
   /** How many seconds of silence mean that the answer is over. */
   pause?: number
+  /** Free talk: in the middle of a long sentence people stop to think, so the silence may be longer. */
+  free?: boolean
 }
 
 /**
@@ -227,7 +229,7 @@ export async function record(onLevel: (l: number) => void, done: (sound: ArrayBu
     if (heard) seconds += len
     else trim(len)
     onLevel(Math.min(1, Math.sqrt(rms) * 2.3 * (talking ? 1 : 0.4)))
-    if (seconds >= MAX_SECONDS || (heard && quiet > (spoken < 0.25 ? Math.max(pause, 1.1) : pause)) || (!heard && waited > wait)) end(true)
+    if (seconds >= MAX_SECONDS || (heard && quiet > (spoken < 0.25 ? Math.max(pause, 1.1) : o.free && spoken > 2 ? pause + 0.35 : pause)) || (!heard && waited > wait)) end(true)
   }
   // During a phone call the microphone opens and gives nothing at all.
   const watch = setTimeout(() => { if (!waited) end(true) }, 2500)

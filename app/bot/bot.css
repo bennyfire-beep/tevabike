@@ -121,3 +121,5 @@
 .tb-sound h1 { margin: 0; font-size: 26px; font-weight: 800; }
 .tb-sound a { justify-self: center; padding: 12px; color: #A81E6C; font-weight: 700; }
 .tb-sound button:disabled { opacity: .45; }
+.tb-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tb-picks button { min-height: 44px; padding: 6px 16px; border: 1.5px solid #D4288A; border-radius: 22px; background: #fff; color: #A81E6C; font-weight: 700; }

@@ -7,9 +7,12 @@ import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
 import { aboutActivity, aloudForm, amountOf, fixField, formFor, formStep, plainly, readField, saidAgain, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
+import { asksActivities, closest, complete } from '@/lib/bot/lexicon'
+import { ASK_TO_REMEMBER, dropTalk, firstName, forget, readMemory, readTalk, saveMemory, saveTalk, wantsForget, welcomeBack, withSubject, type Subject } from '@/lib/bot/remember'
+import { isNo, isYes } from '@/lib/bot/smalltalk'
 import { applyHints, changed, promptOf, readHints, readSignUp, tidy, wantsOut, type Hints, type SignUp } from '@/lib/bot/signup'
 import { aloud, canSay, nobodySpoke, numbers, pauseAfter, phoneHeard, said, sameWords, showPhone } from '@/lib/bot/spoken'
-import { CARDS, GROUPS, type Card } from '@/lib/bot/tricks'
+import { CARDS, findCards, GROUPS, type Card } from '@/lib/bot/tricks'
 import { payPath } from '@/lib/payment-links'
 import { HELP_CONTACT, isQuestion, nextStep, parseAnswer, type Answers, type Step, type StepId } from '@/lib/register-bot'
 import './bot.css'
@@ -29,6 +32,8 @@ type Item = {
   /** Show these activities only. */
   only?: string[]
   link?: { href: string; label: string }
+  /** Buttons that say something for the visitor. */
+  choices?: string[]
 }
 /** A registration in the middle: for a weekly class, or for an activity with a form of its own. */
 type Reg = { answers: Answers; order: StepId[]; id: string; hints: Hints; form?: { f: Form; activity: Activity; got: Got; order: string[]; prices: Prices | null } }
@@ -46,6 +51,14 @@ const NO_AGE = 'לא קלטתי את הגיל. לחצו עליו כאן למטה
 const AGES = Array.from({ length: 14 }, (_, i) => String(i + 5))
 const HELLO = 'היי, מה נשמע? אני הבוט של טבע בייק. דברו איתי חופשי, או בחרו:'
 const KID_REGISTER = 'איזה כיף שבא לכם להצטרף! להרשמה צריך הורה. תביאו אותו, הוא ילחץ למטה על "אני ההורה" ונמשיך יחד.'
+
+/** Someone asks to be told something: never an answer to a question of the registration. */
+const TELL_ME = /^(?:רגע[, ]+|סליחה[, ]+|שנייה[, ]+|אבל )?(?:תגידו? לי|תגיד|ספרו? לי|תספרו? לי|תסבירו? לי|רוצה לדעת|רצינו לדעת|רציתי לדעת|רציתי לשאול|אני שואל|יש לי שאלה)(?:\s|$)/
+/** More words than any answer here has: people are talking near the phone. */
+const AROUND_US = 10
+const LOST_TWICE = 'בואו נעשה את זה קל. אפשר להגיד "פעילויות", "תרגילים" או "תוצאות", או ללחוץ כאן:'
+/** Choices read aloud, when an answer was missed twice. */
+const orList = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')}, או ${l[l.length - 1]}` : l[0] ?? '')
 
 const newId = () => {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -140,6 +153,18 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const unfixed = useRef(false)
   /** The question now open was not understood once: what can be tapped is shown. */
   const [stuck, setStuck] = useState(false)
+  /** "התכוונתם ל...?": the choice that a yes stands for. */
+  const guess = useRef<{ step: string; label: string } | null>(null)
+  /** Answers in a row that the bot had nothing for. */
+  const lost = useRef(0)
+  /** Times in a row that people near the phone were heard and not answered. */
+  const noise = useRef(0)
+  /** What this talk is about, and what "yes" to the opening goes on with. */
+  const subjects = useRef<Subject[]>([])
+  const before = useRef<string[]>([])
+  const goOn = useRef<Subject | null>(null)
+  const myName = useRef('')
+  const askedToRemember = useRef(false)
   /** The answer being taken was spoken. */
   const spokenAnswer = useRef(false)
   /** A name was just taken from speech: it is read back, and can be corrected. */
@@ -173,10 +198,87 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }, [])
 
   useEffect(() => {
+    if (items.length <= 2) return
+    // The last question goes to the top, so a long answer is read from its start.
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const mine = end.current?.parentElement?.querySelectorAll('.tb-msg.me')
+    const at = mine?.[mine.length - 1] ?? end.current
+    at?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+  }, [items, busy, step?.id])
+
+  /** Keeps the talk for a reload, and goes into every question, so each answer sees all of it. */
+  function log(...t: Turn[]) {
+    talkLog.current.push(...t)
+    if (who === 'adult') saveTalk(talkLog.current)
+  }
+
+  /** An adult opened the bot: go on with the talk that was cut, or with what is remembered from last time. */
+  function greet() {
+    const turns = readTalk()
+    if (turns.filter((t) => t.who === 'user').length) {
+      talkLog.current = turns
+      setItems([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' },
+        ...turns.slice(1).slice(-8).map((t): Item => ({ id: nextItem.current++, from: t.who === 'user' ? 'me' : 'bot', text: t.text })),
+        { id: nextItem.current++, from: 'bot', text: 'אני כאן, ממשיכים מאותו מקום.' }])
+      return
+    }
+    const m = readMemory()
+    if (!m || m === 'no') return
+    myName.current = m.name
+    subjects.current = m.subjects
+    before.current = m.subjects.map((s) => s.title)
+    const w = welcomeBack(m, ['class', ...activities.map((a) => a.id)])
+    goOn.current = w.go
+    talkLog.current = [{ who: 'bot', text: w.text }]
+    setItems([{ id: 0, from: 'bot', text: w.text, choices: w.go ? ['כן, להמשיך', 'משהו אחר'] : undefined }, { id: 1, from: 'bot', show: 'home' }])
+  }
+
+  /** Notes what the talk is about. Kept for next time only after a yes. */
+  function about(s: Subject) {
+    if (who !== 'adult') return
+    subjects.current = withSubject(subjects.current, s)
+    const m = readMemory()
+    if (m && m !== 'no') saveMemory({ name: myName.current, subjects: subjects.current })
+  }
+  function aboutWords(q: string) {
+    const words = q.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3)
+    const best = activities.map((a) => ({ a, n: a.title.split(/\s+/).filter((t) => t.length > 3 && words.some((w) => w === t || w.slice(1) === t)).length })).sort((x, y) => y.n - x.n)[0]
+    if (best?.n) { about({ kind: 'activity', id: best.a.id, title: best.a.title }); return }
+    const c = findCards(q)[0]
+    if (c && c.score >= 2) about({ kind: 'trick', id: c.card.id, title: c.card.title })
+  }
+
+  /** Asked once, in writing, when there is something worth remembering. */
+  function offerToRemember() {
+    if (who !== 'adult' || askedToRemember.current || regNow.current || !subjects.current.length || readMemory() !== null) return
+    askedToRemember.current = true
+    add({ from: 'bot', text: ASK_TO_REMEMBER, choices: ['כן, תזכור אותי', 'לא, תודה'] })
+  }
+
+  /** A button under something the bot said. */
+  function pick(c: string) {
+    if (busy) return
+    if (c === 'כן, תזכור אותי') {
+      saveMemory({ name: myName.current, subjects: subjects.current })
+      add({ from: 'me', text: c }); add({ from: 'bot', text: 'מעולה, אזכור. כדי למחוק: בתפריט למעלה, "לשכוח אותי".' }); return
+    }
+    if (c === 'לא, תודה') { saveMemory('no'); add({ from: 'me', text: c }); add({ from: 'bot', text: 'אין בעיה, לא שמרתי כלום.' }); return }
+    void take(c)
+  }
+
+  function forgetMe() {
+    forget(); setMenu(false)
+    subjects.current = []; before.current = []; goOn.current = null; myName.current = ''; askedToRemember.current = true
+    talkLog.current = [{ who: 'bot', text: HELLO }]
+    setItems([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }, { id: nextItem.current++, from: 'bot', text: 'מחקתי. אני לא זוכר מהשיחות הקודמות כלום.' }])
+  }
+
+  useEffect(() => {
     let saved: Who | null = null
     try { const v = localStorage.getItem(WHO_KEY); saved = v === 'adult' || v === 'kid' ? v : null } catch { /* asked each time */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- known only on the device
     setWho(saved)
+    if (saved === 'adult') greet()
     setMicOk(canRecord())
     setIos(onIphone())
     setInstalled(window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
@@ -196,16 +298,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       document.removeEventListener('visibilitychange', onHide)
       rec.current?.cancel(); hush(); closeMic()
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- greets once, when the page opens
   }, [preview])
-
-  useEffect(() => {
-    if (items.length <= 2) return
-    // The last question goes to the top, so a long answer is read from its start.
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const mine = end.current?.parentElement?.querySelectorAll('.tb-msg.me')
-    const at = mine?.[mine.length - 1] ?? end.current
-    at?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
-  }, [items, busy, step?.id])
 
   /** Says it on the track: aloud when there is a voice, otherwise the rider jumps for about as long. */
   function perform(text: string, loud: boolean) {
@@ -294,6 +388,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   function choose(w: Who) {
     try { localStorage.setItem(WHO_KEY, w) } catch { /* asked again next time */ }
     setWho(w)
+    if (w === 'adult') greet()
+    else { dropTalk(); talkLog.current = [{ who: 'bot', text: HELLO }]; before.current = []; goOn.current = null; setItems([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }]) }
     unlockSpeech()
     perform('', false)
   }
@@ -348,12 +444,27 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     }
     try {
       const stream = aloud && who === 'adult' && sound
-      const r = await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-12), offer: offer.current, spoken: aloud, ...(stream ? { parts: true } : {}) })
+      const r = await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-60), offer: offer.current, spoken: aloud, before: before.current, doing: regNow.current ? regNow.current.form?.activity.id ?? 'class' : undefined, ...(stream ? { parts: true } : {}) })
       const d = r.headers.get('content-type')?.includes('ndjson') ? await readParts(r, part) : await r.json()
       if (typeof d?.text === 'string') a = d
       else if (given) a = { text: given, by: 'smart' }
     } catch { if (given) a = { text: given, by: 'smart' } }
     if (!given) pace.current.reply = clock() - asked
+    // People talked near the phone: nothing is said, and the talk goes on.
+    if (a.quiet && !given) {
+      setItems((l) => l.filter((x, i) => !(i === l.length - 1 && x.from === 'me')))
+      setBusy(false); setMode('idle')
+      if (!regNow.current) { if (++noise.current < 4) now.current.talk(true); else hangUp('יש קצת רעש מסביב. אני כאן, לחצו על המיקרופון כשתרצו להמשיך.') }
+      return
+    }
+    noise.current = 0
+    // Nothing to answer with twice in a row: choices, not the same sentence.
+    lost.current = a.by === 'unsure' && !a.go ? lost.current + 1 : 0
+    const easy = lost.current >= 2 && !regNow.current
+    if (easy) { a = { text: LOST_TWICE, by: 'unsure' }; lost.current = 0 }
+    if (a.by !== 'fence') aboutWords(q)
+    // In the middle of a registration its own question comes next, so the answer does not end with another one.
+    if (regNow.current && a.go === 'register') a = { ...a, text: a.text.replace(/ על מה לספר[^?]*\?$/, '') }
     offer.current = a.offer
     if (voice) {
       const v: ReturnType<typeof sayAsItComes> = voice
@@ -361,7 +472,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       const id = bubble, tail = flat(a.text).startsWith(flat(given)) ? flat(a.text).slice(flat(given).length).trim() : ''
       const text = tail ? a.text : given
       setItems((l) => l.map((x) => (x.id === id ? { ...x, text } : x)))
-      talkLog.current.push({ who: 'user', text: q }, { who: 'bot', text })
+      log({ who: 'user', text: q }, { who: 'bot', text })
       v.say(tail)
       const said = v.end()
       const act = activities.find((x) => x.id === a.start)
@@ -378,7 +489,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     // The smart brain understood which activity was meant.
     const begin = a.start && who === 'adult' && !regNow.current ? a.start : null
     if (begin) {
-      talkLog.current.push({ who: 'user', text: q }, { who: 'bot', text: a.text })
+      log({ who: 'user', text: q }, { who: 'bot', text: a.text })
       setBusy(false)
       if (a.text) add({ from: 'bot', text: a.text })
       const act = activities.find((x) => x.id === begin)
@@ -402,17 +513,19 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     }
     if (a.go === 'register' && who !== 'kid') { add({ from: 'bot', show: 'activities' }); choosing.current = true }
     if (a.go === 'tricks') add({ from: 'bot', show: 'tricks', group: 'basics' })
-    talkLog.current.push({ who: 'user', text: q }, { who: 'bot', text: say })
+    if (easy) add({ from: 'bot', show: 'home' })
+    log({ who: 'user', text: q }, { who: 'bot', text: say })
     if (a.go === 'game') add({ from: 'bot', show: 'game' })
     if (a.go === 'results' && !a.results) add({ from: 'bot', show: 'results-link' })
     setBusy(false)
     perform(say, aloud)
+    if (talkLog.current.filter((t) => t.who === 'user').length >= 3) offerToRemember()
   }
 
   // ── registration for a weekly class ───────────────────────────────────────
   /** Asks the next question, aloud too when the conversation is spoken. */
   function put(st: Step | FormStep, text: string) {
-    setPicked([]); setStuck(false); partOfPhone.current = ''
+    setPicked([]); setStuck(false); guess.current = null; partOfPhone.current = ''
     add({ from: 'bot', text, link: st.link })
     perform(sayStep(st, text), byVoice.current)
   }
@@ -440,6 +553,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   async function startActivity(activity: Activity, hints: Hints = {}, shown = '') {
     if (shown) add({ from: 'me', text: shown })
     choosing.current = false
+    about({ kind: 'activity', id: activity.id, title: activity.title })
+    log({ who: 'user', text: `רוצה להירשם ל: ${activity.title}` }, { who: 'bot', text: 'פתחתי את ההרשמה.' })
     const f = formFor(activity.link)
     if (!f) {
       const text = `${activity.title}, ${activity.when}. ההרשמה בעמוד הפעילות:`
@@ -467,6 +582,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (n.kind === 'external') { add({ from: 'bot', text: n.text, link: n.link }); return }
     if (n.kind !== 'ask') return
     setReg({ answers, order: filled, id: newId(), hints })
+    about({ kind: 'activity', id: 'class', title: 'חוג שבועי' })
+    log({ who: 'user', text: 'רוצה להירשם לחוג שבועי' }, { who: 'bot', text: 'פתחתי את ההרשמה.' })
     setSaveFailed(false)
     tellVoice()
     put(n.step, promptOf(n.step, answers, hints))
@@ -483,7 +600,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
       : 'בשמחה! לאיזו פעילות נרשמים?'
     add({ from: 'bot', text })
     add({ from: 'bot', show: 'activities', only: want.kind === 'activity' ? want.ids : undefined })
-    talkLog.current.push({ who: 'user', text: 'רוצה להירשם' }, { who: 'bot', text })
+    log({ who: 'user', text: 'רוצה להירשם' }, { who: 'bot', text })
     offer.current = undefined
     choosing.current = true
     pending.current = want.kind === 'open' ? want.hints : {}
@@ -503,16 +620,18 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   async function saveForm(x: NonNullable<Reg['form']>) {
     const amount = amountOf(x.f, x.got, x.prices)
-    if (preview) { setReg(null); toPay({ title: x.activity.title, amount, href: null, mail: false }); return }
+    myName.current = firstName(x.got.parent ?? x.got.rider ?? '') || myName.current
+    const ended = () => { about({ kind: 'activity', id: x.activity.id, title: x.activity.title, done: true }); log({ who: 'bot', text: `נרשמו ל: ${x.activity.title}.` }); offerToRemember() }
+    if (preview) { setReg(null); toPay({ title: x.activity.title, amount, href: null, mail: false }); ended(); return }
     setBusy(true); setMode('think'); setSaveFailed(false)
     try {
       const r = await post(x.f.api, { ...x.f.body(x.got, x.activity), via: 'bot' })
       const d = await r.json().catch(() => null)
       if (!r.ok) throw new Error(d?.error || 'משהו השתבש. נסו שוב.')
       setReg(null); setBusy(false)
-      if (d?.payUrl && /^https:\/\//.test(d.payUrl)) { toPay({ title: x.activity.title, amount: typeof d.price === 'number' ? d.price : amount, href: d.payUrl, mail: d.reminder === true }); return }
+      if (d?.payUrl && /^https:\/\//.test(d.payUrl)) { toPay({ title: x.activity.title, amount: typeof d.price === 'number' ? d.price : amount, href: d.payUrl, mail: d.reminder === true }); ended(); return }
       const text = d?.included ? 'נרשמתם! הטיול כלול במנוי, אין מה לשלם.' : 'נרשמתם! ניצור איתכם קשר להמשך.'
-      add({ from: 'bot', text }); perform(text, byVoice.current)
+      add({ from: 'bot', text }); perform(text, byVoice.current); ended()
     } catch (e) {
       setSaveFailed(true); setBusy(false); setMode('idle')
       add({ from: 'bot', text: e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError) ? `${e.message}\nאפשר לתקן עם "חזרה שלב", או לנסות שוב.` : 'אין חיבור. בדקו את האינטרנט ונסו שוב.' })
@@ -520,19 +639,36 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   }
 
   async function save(a: Answers, id: string) {
+    myName.current = firstName(a.full_name ?? '') || myName.current
+    const ended = () => { about({ kind: 'activity', id: 'class', title: 'חוג שבועי', done: true }); log({ who: 'bot', text: 'נרשמו לחוג שבועי.' }); offerToRemember() }
     setBusy(true); setMode('think'); setSaveFailed(false)
     try {
       const r = await post('/api/register-bot', { id, answers: a, utm_source: 'app' })
       const d = await r.json()
       if (!r.ok || !d.ok) throw new Error(d.error || 'משהו השתבש. נסו שוב.')
       setReg(null); setBusy(false)
-      if (d.test ? d.payExpected : d.payCode) { toPay({ title: d.label, amount: d.amount, href: d.payCode ? payPath(d.payCode) : null, mail: d.reminder === true }); return }
+      if (d.test ? d.payExpected : d.payCode) { toPay({ title: d.label, amount: d.amount, href: d.payCode ? payPath(d.payCode) : null, mail: d.reminder === true }); ended(); return }
       const text = d.test ? 'סיימנו. זו גרסת ניסיון, אז כלום לא נשמר ולא נשלח.' : 'נרשמתם! לא חויבתם עכשיו. ניצור איתכם קשר להמשך.'
-      add({ from: 'bot', text }); perform(text, byVoice.current)
+      add({ from: 'bot', text }); perform(text, byVoice.current); ended()
     } catch (e) {
       setSaveFailed(true); setBusy(false); setMode('idle')
       add({ from: 'bot', text: e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError) ? e.message : 'אין חיבור. בדקו את האינטרנט ונסו שוב.' })
     }
+  }
+
+  /**
+   * A spoken answer that fits none of the choices. People talking near the phone
+   * are let pass; a word that sounds like a choice is offered; the second time
+   * the choices are read out. Returns what to say, or null when it was handled.
+   */
+  function notOneOf(st: Step | FormStep, raw: string): string | null {
+    const labels = (st.options ?? []).map((o) => o.label)
+    if (spokenAnswer.current && labels.length) {
+      const i = closest(labels, raw)
+      if (i !== null) { guess.current = { step: st.id, label: labels[i] }; return `התכוונתם ל${/^[א-ת]/.test(labels[i]) ? '' : '-'}${labels[i]}?` }
+    }
+    if (labels.length && labels.length <= 5) return misses.current > 1 ? `אפשר להגיד: ${orList(labels)}. או ללחוץ כאן למטה.` : `לא קלטתי. ${orList(labels)}?`
+    return null
   }
 
   function answer(raw: string, shown = raw) {
@@ -554,7 +690,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (!p.ok && !swap && !fix) {
       misses.current++; setStuck(true)
       if (step.id === 'confirm') unfixed.current = true
-      const text = byVoice.current && misses.current > 2 && !step.options ? TYPE_IT : step.id === 'child_age' && !/\d/.test(raw) ? NO_AGE : step.id === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10" או "בעצם ביריה", או ללחוץ "חזרה שלב".' : byVoice.current ? p.error.replace(/^כתבו/, 'אמרו או כתבו') : p.error
+      const offer = step.id === 'confirm' ? null : notOneOf(step, raw)
+      const text = byVoice.current && misses.current > 2 && !step.options ? TYPE_IT : step.id === 'child_age' && !/\d/.test(raw) ? NO_AGE : offer ? offer : step.id === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10" או "בעצם ביריה", או ללחוץ "חזרה שלב".' : byVoice.current ? p.error.replace(/^כתבו/, 'אמרו או כתבו') : p.error
       add({ from: 'bot', text })
       perform(text, byVoice.current)
       return
@@ -597,7 +734,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (!r.ok && !fixed) {
       misses.current++; setStuck(true)
       if (st.field.kind === 'confirm') unfixed.current = true
-      const text = byVoice.current && misses.current > 2 && !st.options ? TYPE_IT : st.field.kind === 'age' ? NO_AGE : st.field.kind === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10", או ללחוץ "חזרה שלב".' : byVoice.current ? r.error.replace(/^כתבו/, 'אמרו או כתבו') : r.error
+      const offer = st.field.kind === 'confirm' ? null : notOneOf(st, raw)
+      const text = byVoice.current && misses.current > 2 && !st.options ? TYPE_IT  : st.field.kind === 'age' ? NO_AGE : offer ? offer : st.field.kind === 'confirm' ? 'מה לתקן? אפשר להגיד למשל "בעצם בן 10", או ללחוץ "חזרה שלב".' : byVoice.current ? r.error.replace(/^כתבו/, 'אמרו או כתבו') : r.error
       add({ from: 'bot', text }); perform(text, byVoice.current)
       return
     }
@@ -664,8 +802,23 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** One thing the visitor said, typed or spoken. */
   async function take(v: string, shown = v) {
     const { reg, step } = current()
+    const g = guess.current
+    guess.current = null
+    if (g && reg && step?.id === g.step && isYes(v.replace(/[.,!]/g, '').trim())) { answer(g.label, shown); return }
+    if (g && step && isNo(v.replace(/[.,!]/g, '').trim())) { add({ from: 'me', text: shown }); setDraft(''); put(step, step.options ? `אז מה מתאים: ${orList(step.options.map((o) => o.label))}?` : step.prompt); return }
+    const last = goOn.current
+    goOn.current = null
+    if (last && !reg && (v === 'כן, להמשיך' || isYes(v.replace(/[.,!]/g, '').trim()))) {
+      add({ from: 'me', text: shown }); setDraft('')
+      const a = activities.find((x) => x.id === last.id)
+      if (last.kind === 'trick') { const c = CARDS.find((x) => x.id === last.id); if (c) { add({ from: 'bot', card: c.id }); log({ who: 'user', text: c.title }, { who: 'bot', text: c.short }); perform(c.short, byVoice.current); return } }
+      else if (last.id === 'class') { startClass({}, ''); return }
+      else if (a) { await startActivity(a); return }
+    }
+    if (last && !reg && (v === 'משהו אחר' || isNo(v.replace(/[.,!]/g, '').trim()))) { add({ from: 'me', text: shown }); setDraft(''); const text = 'בשמחה. מה בא לכם היום?'; add({ from: 'bot', text }); log({ who: 'bot', text }); perform(text, byVoice.current); return }
+    if (wantsForget(v)) { forgetMe(); return }
     // Only a question leaves the phone during a registration. An answer, even an unclear one, stays here.
-    if (reg && step && (!isQuestion(step, v) || ('field' in step && plainly(step.field, v)))) {
+    if (reg && step && (!(isQuestion(step, v) || (step.id !== 'notes' && (TELL_ME.test(v) || asksActivities(v)))) || ('field' in step && plainly(step.field, v)))) {
       if (step.id !== 'notes' && wantsOut(v)) { add({ from: 'me', text: shown }); setDraft(''); stop(); return }
       answer(v, shown)
       return
@@ -740,7 +893,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         if (sound instanceof ArrayBuffer) { void heard(sound); return }
         if (sound === 'blocked' && held && turn.current === mine) { void listen(mine, false, auto); return }
         hangUp(sound === 'blocked' ? 'המיקרופון פתוח אבל לא מגיע ממנו קול. אם אתם בשיחת טלפון, סיימו אותה ולחצו שוב.' : 'אני כאן. לחצו על המיקרופון כשתרצו להמשיך.')
-      }, { wait: 30, pause: pauseAfter(current().step), over: over ? () => { turn.current++; hush(); setMode('listen') } : undefined })
+      }, { wait: 30, free: !current().step, pause: pauseAfter(current().step), over: over ? () => { turn.current++; hush(); setMode('listen') } : undefined })
       // Something else happened while the phone was asking for permission.
       if (turn.current !== mine) r.cancel()
       else rec.current = r
@@ -750,11 +903,22 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     } finally { opening.current = false; setAsking(false) }
   }
 
+  /** Something in it answers the question, or corrects an answer. */
+  const fits = (st: Step | FormStep, text: string) => ('field' in st ? readField(st.field, text).ok && !['name', 'text'].includes(st.field.kind) : parseAnswer(st, tidy(st, text)).ok && !['child_name', 'full_name', 'city'].includes(st.id)) || Object.keys(readHints(text)).length > 0
+
   function heardText(raw: string) {
     const { step } = current()
     // The microphone caught the bot itself: not an answer.
     if (sameWords(raw, lastSaid.current)) { now.current.talk(true); return }
-    const text = said(raw, step)
+    // Words of the club and of riding that came out wrong are completed. A name or a number is left as it was heard.
+    const pickOne = !step || !!step.options
+    const text = said(pickOne ? complete(raw) : raw, step)
+    // Far more words than an answer to this question has, and nothing in them fits it: people near the phone.
+    if (step && step.id !== 'notes' && raw.split(/\s+/).length > AROUND_US && !wantsOut(raw) && !isQuestion(step, raw) && !TELL_ME.test(raw) && !asksActivities(raw) && !fits(step, text)) {
+      if (++noise.current < 4) now.current.talk(true)
+      else { noise.current = 0; hangUp('יש קצת רעש מסביב. אני זוכר איפה עצרנו. לחצו על המיקרופון כשתרצו להמשיך.') }
+      return
+    }
     if (!text || nobodySpoke(raw, step)) {
       if (++misses.current >= 3) hangUp('לא שמעתי טוב. אפשר לכתוב, או ללחוץ שוב על המיקרופון.')
       else now.current.talk(true)
@@ -832,6 +996,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
             {preview && <a href="/bot/sound">איך נמרוד אומר את זה</a>}
             {!installed && <button type="button" onClick={addToHome}>שמירה על מסך הבית</button>}
             {who && <button type="button" onClick={() => { setMenu(false); setReg(null); setWho(null) }}>{who === 'kid' ? 'אני ההורה' : 'החלפת משתמש'}</button>}
+            {who === 'adult' && <button type="button" onClick={forgetMe}>לשכוח אותי</button>}
             <a href="/" target="_blank" rel="noopener">לאתר טבע בייק</a>
             <a href="/privacy" target="_blank" rel="noopener">פרטיות</a>
             <a href="/accessibility" target="_blank" rel="noopener">נגישות</a>
@@ -847,7 +1012,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
             <button type="button" className="tb-alt" onClick={() => choose('kid')}>ילד/ה או נוער</button>
             <p>אני בוט, לא בן אדם, ואני יכול לטעות. שאלות חופשיות והקלטות של מבוגרים, גם בהרשמה בקול, עוברות לשירות בינה מלאכותית או לזיהוי הדיבור של הטלפון. התשובות מוקראות בקול של הטלפון או בשירות הקראה. אצלנו הן לא נשמרות.</p>
           </div>
-        ) : who && items.map((m) => <Bubble key={m.id} item={m} activities={activities} kid={who === 'kid'} onGo={(g) => { pending.current = {}; open(g) }} onActivity={(x) => { const h = pending.current; pending.current = {}; void startActivity(x, h, x.title) }} onClass={() => { const h = pending.current; pending.current = {}; startClass(h) }} onCard={(c) => { add({ from: 'me', text: c.title }); add({ from: 'bot', card: c.id }); perform(c.short, false) }} />)}
+        ) : who && items.map((m) => <Bubble key={m.id} item={m} activities={activities} kid={who === 'kid'} onGo={(g) => { pending.current = {}; open(g) }} onActivity={(x) => { const h = pending.current; pending.current = {}; void startActivity(x, h, x.title) }} onClass={() => { const h = pending.current; pending.current = {}; startClass(h) }} onCard={(c) => { add({ from: 'me', text: c.title }); add({ from: 'bot', card: c.id }); about({ kind: 'trick', id: c.id, title: c.title }); log({ who: 'user', text: c.title }, { who: 'bot', text: c.short }); perform(c.short, false) }} onPick={pick} />)}
         {busy && <div className="tb-dots" aria-label="רגע"><i /><i /><i /></div>}
         <div ref={end} />
       </section>
@@ -945,8 +1110,8 @@ function PaySheet({ pay, onClose }: { pay: Pay; onClose: () => void }) {
   )
 }
 
-function Bubble({ item, activities, kid, onGo, onClass, onActivity, onCard }: {
-  item: Item; activities: Activity[]; kid: boolean; onGo: (g: Go) => void; onClass: () => void; onActivity: (a: Activity) => void; onCard: (c: Card) => void
+function Bubble({ item, activities, kid, onGo, onClass, onActivity, onCard, onPick }: {
+  item: Item; activities: Activity[]; kid: boolean; onGo: (g: Go) => void; onClass: () => void; onActivity: (a: Activity) => void; onCard: (c: Card) => void; onPick: (c: string) => void
 }) {
   const [group, setGroup] = useState<Card['group']>(item.group ?? 'basics')
   if (item.show === 'home') return (
@@ -990,6 +1155,7 @@ function Bubble({ item, activities, kid, onGo, onClass, onActivity, onCard }: {
     <div className={`tb-msg ${item.from}`}>
       {item.text?.split(/(05\d-\d{7})/).map((t, i) => (i % 2 ? <a key={i} className="tel" dir="ltr" href={`tel:${t}`}>{t}</a> : t))}
       {item.link && <a href={item.link.href} target="_blank" rel="noopener">{item.link.label}</a>}
+      {item.choices && <span className="tb-picks">{item.choices.map((c) => <button key={c} type="button" onClick={() => onPick(c)}>{c}</button>)}</span>}
     </div>
   )
 }
