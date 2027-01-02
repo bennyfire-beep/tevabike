@@ -52,11 +52,13 @@ function wav(chunks: Float32Array[], rate: number): ArrayBuffer {
 // ── one microphone for the whole conversation ───────────────────────────────
 // The phone asks for permission when the microphone is opened, so it is opened
 // once and stays open while people talk. Between recordings the sound is
-// thrown away here, on the phone. It is closed when the talk ends, when the app
-// goes to the background and after a few idle minutes.
+// thrown away here, on the phone. It is closed when the talk ends and after ten
+// idle minutes. An iPhone asks again for every opening, and an app on its home
+// screen can't be allowed for good (WebKit bug 327237), so there it is only
+// switched off while the app is in the background: iOS gives a hidden page no sound.
 type Sink = (x: Float32Array, seconds: number, rate: number) => void
 type Mic = { stream: MediaStream; ctx: AudioContext; node: ScriptProcessorNode; src: MediaStreamAudioSourceNode; sink: Sink | null; idle: ReturnType<typeof setTimeout> | null }
-const IDLE_MS = 3 * 60_000
+const IDLE_MS = 10 * 60_000
 let mic: Mic | null = null
 let opens = 0
 /** How many times the microphone was opened in this visit: each one may make the phone ask. */
@@ -69,7 +71,20 @@ let opening: Promise<Mic> | null = null
 export const micIsOpen = () => !!mic && mic.stream.getAudioTracks().some((t) => t.readyState === 'live')
 
 /** The talk paused by itself: nothing is heard, but going on needs no new permission. It closes after a few idle minutes. */
-export function restMic() { mic?.stream.getAudioTracks().forEach((t) => { t.enabled = false }) }
+export function restMic() {
+  if (!mic) return
+  mic.stream.getAudioTracks().forEach((t) => { t.enabled = false })
+  mic.idle ??= setTimeout(closeMic, IDLE_MS)
+}
+
+let hiddenAt = 0
+/** The app went to the background. `keep`: switched off there, to go on without a new permission. */
+export function micAway(keep: boolean) { hiddenAt = Date.now(); if (keep) restMic(); else closeMic() }
+/** The app is in front again. Timers sleep in the background, so the idle time is checked here. true: the microphone is still held. */
+export function micBack(): boolean {
+  if (mic && Date.now() - hiddenAt > IDLE_MS) closeMic()
+  return micIsOpen()
+}
 
 export function closeMic() {
   const m = mic

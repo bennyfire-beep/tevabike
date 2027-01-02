@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Track, { type Mode } from './Track'
 import Results, { type ResultView } from './Results'
-import { canRecord, closeMic, hush, micIsOpen, micOpens, record, restMic, speak, unlockSpeech, type Recording, lastLevels, setStudio } from './voice'
+import { canRecord, closeMic, hush, micIsOpen, micAway, micBack, micOpens, record, restMic, speak, unlockSpeech, type Recording, lastLevels, setStudio } from './voice'
 import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
@@ -58,6 +58,7 @@ const newId = () => {
 const post = (url: string, body: unknown) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
+const onIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 /** Milliseconds, for measuring how long things take. */
 const clock = () => Math.round(performance.now())
 
@@ -154,6 +155,10 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** Someone spoke in this visit, so the end is said aloud too. */
   const spoke = useRef(false)
   const toldVoice = useRef(false)
+  /** The microphone was held while the app was in the background, and may have gone silent there. */
+  const fromAway = useRef(false)
+  /** The phone is showing its own question about the microphone. */
+  const [asking, setAsking] = useState(false)
   /** The newest version of what a sound that ends later has to call. */
   const now = useRef<{ talk: (auto?: boolean) => void; heardText: (t: string) => void }>({ talk: () => {}, heardText: () => {} })
   const end = useRef<HTMLDivElement>(null)
@@ -173,7 +178,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     // eslint-disable-next-line react-hooks/set-state-in-effect -- known only on the device
     setWho(saved)
     setMicOk(canRecord())
-    setIos(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    setIos(onIphone())
     setInstalled(window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true)
     window.speechSynthesis?.getVoices() // starts loading the list
     // On a preview the saved icon must carry the preview's pass (app.webmanifest/route.ts).
@@ -181,7 +186,10 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     if (preview && pass && /^[A-Za-z0-9]{10,64}$/.test(pass)) history.replaceState(null, '', `/bot?_vercel_share=${pass}&app=${pass}`)
     const onInstall = (e: Event) => { e.preventDefault(); install.current = e as InstallEvent }
     window.addEventListener('beforeinstallprompt', onInstall)
-    const onHide = () => { if (document.hidden) { turn.current++; rec.current?.cancel(); rec.current = null; hush(); closeMic(); byVoice.current = false; drawLive(false); setMode('idle') } }
+    const onHide = () => {
+      if (!document.hidden) { fromAway.current = micBack(); return }
+      turn.current++; rec.current?.cancel(); rec.current = null; hush(); micAway(onIphone()); byVoice.current = false; drawLive(false); setMode('idle')
+    }
     document.addEventListener('visibilitychange', onHide)
     return () => {
       window.removeEventListener('beforeinstallprompt', onInstall)
@@ -695,7 +703,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     const r = rec.current
     if (!r) { void talk(); return }
     if (mode === 'speak') { turn.current++; hush(); r.ready?.(); setMode('listen'); return }
-    if (r.heard && !r.heard()) { hangUp(); return }
+    // Only a pause: the next press goes on without a new permission. "סיום השיחה" lets go of the microphone.
+    if (r.heard && !r.heard()) { hangUp('עצרתי. לחצו על המיקרופון כשתרצו להמשיך.'); return }
     r.stop()
   }
 
@@ -720,12 +729,16 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   /** One turn of listening. `over`: the bot is still speaking, and a voice louder than its own cuts it short. */
   async function listen(mine: number, over: boolean, auto = true) {
     opening.current = true
+    if (!micIsOpen()) setAsking(true)
     try {
       const r = await record((l) => { level.current = l }, (sound, silence = 0) => {
         if (sound === 'cancelled') return
         rec.current = null
         pace.current.wait = Math.round(silence * 1000)
+        const held = fromAway.current
+        fromAway.current = false
         if (sound instanceof ArrayBuffer) { void heard(sound); return }
+        if (sound === 'blocked' && held && turn.current === mine) { void listen(mine, false, auto); return }
         hangUp(sound === 'blocked' ? 'המיקרופון פתוח אבל לא מגיע ממנו קול. אם אתם בשיחת טלפון, סיימו אותה ולחצו שוב.' : 'אני כאן. לחצו על המיקרופון כשתרצו להמשיך.')
       }, { wait: 30, pause: pauseAfter(current().step), over: over ? () => { turn.current++; hush(); setMode('listen') } : undefined })
       // Something else happened while the phone was asking for permission.
@@ -734,7 +747,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     } catch (e) {
       if (over) return
       hangUp(auto ? 'המיקרופון נסגר. לחצו עליו כדי להמשיך לדבר.' : (e as Error).name === 'NotAllowedError' ? 'אין לי הרשאה למיקרופון. אשרו אותה כשהטלפון שואל, או בהגדרות הדפדפן, ולחצו שוב.' : 'לא הצלחתי לפתוח את המיקרופון. אם אתם בשיחת טלפון, סיימו אותה ונסו שוב.')
-    } finally { opening.current = false }
+    } finally { opening.current = false; setAsking(false) }
   }
 
   function heardText(raw: string) {
@@ -812,7 +825,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           </div>
         </div>
         <div className="tb-track"><Track mode={mode} level={level} /></div>
-        <p className="tb-state" role="status">{mode === 'listen' ? 'מקשיב…' : mode === 'think' ? 'חושב…' : ''}</p>
+        <p className="tb-state" role="status">{asking ? 'מחכה לאישור…' : mode === 'listen' ? 'מקשיב…' : mode === 'think' ? 'חושב…' : ''}</p>
         {preview && <p className="tb-preview">גרסת ניסיון: הרשמות לא נשמרות. הקול: {nimrod ? 'נמרוד' : 'של הטלפון'}</p>}
         {menu && (
           <div className="tb-menu">
@@ -864,7 +877,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
             </div>
           )}
           {field?.kind === 'many' && (picked.length > 0 || draft.trim()) && <button type="button" className="tb-main" disabled={busy} onClick={(e) => submit(e)}>סיימתי</button>}
-          {live && <div className="tb-live"><span>השיחה פתוחה. דברו חופשי, אני מקשיב אחרי כל תשובה.</span><button type="button" onClick={() => hangUp()}>סיום השיחה</button></div>}
+          {live && <div className="tb-live"><span>{asking ? 'כשהטלפון שואל על המיקרופון, לחצו ״אישור״. אחרי זה מדברים חופשי.' : 'השיחה פתוחה. דברו חופשי, אני מקשיב אחרי כל תשובה.'}</span><button type="button" onClick={() => hangUp()}>סיום השיחה</button></div>}
           {reg ? (
             <div className="tb-links">
               {named && <button type="button" disabled={busy} onClick={() => { setNamed(''); back() }}>{named === 'phone' ? 'המספר לא נכון' : 'השם לא נכון'}</button>}
@@ -883,7 +896,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           <form onSubmit={submit} noValidate>
             <input
               ref={input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={step?.id === 'notes' ? 1000 : 300}
-              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={mode === 'listen' ? 'מקשיב…' : step && talkable ? 'דברו או כתבו' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : talkable ? 'כתבו או דברו איתי…' : 'כתבו לי…'}
+              aria-label={step ? 'התשובה שלכם' : 'שאלה לבוט'} placeholder={asking ? 'מחכה לאישור למיקרופון…' : mode === 'listen' ? 'מקשיב…' : step && talkable ? 'דברו או כתבו' : step?.input ? 'כתבו כאן' : step ? 'או כתבו שאלה' : talkable ? 'כתבו או דברו איתי…' : 'כתבו לי…'}
               inputMode={step?.input === 'number' ? 'numeric' : step?.input === 'tel' ? 'tel' : step?.input === 'email' ? 'email' : 'text'}
               autoComplete={step?.id === 'full_name' ? 'name' : step?.id === 'phone' ? 'tel' : step?.id === 'email' ? 'email' : 'off'}
             />
