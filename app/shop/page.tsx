@@ -187,6 +187,12 @@ export default function ShopPage() {
         </p>
       )}
 
+      <p className="px-6 pt-4 text-center">
+        <a href="/ai" className="underline underline-offset-4" style={{ color: C.offWhite }}>
+          אפשר לקנות גם דרך Claude או ChatGPT
+        </a>
+      </p>
+
       {tab === "tshirts" && <TshirtSection />}
 
       {tab === "accessories" && (

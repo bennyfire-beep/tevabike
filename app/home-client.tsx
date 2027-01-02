@@ -519,6 +519,7 @@ export default function HomeClient({ activities }: { activities: ReactNode }) {
                 { label: 'למה אנחנו', href: '#why'    },
                 { label: 'חנות',     href: '/shop'    },
                 ...(RAMPS_LIVE ? [{ label: 'רמפות ומתקנים', href: '/ramps' }] : []),
+                { label: 'טבע בייק בעוזר ה-AI', href: '/ai' },
                 { label: 'ניהול',    href: '/admin'    },
               ].map(l => (
                 <div key={l.label} style={{ marginBottom: 10 }}>

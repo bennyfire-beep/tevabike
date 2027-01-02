@@ -27,8 +27,10 @@ ${activities.join('\n\n')}
 ## דפים באתר
 ${pages.map((p) => `- [${(p.title || p.path).replace(/[[\]\n]/g, ' ')}](${pageUrl(p.path)})`).join('\n')}
 
-## הרשמה דרך עוזר AI
-- MCP server (Streamable HTTP): ${MCP_URL}
+## הרשמה וקנייה דרך עוזר AI
+- MCP server (Streamable HTTP, no sign-in): ${MCP_URL}
+- אפשר לחפש מידע, להירשם לחוג ולקנות בחנות ביגוד ואביזרים.
+- הסבר ללקוחות: ${pageUrl('/ai')}
 - התשלום נעשה תמיד על ידי הלקוח עצמו, בכרטיס אשראי, בעמוד מאובטח.
 
 ## יצירת קשר
