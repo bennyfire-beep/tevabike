@@ -99,6 +99,12 @@ const allergies: Field = { key: 'allergies', kind: 'health', ask: 'יש אלרג
 const photo: Field = { key: 'photo', kind: 'pick', ask: 'מאשרים צילום ופרסום ברשתות של טבע בייק?', label: 'צילום', options: [{ value: 'yes', label: open.PHOTO.yes }, { value: 'no', label: open.PHOTO.no }] }
 const optin: Field = { key: 'optin', kind: 'yesno', ask: `${WHATSAPP_OPTIN_LABEL}? זה לא חובה.` }
 const updates = (text: string): Field => ({ key: 'updates', kind: 'yesno', ask: `${text}\n\nמאשרים?` })
+/** The name of the adult who is talking, never a child's: a form that only asks who rides gives none. */
+export function ownName(f: Form, a: Got): string {
+  if (a.parent) return a.parent
+  const self = f.fields.some((x) => x.key === 'rider' && /השם המלא שלך/.test(String(x.ask)))
+  return (self && !(Number(a.age) < 18)) || adult(a) ? a.rider ?? '' : ''
+}
 const contact = (a: Got) => (adult(a) ? a.rider : a.parent)
 const declaration = (lines: readonly string[]): Field => ({
   key: 'declaration', kind: 'agree', ask: `הצהרת הורה:\n${lines.join('\n')}`,

@@ -39,11 +39,10 @@ export async function POST(req: NextRequest) {
   const history = readHistory(body?.history)
   // What the app is in the middle of, and what was talked about last time: ids and short subjects, no one's details.
   const doing = typeof body?.doing === 'string' ? body.doing.slice(0, 60) : undefined
-  const before = Array.isArray(body?.before) ? body.before.filter((x: unknown) => typeof x === 'string').slice(0, 4).map((x: string) => x.slice(0, 60)) : undefined
   const offer = OFFERS.find((x) => x === body?.offer)
 
   // Free AI answers are for adults and parents only (the provider's terms).
-  const options = { ai: body?.adult === true, history, offer, doing, before, visitor: ip, spoken: body?.spoken === true, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') }
+  const options = { ai: body?.adult === true, history, offer, doing, visitor: ip, spoken: body?.spoken === true, aiAllowed: () => !tooManyAi(ip) && !dayIsFull('all') }
   const full = async (onPart?: (t: string) => void) => {
     const a = await answerQuestion(question, { ...options, onPart })
     delete a.usd

@@ -76,8 +76,6 @@ type Options = {
   spoken?: boolean
   /** The activity whose registration is open now (its id, or 'class'). */
   doing?: string
-  /** Subjects of the previous visit, kept on the visitor's own phone. */
-  before?: string[]
   /** Called with each full sentence of a smart answer as soon as it is written and checked, so it can be read aloud at once. */
   onPart?: (text: string) => void
 }
@@ -115,7 +113,7 @@ async function smart(q: string, o: Options): Promise<BotAnswer | null> {
     o.onPart(upTo.slice(given.length).trim())
     given = upTo
   }
-  const a = await askSmart(q, { onText: o.onPart ? hand : undefined, site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken, doing: list.find((x) => x.id === o.doing)?.line.split(': ')[1]?.split(',')[0], before: o.before })
+  const a = await askSmart(q, { onText: o.onPart ? hand : undefined, site, cards, history: o.history ?? [], visitor: o.visitor, activities: list, spoken: o.spoken, doing: list.find((x) => x.id === o.doing)?.line.split(': ')[1]?.split(',')[0] })
   if (a.ok && a.quiet) return { by: 'smart', text: '', quiet: true, usd: a.usd }
   if (!a.ok) return given ? { by: 'smart', text: given } : null
   if (!fine(a.text)) {

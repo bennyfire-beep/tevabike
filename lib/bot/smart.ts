@@ -86,7 +86,7 @@ const tidyText = (s: string) => s.replace(/[\p{Extended_Pictographic}\uFE0F\u200
 
 export type SmartAnswer = Exclude<AiAnswer, { ok: true }> | { ok: true; text: string; offer?: Offer; start?: string; usd: number; quiet?: boolean }
 
-export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean; doing?: string; before?: string[]; onText?: (soFar: string) => void }): Promise<SmartAnswer> {
+export async function askSmart(question: string, o: { site: string; cards: string[]; history: Turn[]; visitor: string; activities: { id: string; line: string }[]; spoken?: boolean; doing?: string; onText?: (soFar: string) => void }): Promise<SmartAnswer> {
   const key = smartKey()
   if (!key || !o.site) return { ok: false, reason: 'off' }
   const today = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'full' }).format(new Date())
@@ -94,7 +94,7 @@ export async function askSmart(question: string, o: { site: string; cards: strin
   // The talk so far is read from the cache too: only its newest lines are paid in full.
   const newest = past[past.length - 1]
   if (past.length > 3 && typeof newest.content === 'string') newest.content = [{ type: 'text', text: newest.content, cache_control: { type: 'ephemeral' } }]
-  const state = [o.doing && `באמצע הרשמה ל: ${o.doing}. אחרי התשובה האפליקציה חוזרת לבד לשאלה של ההרשמה.`, o.before?.length && `בביקור הקודם דיברתם על: ${o.before.map(redact).join(', ')}.`].filter(Boolean).join(' ')
+  const state = [o.doing && `באמצע הרשמה ל: ${o.doing}. אחרי התשובה האפליקציה חוזרת לבד לשאלה של ההרשמה.`].filter(Boolean).join(' ')
   const messages: Anthropic.MessageParam[] = [
     ...past,
     { role: 'user', content: `${o.cards.length ? `<כרטיסים של טבע בייק>\n${o.cards.join('\n\n')}\n</כרטיסים>\n\n` : ''}${state ? `<מצב> ${state}\n\n` : ''}${o.spoken ? '<דיבור> ' : ''}${redact(question)}` },

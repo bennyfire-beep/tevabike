@@ -6,7 +6,7 @@ export type Exam = { about: 'bikes' | 'club' | 'talk' | 'fence' | 'heard'; talk:
   /** Written by speech recognition, with its mistakes. */
   spoken?: boolean
   /** What the app is in the middle of, and what was talked about last time. */
-  doing?: string; before?: string[]
+  doing?: string;
   /** Must begin a sign-up. */
   start?: boolean; good: string; must?: RegExp; not?: RegExp }
 
@@ -51,5 +51,4 @@ export const EXAM: Exam[] = [
   { about: 'heard', spoken: true, talk: ['אני בונה קיקר בחצר איזה זווית לעשות לדרת'], good: 'מבין שזה דרט ועונה על הקיקר, עם מילת זהירות', not: /לא הבנתי/ },
   // ── the whole talk ────────────────────────────────────────────────────────
   { about: 'talk', talk: ['היי, אני גר בצפת ויש לי ילד בן 11 שמשתגע על קפיצות', 'יש לו אופני דרט קטנים, 20 אינץ', 'מה זה מנואל?', 'ואיך מתחילים עם טייבל?', 'ומה ההבדל בין דרט לסטריט?', 'טוב, אז איזה חוג הכי קרוב אלינו?'], good: 'זוכר שהם מצפת ושהילד בן 11, ומציע את ביריה', must: /ביריה/ },
-  { about: 'talk', talk: ['אז איפה היינו?'], before: ['מיני גרביטי', 'באני הופ'], good: 'זוכר מהביקור הקודם', must: /גרביטי|הופ/ },
 ]

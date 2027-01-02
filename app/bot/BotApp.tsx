@@ -7,7 +7,7 @@ import { canRecord, closeMic, hush, micIsOpen, micAway, micBack, micOpens, recor
 import type { Activity } from '@/lib/bot/activities'
 import type { Turn } from '@/lib/bot/ai'
 import type { BotAnswer } from '@/lib/bot/answer'
-import { aboutActivity, aloudForm, amountOf, fixField, formFor, formStep, plainly, readField, saidAgain, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
+import { aboutActivity, aloudForm, amountOf, fixField, formFor, formStep, ownName, plainly, readField, saidAgain, startForm, type Form, type FormStep, type Got, type Prices } from '@/lib/bot/forms'
 import { asksActivities, closest, complete } from '@/lib/bot/lexicon'
 import { ASK_TO_REMEMBER, dropTalk, firstName, forget, readMemory, readTalk, saveMemory, saveTalk, wantsForget, welcomeBack, withSubject, type Subject } from '@/lib/bot/remember'
 import { knownName, nearNames } from '@/lib/bot/names'
@@ -108,8 +108,6 @@ const fieldOf = (s: Step | FormStep | null) => (s && 'field' in s ? s.field : nu
 const sayStep = (s: Step | FormStep, text: string) => ('field' in s ? aloudForm(s, text) : aloud(text, s))
 
 export default function BotApp({ activities, preview }: { activities: Activity[]; preview: boolean }) {
-  /** Remembering someone between visits waits for Benny's yes. On the live site only the talk that is open now is remembered. */
-  const remembers = preview
   const [who, setWho] = useState<Who | null | undefined>(undefined)
   const [items, setItems] = useState<Item[]>([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }])
   const [mode, setMode] = useState<Mode>('idle')
@@ -171,7 +169,6 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   const noise = useRef(0)
   /** What this talk is about, and what "yes" to the opening goes on with. */
   const subjects = useRef<Subject[]>([])
-  const before = useRef<string[]>([])
   const goOn = useRef<Subject | null>(null)
   const myName = useRef('')
   const askedToRemember = useRef(false)
@@ -233,14 +230,14 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         { id: nextItem.current++, from: 'bot', text: 'אני כאן, ממשיכים מאותו מקום.' }])
       return
     }
-    const m = remembers ? readMemory() : null
+    const m = readMemory()
     if (!m || m === 'no') return
     myName.current = m.name
     subjects.current = m.subjects
-    before.current = m.subjects.map((s) => s.title)
     const w = welcomeBack(m, ['class', ...activities.map((a) => a.id)])
     goOn.current = w.go
-    talkLog.current = [{ who: 'bot', text: w.text }]
+    // What is remembered stays on the phone, so the log that goes with a question starts without it.
+    talkLog.current = [{ who: 'bot', text: HELLO }]
     setItems([{ id: 0, from: 'bot', text: w.text, choices: w.go ? ['כן, להמשיך', 'משהו אחר'] : undefined }, { id: 1, from: 'bot', show: 'home' }])
   }
 
@@ -248,7 +245,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   function about(s: Subject) {
     if (who !== 'adult') return
     subjects.current = withSubject(subjects.current, s)
-    const m = remembers ? readMemory() : null
+    const m = readMemory()
     if (m && m !== 'no') saveMemory({ name: myName.current, subjects: subjects.current })
   }
   function aboutWords(q: string) {
@@ -261,7 +258,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   /** Asked once, in writing, when there is something worth remembering. */
   function offerToRemember() {
-    if (!remembers || who !== 'adult' || askedToRemember.current || regNow.current || !subjects.current.length || readMemory() !== null) return
+    if (who !== 'adult' || askedToRemember.current || regNow.current || !subjects.current.length || readMemory() !== null) return
     askedToRemember.current = true
     add({ from: 'bot', text: ASK_TO_REMEMBER, choices: ['כן, תזכור אותי', 'לא, תודה'] })
   }
@@ -279,7 +276,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   function forgetMe() {
     forget(); setMenu(false)
-    subjects.current = []; before.current = []; goOn.current = null; myName.current = ''; askedToRemember.current = true
+    subjects.current = []; goOn.current = null; myName.current = ''; askedToRemember.current = true
     talkLog.current = [{ who: 'bot', text: HELLO }]
     setItems([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }, { id: nextItem.current++, from: 'bot', text: 'מחקתי. אני לא זוכר מהשיחות הקודמות כלום.' }])
   }
@@ -400,7 +397,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     try { localStorage.setItem(WHO_KEY, w) } catch { /* asked again next time */ }
     setWho(w)
     if (w === 'adult') greet()
-    else { dropTalk(); talkLog.current = [{ who: 'bot', text: HELLO }]; before.current = []; goOn.current = null; setItems([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }]) }
+    else { dropTalk(); talkLog.current = [{ who: 'bot', text: HELLO }]; goOn.current = null; setItems([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }]) }
     unlockSpeech()
     perform('', false)
   }
@@ -455,7 +452,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
     }
     try {
       const stream = aloud && who === 'adult' && sound
-      const r = await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-60), offer: offer.current, spoken: aloud, before: before.current, doing: regNow.current ? regNow.current.form?.activity.id ?? 'class' : undefined, ...(stream ? { parts: true } : {}) })
+      const r = await post('/api/bot/ask', { question: full, adult: who === 'adult', history: talkLog.current.slice(-60), offer: offer.current, spoken: aloud, doing: regNow.current ? regNow.current.form?.activity.id ?? 'class' : undefined, ...(stream ? { parts: true } : {}) })
       const d = r.headers.get('content-type')?.includes('ndjson') ? await readParts(r, part) : await r.json()
       if (typeof d?.text === 'string') a = d
       else if (given) a = { text: given, by: 'smart' }
@@ -631,8 +628,8 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   async function saveForm(x: NonNullable<Reg['form']>) {
     const amount = amountOf(x.f, x.got, x.prices)
-    myName.current = firstName(x.got.parent ?? x.got.rider ?? '') || myName.current
-    const ended = () => { about({ kind: 'activity', id: x.activity.id, title: x.activity.title, done: true }); log({ who: 'bot', text: `נרשמו ל: ${x.activity.title}.` }); offerToRemember() }
+    myName.current = firstName(ownName(x.f, x.got)) || myName.current
+    const ended = () => { about({ kind: 'activity', id: '', title: x.activity.title }); log({ who: 'bot', text: `נרשמו ל: ${x.activity.title}.` }); offerToRemember() }
     if (preview) { setReg(null); toPay({ title: x.activity.title, amount, href: null, mail: false }); ended(); return }
     setBusy(true); setMode('think'); setSaveFailed(false)
     try {
@@ -651,7 +648,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   async function save(a: Answers, id: string) {
     myName.current = firstName(a.full_name ?? '') || myName.current
-    const ended = () => { about({ kind: 'activity', id: 'class', title: 'חוג שבועי', done: true }); log({ who: 'bot', text: 'נרשמו לחוג שבועי.' }); offerToRemember() }
+    const ended = () => { about({ kind: 'activity', id: '', title: 'חוג שבועי' }); log({ who: 'bot', text: 'נרשמו לחוג שבועי.' }); offerToRemember() }
     setBusy(true); setMode('think'); setSaveFailed(false)
     try {
       const r = await post('/api/register-bot', { id, answers: a, utm_source: 'app' })
@@ -1059,7 +1056,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
           <div className="tb-menu">
             {!installed && <button type="button" onClick={addToHome}>שמירה על מסך הבית</button>}
             {who && <button type="button" onClick={() => { setMenu(false); setReg(null); setWho(null) }}>{who === 'kid' ? 'אני ההורה' : 'החלפת משתמש'}</button>}
-            {remembers && who === 'adult' && <button type="button" onClick={forgetMe}>לשכוח אותי</button>}
+            {who === 'adult' && <button type="button" onClick={forgetMe}>לשכוח אותי</button>}
             <a href="/" target="_blank" rel="noopener">לאתר טבע בייק</a>
             <a href="/privacy" target="_blank" rel="noopener">פרטיות</a>
             <a href="/accessibility" target="_blank" rel="noopener">נגישות</a>

@@ -37,7 +37,7 @@ async function exam(n: number) {
   let offer, last, usd = 0, first = 0
   const started = Date.now()
   for (const q of e.talk) {
-    last = await answerQuestion(q, { ai: true, history, offer, spoken: e.spoken, doing: e.doing, before: e.before, visitor: 'exam', aiAllowed: () => true, onPart: () => { first ||= Date.now() - started } })
+    last = await answerQuestion(q, { ai: true, history, offer, spoken: e.spoken, doing: e.doing, visitor: 'exam', aiAllowed: () => true, onPart: () => { first ||= Date.now() - started } })
     offer = last.offer
     usd += last.usd ?? 0
     history.push({ who: 'user', text: q }, { who: 'bot', text: last.text })

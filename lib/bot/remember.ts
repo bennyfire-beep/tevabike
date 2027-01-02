@@ -5,12 +5,12 @@
 //    place. It goes away when the tab closes, or after half an hour.
 // 2. With the person's consent, a few words for the next visit: a first name
 //    and up to three subjects. Never a phone number, an age, a child's name,
-//    an answer about health, or the talk itself. Nothing is sent to the server
-//    but the subjects, when a question is asked.
+//    an answer about health, whether they registered, or the talk itself.
+//    None of it is sent to the server.
 import type { Turn } from '@/lib/bot/ai'
 import { blockedAnswer } from '@/lib/bot/guard'
 
-export type Subject = { kind: 'activity' | 'trick'; id: string; title: string; done?: boolean }
+export type Subject = { kind: 'activity' | 'trick'; id: string; title: string }
 export type Memory = { name: string; subjects: Subject[]; at: number }
 
 const TALK = 'tb_bot_talk', MEMORY = 'tb_bot_memory'
@@ -51,8 +51,8 @@ export function saveMemory(m: Omit<Memory, 'at'> | 'no', now = Date.now()) {
 }
 export function forget() { try { localStorage.removeItem(MEMORY) } catch { /* nothing there */ } dropTalk() }
 
-/** The newest subject first, each once. */
-export const withSubject = (l: Subject[], s: Subject): Subject[] => [s, ...l.filter((x) => x.id !== s.id || x.kind !== s.kind)].slice(0, 3)
+/** The newest subject first, each once. An activity they finished with has no id, so it is not offered again. */
+export const withSubject = (l: Subject[], s: Subject): Subject[] => [s, ...l.filter((x) => x.title !== s.title)].slice(0, 3)
 
 /** A first name only. */
 export const firstName = (full: string) => { const w = full.trim().split(/\s+/)[0] ?? ''; return /^[\p{L}'׳-]{2,20}$/u.test(w) ? w : '' }
@@ -60,10 +60,8 @@ export const firstName = (full: string) => { const w = full.trim().split(/\s+/)[
 /** The opening for someone who is back, and what "yes" goes on with. `open`: the activities that still take registrations. */
 export function welcomeBack(m: Memory, open: string[]): { text: string; go: Subject | null } {
   const hi = `היי${m.name ? ` ${m.name}` : ''}, טוב שחזרתם. `
-  const s = m.subjects.find((x) => x.kind === 'trick' || x.done || open.includes(x.id))
+  const s = m.subjects.find((x) => x.kind === 'trick' || open.includes(x.id))
   if (!s) return { text: `${hi}במה אפשר לעזור היום?`, go: null }
-  const to = /^[א-ת]/.test(s.title) ? '' : '-'
-  if (s.done) return { text: `${hi}בפעם הקודמת נרשמתם ל${to}${s.title}. במה אפשר לעזור היום?`, go: null }
   return { text: `${hi}בפעם הקודמת דיברנו על ${s.title}. להמשיך משם?`, go: s }
 }
 
