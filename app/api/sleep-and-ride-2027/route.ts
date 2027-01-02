@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { FULL_NAME_ERROR, splitFullName } from '@/lib/full-name'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
+import { remindToPay } from '@/lib/payment-reminder'
 import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
 import { placesTaken } from '@/lib/sleep-ride-2027-server'
 import {
@@ -161,5 +162,7 @@ export async function POST(req: NextRequest) {
     icredit_public_sale_token: publicToken,
   }).eq('id', reg.id)
 
-  return NextResponse.json({ ok: true, payUrl: page.URL })
+  // Registered in the bot's chat: whoever does not get to pay receives the link by email.
+  const reminder = body.via === 'bot' && !is_test && await remindToPay(db, { ref: `sleep-ride:${reg.id}`, to: parent_email, firstName: payer.first, activity: `${event?.title ?? 'מחנה Sleep & Ride'}, ${CAMP_DATES_SHORT}`, amount: price, payUrl: page.URL })
+  return NextResponse.json({ ok: true, payUrl: page.URL, price, reminder })
 }

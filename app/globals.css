@@ -84,6 +84,8 @@ html.a11y-high-contrast.a11y-grayscale {
 
 /* ─── Navbar row ──────────────────────────────── */
 /* On narrow screens the links stay on one line and the row scrolls sideways. */
+.nav-in { padding: 0 28px; }
+.nav-logo { height: 42px; }
 .nav-links {
   display: flex;
   gap: 22px;
@@ -115,6 +117,14 @@ html.a11y-high-contrast.a11y-grayscale {
   }
   .nav-links::-webkit-scrollbar { display: none; }
   .nav-links .nav-link { flex: none; white-space: nowrap; }
+}
+/* On a phone both tabs, the activities and the bot, show in full without scrolling. */
+@media (max-width: 560px) {
+  .nav-in { padding: 0 12px; }
+  .nav-logo { height: 34px; }
+  .nav-links { margin-inline-start: 10px; gap: 8px; }
+  .nav-links .nav-link { padding-inline: 7px; }
+  .nav-activities { padding: 0 10px; gap: 5px; font-size: 14px; white-space: nowrap; }
 }
 
 /* ─── Navbar link hover ───────────────────────── */

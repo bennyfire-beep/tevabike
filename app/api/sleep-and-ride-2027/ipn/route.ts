@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { ARRIVAL, CAMP_DATES, CAMP_PLACE, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, PICKUP, TABLE, TIERS, type Tier } from '@/lib/sleep-ride-2027'
+import { paidSoNoReminder } from '@/lib/payment-reminder'
 import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 
 // ============================================================
@@ -147,6 +148,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse('error', { status: 500 })
   }
 
+  await paidSoNoReminder(db, `sleep-ride:${id}`)
   if (updated && updated.length > 0) {
     const r = { ...(reg as unknown as Paid), document_number, document_url }
     let confirmation: Confirmation = 'no-document'

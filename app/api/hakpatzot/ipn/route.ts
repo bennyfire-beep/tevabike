@@ -1,3 +1,4 @@
+import { paidSoNoReminder } from '@/lib/payment-reminder'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { DATE_LABEL, GROUP_LABEL, AREA_LABEL } from '@/lib/hakpatzot'
@@ -162,6 +163,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  await paidSoNoReminder(db, `hakpatzot:${ids[0]}`)
   if (updated && updated.length > 0) {
     const rows = regs as unknown as Row[]
 

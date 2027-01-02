@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { remindToPay } from '@/lib/payment-reminder'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { CAPACITY, PRICE, REGISTRATION_CLOSED, DATE_VALUES, DATE_LABEL, GROUP_LABEL, AREA_LABEL, LOCATION } from '@/lib/hakpatzot'
 import { ICREDIT_API, RIVHIT_DOC_INVOICE_RECEIPT } from '@/lib/hakpatzot-server'
@@ -252,7 +253,10 @@ export async function POST(req: NextRequest) {
       icredit_public_sale_token: publicToken,
     }).in('id', ids)
 
-    return NextResponse.json({ ok: true, counts, payUrl: page.URL })
+    // Registered in the bot's chat: whoever does not get to pay receives the link by email.
+    const price = PRICE * dates.length
+    const reminder = body.via === 'bot' && await remindToPay(db, { ref: `hakpatzot:${ids[0]}`, to: email, firstName: first_name, activity: description, amount: price, payUrl: page.URL })
+    return NextResponse.json({ ok: true, counts, payUrl: page.URL, price, reminder })
   } catch (e) {
     console.error('[hakpatzot] POST error:', e)
     return NextResponse.json({ error: 'שגיאת שרת' }, { status: 500 })

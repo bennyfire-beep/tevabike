@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/admin-api'
 import { TABLE, payPath, shekels } from '@/lib/payment-links'
 import { ICREDIT_API } from '@/lib/payment-links-server'
 import { BENNY_EMAIL, sendEmail } from '@/lib/tshirt-order-email'
+import { paidSoNoReminder } from '@/lib/payment-reminder'
 import { markShopOrderPaid } from '@/lib/shop-order-payment'
 import { markClothingPaid } from '@/lib/tshirt-stock-server'
 
@@ -101,6 +102,8 @@ export async function POST(req: NextRequest) {
     // 23505: this sale already paid a different link.
     return new NextResponse('error', { status: upErr.code === '23505' ? 409 : 500 })
   }
+
+  await paidSoNoReminder(db, `pay:${link.code}`)
 
   // Opened by the registration bot: show the registration as paid too. The
   // payment_links row stays the source of truth (see registrations/approve).

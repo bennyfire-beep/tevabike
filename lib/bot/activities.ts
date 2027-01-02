@@ -4,22 +4,20 @@
 import { CALENDAR_SELECT, canRegister, formatEventRange, type CalendarEvent, type CalendarItem } from '@/lib/calendar-events'
 import { mergeCalendar, siteEvents } from '@/lib/calendar-site-events'
 import { readPublicInfo } from '@/lib/bot/public-info'
+import { formFor } from '@/lib/bot/forms'
 import { PREMIUM_NAME } from '@/lib/morzine-premium'
 import { isPrivateTopic } from '@/lib/not-public'
 import { supabase } from '@/lib/supabase'
 
 export type Activity = { id: string; title: string; when: string; note: string; link: string; cta: string; needs: string }
 
-/** What waits in the activity's own form, which only the customer may complete. */
+/** What the registration looks like, for the list. */
 function needs(e: CalendarItem): string {
   const l = e.link ?? ''
-  if (l.startsWith('/open-session')) return 'בטופס שלה: הצהרת הורה ותשלום באשראי'
+  if (formFor(l)) return 'נרשמים כאן בצ׳אט, ומשלמים באשראי בסוף'
   if (l.startsWith('/instructors-course')) return 'בטופס שלו: פרטים, ואחריהם קישור לתשלום'
-  if (l.startsWith('/sleep-and-ride')) return 'בטופס שלו: פרטים ותשלום'
-  if (l.startsWith('/darom')) return 'בטופס שלו: הצהרת בריאות, תנאי ביטול ותשלום'
   if (l.startsWith('/morzine-2027')) return 'בטופס שלו: פרטים והצהרות. המקדמה בהעברה בנקאית'
   if (l.startsWith('/morzine-adults')) return 'מתחילים בסרטון רכיבה קצר בוואטסאפ'
-  if (l.startsWith('/rides')) return 'בטופס שלו: הצהרת בריאות ותשלום'
   return 'הפרטים וההרשמה בעמוד הפעילות'
 }
 

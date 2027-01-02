@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { DATE_LABEL, EVENT_SLUG, ICREDIT_API, ICREDIT_MODE, PLACE, TABLE, WHEN } from '@/lib/open-session'
+import { paidSoNoReminder } from '@/lib/payment-reminder'
 import { getPaidEvent, sendPaidConfirmation } from '@/lib/paid-events'
 import { admin } from '@/lib/open-session-server'
 
@@ -135,6 +136,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse('error', { status: 500 })
   }
 
+  await paidSoNoReminder(db, `open-session:${id}`)
   if (updated && updated.length > 0) {
     const r = { ...(reg as unknown as Paid), document_number, document_url }
     let confirmation: Confirmation = 'no-document'

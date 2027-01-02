@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { whatsappOptinFields } from '@/lib/whatsapp-optin'
 import { whatsappConsentFields } from '@/lib/whatsapp-consent'
+import { remindToPay } from '@/lib/payment-reminder'
 import { getPaidEvent, isValidTestCode, priceOf } from '@/lib/paid-events'
 import { vanSeatsTaken } from '@/lib/darom-2027-server'
 import {
@@ -157,5 +158,7 @@ export async function POST(req: NextRequest) {
     icredit_public_sale_token: publicToken,
   }).eq('id', reg.id)
 
-  return NextResponse.json({ ok: true, payUrl: page.URL })
+  // Registered in the bot's chat: whoever does not get to pay receives the link by email.
+  const reminder = body.via === 'bot' && !is_test && await remindToPay(db, { ref: `darom:${reg.id}`, to: email, firstName: first_name, activity: `${event?.title ?? TRIP_TITLE}, 26–28.1.2027`, amount: price, payUrl: page.URL })
+  return NextResponse.json({ ok: true, payUrl: page.URL, price, reminder })
 }
