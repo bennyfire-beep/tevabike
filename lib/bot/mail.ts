@@ -51,6 +51,8 @@ function signs(raw: string): string {
     .replace(/[.!?,;:\s]+$/, ' ').replace(/[,;:!?]/g, ' ').replace(/\.(?=\s)/g, ' ')
   // B-E-N-N-Y, spelled.
   v = v.replace(/(?:^|(?<=\s))(?:[a-z]-){2,}[a-z](?=\s|$|@)/g, (x) => x.replace(/-/g, ''))
+  // "tom.ridershtrudel@yahoo.com": the sign was written twice, once as a word.
+  v = v.replace(/[\s.]*s(?:c?h)?tr[uo]+d[e]?l[\s.]*@/g, '@')
   v = v.replace(/@/g, ' @ ').replace(/\s+/g, ' ')
   for (const [re, s] of SIGNS) v = v.replace(re, s)
   return v.replace(AT, ' @ ').replace(/\s+/g, ' ').trim()
