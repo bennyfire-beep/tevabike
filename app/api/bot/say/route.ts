@@ -28,9 +28,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const raw = body?.text
   if (typeof raw !== 'string' || raw.length > MAX_SAY * 3) return no(400)
-  // The listening page on a preview plays a sentence also as it was read before the spelling for the voice.
-  const before = body?.before === true && process.env.VERCEL_ENV !== 'production'
-  const text = before ? raw.replace(/₪\s?([\d,]+)/g, '$1 שקל').replace(/(\d{1,2}:\d{2})–(\d{1,2}:\d{2})/g, '$1 עד $2').slice(0, MAX_SAY) : forVoice(raw)
+  const text = forVoice(raw)
   if (!/[א-ת]/.test(text)) return no(400)
   const sound = await sayInStudio(text, key)
   if (!sound) return no(503)

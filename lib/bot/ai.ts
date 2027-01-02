@@ -94,8 +94,8 @@ const MAIL_TERMS = ['שטרודל', 'כרוכית', 'נקודה', 'קו תחתו
 const studioTerms = (hint: string) => (hint === 'email' ? MAIL_TERMS : /name/.test(hint) ? NAME_TERMS : hint === 'child_age' ? [] : KEYTERMS)
 
 /**
- * ElevenLabs' hearing, out of the plan that already pays for Nimrod. Previews
- * only until Benny says yes. null: it could not hear, and the free one is used.
+ * ElevenLabs' hearing, out of the plan that already pays for Nimrod. null: it
+ * could not hear, or the plan is used up, and the free one is used.
  * `sure`: false when the service itself doubts a word.
  */
 export async function hearInStudio(wav: ArrayBuffer, hint: string): Promise<{ text: string; sure: boolean } | null> {
@@ -127,8 +127,8 @@ export async function hearInStudio(wav: ArrayBuffer, hint: string): Promise<{ te
 }
 
 /** Speech to text. The recording lives in memory for this one call and is never stored or logged. */
-export async function transcribe(wav: ArrayBuffer, hint = 'talk', ear: 'best' | 'free' = 'best'): Promise<{ ok: true; text: string; sure?: boolean } | { ok: false; reason: 'off' | 'busy' }> {
-  if (ear === 'best' && process.env.VERCEL_ENV === 'preview') {
+export async function transcribe(wav: ArrayBuffer, hint = 'talk'): Promise<{ ok: true; text: string; sure?: boolean } | { ok: false; reason: 'off' | 'busy' }> {
+  if (process.env.BOT_VOICE_API_KEY) {
     const s = await hearInStudio(wav, hint)
     if (s) return { ok: true, ...s }
   }

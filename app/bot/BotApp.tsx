@@ -108,6 +108,8 @@ const fieldOf = (s: Step | FormStep | null) => (s && 'field' in s ? s.field : nu
 const sayStep = (s: Step | FormStep, text: string) => ('field' in s ? aloudForm(s, text) : aloud(text, s))
 
 export default function BotApp({ activities, preview }: { activities: Activity[]; preview: boolean }) {
+  /** Remembering someone between visits waits for Benny's yes. On the live site only the talk that is open now is remembered. */
+  const remembers = preview
   const [who, setWho] = useState<Who | null | undefined>(undefined)
   const [items, setItems] = useState<Item[]>([{ id: 0, from: 'bot', text: HELLO }, { id: 1, from: 'bot', show: 'home' }])
   const [mode, setMode] = useState<Mode>('idle')
@@ -231,7 +233,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         { id: nextItem.current++, from: 'bot', text: 'אני כאן, ממשיכים מאותו מקום.' }])
       return
     }
-    const m = readMemory()
+    const m = remembers ? readMemory() : null
     if (!m || m === 'no') return
     myName.current = m.name
     subjects.current = m.subjects
@@ -246,7 +248,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
   function about(s: Subject) {
     if (who !== 'adult') return
     subjects.current = withSubject(subjects.current, s)
-    const m = readMemory()
+    const m = remembers ? readMemory() : null
     if (m && m !== 'no') saveMemory({ name: myName.current, subjects: subjects.current })
   }
   function aboutWords(q: string) {
@@ -259,7 +261,7 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
 
   /** Asked once, in writing, when there is something worth remembering. */
   function offerToRemember() {
-    if (who !== 'adult' || askedToRemember.current || regNow.current || !subjects.current.length || readMemory() !== null) return
+    if (!remembers || who !== 'adult' || askedToRemember.current || regNow.current || !subjects.current.length || readMemory() !== null) return
     askedToRemember.current = true
     add({ from: 'bot', text: ASK_TO_REMEMBER, choices: ['כן, תזכור אותי', 'לא, תודה'] })
   }
@@ -1055,10 +1057,9 @@ export default function BotApp({ activities, preview }: { activities: Activity[]
         {preview && <p className="tb-preview">גרסת ניסיון: הרשמות לא נשמרות. הקול: {nimrod ? 'נמרוד' : 'של הטלפון'}</p>}
         {menu && (
           <div className="tb-menu">
-            {preview && <a href="/bot/sound">איך נמרוד אומר את זה</a>}
             {!installed && <button type="button" onClick={addToHome}>שמירה על מסך הבית</button>}
             {who && <button type="button" onClick={() => { setMenu(false); setReg(null); setWho(null) }}>{who === 'kid' ? 'אני ההורה' : 'החלפת משתמש'}</button>}
-            {who === 'adult' && <button type="button" onClick={forgetMe}>לשכוח אותי</button>}
+            {remembers && who === 'adult' && <button type="button" onClick={forgetMe}>לשכוח אותי</button>}
             <a href="/" target="_blank" rel="noopener">לאתר טבע בייק</a>
             <a href="/privacy" target="_blank" rel="noopener">פרטיות</a>
             <a href="/accessibility" target="_blank" rel="noopener">נגישות</a>
